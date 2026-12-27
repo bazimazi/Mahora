@@ -1,5 +1,9 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Leave Calendar?': 'از تقویم خارج می‌شوید؟',
+  'Your selected period dates and flow amounts haven’t been saved.': 'تاریخ‌های قاعدگی و میزان خون‌ریزی انتخاب‌شده هنوز ذخیره نشده‌اند.',
+  'Keep marking': 'ادامهٔ انتخاب',
+  'Discard and leave': 'کنار گذاشتن و خروج',
   'All activities': 'همهٔ فعالیت‌ها',
   'Show fewer activities': 'نمایش فعالیت‌های کمتر',
   'Newer dates': 'تاریخ‌های جدیدتر',

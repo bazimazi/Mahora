@@ -1,0 +1,107 @@
+/* Shared page chrome and focus clearance. The dialog owns its own scroll area. */
+:root {
+  --nav-top:0px;
+  --nav-bottom:0px;
+  scroll-padding-block:calc(var(--nav-top) + 10px) calc(var(--nav-bottom) + 10px);
+}
+header .wrap { gap:12px; }
+header .actions { gap:3px; }
+header .tool { background:transparent; color:#57404c; }
+header .tool .icon { width:21px; height:21px; }
+header .language,footer :is(.muted,.language) { min-height:var(--target); }
+footer .muted { font-size:14px; }
+.navitem { font-weight:550; }
+.navitem[aria-current] { color:#9d2348; font-weight:650; }
+.navitem[aria-current] .icon { stroke-width:2; }
+.navitem:focus-visible, header .tool:focus-visible { outline-offset:-2px; }
+.heading h1:focus-visible { outline-offset:4px; border-radius:5px; }
+.heading time bdi:last-child { display:none; }
+.heading .entryActions > button { min-height:var(--target); }
+.heading .entryActions { gap:8px; }
+.calendarMode button { min-width:var(--target); }
+.monthCard h2,.homeDates .calendar h2 { min-width:0; }
+.monthTitle bdi { min-width:0; line-height:1.28; }
+.monthCard .arrows,.homeDates .arrows { flex:none; }
+.monthCard .arrows .link,.homeDates .arrows .link { min-width:var(--target); }
+.monthCard .arrows .tool,.homeDates .arrows .tool { min-width:var(--target); }
+.homeDates .arrows .link,.calendarCycle,.cycleTitle,.periodLinks .periodJump { min-height:var(--target); }
+.symptomScopes button { min-height:var(--target); }
+#leaveMark .end { flex-wrap:wrap; padding-block-end:0; }
+#leaveMark .end button { flex:auto; }
+@media (hover:hover) {
+  header .tool:hover,.navitem:not([aria-current]):hover { background:#f9f1f3; color:var(--wine); }
+  footer .muted:hover { text-decoration:underline; text-underline-offset:3px; }
+}
+@media(min-width:851px) {
+  header .wrap { min-height:74px; }
+  header nav { gap:4px; }
+  .navitem { padding-inline:17px; }
+  .heading { margin:27px 0 22px; }
+  .heading h1 { font-size:clamp(38px,3.3vw,44px); }
+  .heading .entryActions > button { min-height:46px; }
+}
+@media(min-width:851px) and (min-height:600px) {
+  :root { --nav-top:75px; }
+  header { position:sticky; top:0; z-index:3; }
+  .journalSort { top:var(--nav-top); }
+}
+@media(min-width:851px) and (max-width:1040px) {
+  header .brand { font-size:26px; gap:5px; }
+  header .brand img { width:33px; height:33px; }
+  header .wrap { grid-template-columns:auto 1fr auto; gap:8px; }
+  header nav { justify-content:center; gap:2px; }
+  header .actions { gap:0; }
+  .navitem { padding-inline:10px; font-size:14px; gap:6px; }
+}
+@media(max-width:850px) {
+  :root { --nav-bottom:calc(71px + env(safe-area-inset-bottom)); }
+  #root { padding-bottom:var(--nav-bottom); }
+  header .wrap { min-height:62px; gap:6px; }
+  header .actions { gap:2px; }
+  nav { padding:6px 10px calc(6px + env(safe-area-inset-bottom)); gap:4px; box-shadow:0 -3px 14px #53293906; }
+  .navitem { min-height:58px; line-height:1.3; gap:3px; border-radius:16px; }
+  .navitem[aria-current] { background:#fcebf0; }
+  .heading,main:has(.monthLayout) .heading { margin:16px 0; gap:8px; }
+  .heading h1 { font-size:clamp(30px,8.5vw,36px); letter-spacing:-1px; }
+  .heading .entryActions > button { font-size:14px; }
+  .heading span { font-size:14px; line-height:1.45; }
+  .heading > div:first-child { min-width:0; }
+  footer { margin-block:14px 18px; }
+  footer .muted { font-size:13px; }
+  .chartPanel .chartBack { margin-block-end:6px; }
+}
+@media(max-width:410px) {
+  header .actions { gap:0; }
+  header .brand { font-size:23px; gap:3px; }
+  .heading .entryActions { gap:5px; }
+  .heading span { font-size:13px; }
+  .heading:has(.revisionAction) time bdi:first-child { display:none; }
+  .heading:has(.revisionAction) time bdi:last-child { display:inline; }
+  .heading .entryActions > button:not(.revisionAction) { padding-inline:13px; }
+  .monthCard .arrows .link { padding-inline:9px; font-size:13px; }
+  .monthCard h2 .monthTitle,.homeDates .monthTitle { font-size:17px; gap:3px; }
+  .monthTools .calendarMode button { padding-inline:10px; }
+  .monthKey { row-gap:6px; }
+  .dashboard.returning .hero h2 { margin-block:6px 5px; }
+}
+@media(max-width:365px) {
+  header .brand { font-size:21px; gap:2px; }
+  header .brand img { width:29px; height:29px; }
+  header .wrap { width:calc(100% - 24px); }
+  .heading time bdi:first-child { display:none; }
+  .heading time bdi:last-child { display:inline; }
+  header .wrap:has(.language) .brand span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .heading .entryActions:has(.revisionAction) > button:not(.revisionAction) { padding-inline:9px; }
+  .heading:has(.revisionAction) h1 { font-size:27px; }
+  .monthCard h2 .monthTitle,.homeDates .monthTitle { font-size:16px; }
+  .monthCard .arrows .link,.homeDates .arrows .link { padding-inline:6px; margin:0; }
+  .monthTools .calendarMode button { padding-inline:8px; }
+  .monthCard .row { padding-inline:2px 0; }
+  .arrows .tool:focus-visible,.monthTitle:focus-visible { outline-offset:-2px; }
+  .navitem { font-size:12px; }
+  footer { gap:4px 8px; }
+}
+@media (forced-colors:active) {
+  .navitem[aria-current],.calendarMode [aria-pressed=true] { outline:2px solid Highlight; outline-offset:-4px; }
+  .navitem:focus-visible { outline:3px solid ButtonText; outline-offset:0; }
+}

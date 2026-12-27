@@ -12,7 +12,7 @@ dialog:has(> #entry) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--target);
   font-size: 15px;
   font-weight: 550;
   color: var(--wine);
@@ -494,11 +494,11 @@ dialog:has(> #entry) {
   }
   #entry { height: 100%; max-height: 100%; }
   #entry .body { display: block; overflow-y: auto; scroll-padding-top: 67px; }
-  #entry .modalhead { padding: max(7px,env(safe-area-inset-top)) 14px 7px 17px; gap: 10px; }
+  #entry .modalhead { padding: max(4px,env(safe-area-inset-top)) 14px 4px 17px; gap: 10px; }
   #entry #title { font-size: 24px; flex: none; }
   #entry .editingDate { font-size: 13px; }
   #entry .modalhead:has(.comparisonDate) .editingDate { display: none; }
-  #entry .modalhead .tool { height: 38px; width: 38px; }
+  #entry .modalhead .tool { height: var(--target); width: var(--target); }
   .entryWhen { padding: 0 13px 9px; border: none; overflow: visible !important; }
   .entryBanner { min-height: 69px; padding: 9px 16px; margin-inline: -13px; border-radius: 0; background-position: center 54%; }
   .entryBanner strong { font-size: 23px; }
@@ -508,7 +508,7 @@ dialog:has(> #entry) {
   :root[dir=rtl] .entryBanner > div { margin-inline: auto 0; }
   .returnToday, .expandDates {
     display: flex;
-    min-height: 40px;
+    min-height: var(--target);
     background: #fffffff5;
     color: var(--wine);
     border-radius: 23px;
@@ -540,7 +540,7 @@ dialog:has(> #entry) {
   #entry:not(.monthOpen) .readingKey { margin: 0 3px 4px; }
   .entryStrip.grid { display: grid; margin: 0; gap: 4px; }
   #entry .entryStrip .entryDay { height: 63px; }
-  .entryStrip small { font-size: 11px; color: inherit; }
+  .entryStrip small { font-size: 12px; color: inherit; }
   .entryStrip b { font-size: 16px; }
   #entryMonth { margin: 8px 0; }
   #entry:not(.monthOpen) :is(#entryMonth,.entryPrecise), #entry.monthOpen .entryStrip { display: none; }

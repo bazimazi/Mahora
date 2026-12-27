@@ -1164,6 +1164,21 @@ function drawCalendar(target = '.monthGrid .selected') {
   (control && !control.disabled ? control : $('.monthGrid .selected'))?.focus({ preventScroll: true });
 }
 
+function navigateTo(destination) {
+  // Reselecting a page is a shortcut to its top. Keep its controls and draft intact.
+  if (page !== destination) {
+    delete filters.chart;
+    delete filters.marking;
+    delete filters.weekView;
+    delete filters.year;
+    page = destination;
+    go(today);
+    render();
+  }
+  window.scrollTo(0,0);
+  $('main h1')?.focus({preventScroll:true});
+}
+
 async function act(button) {
   const action = button.dataset.do,
     value = button.value;
@@ -1434,14 +1449,16 @@ async function act(button) {
       $('.date.selected').focus({ preventScroll: true });
       return;
     case 'page':
-      delete filters.chart;
-      delete filters.marking;
-      delete filters.weekView;
-      delete filters.year;
-      page = value;
-      go(today);
-      window.scrollTo(0, 0);
-      break;
+      if (page==='Calendar' && value!==page && filters.marking?.start) {
+        show('Leave Calendar?', `<p>Your selected period dates and flow amounts haven’t been saved.</p>
+          <div class="end">${btn('close','Keep marking','secondary')}
+          ${btn('discardMark','Discard and leave','danger',`value="${value}"`)}</div>`,'','leaveMark');
+        return $('#leaveMark .secondary').focus();
+      }
+      return navigateTo(value);
+    case 'discardMark':
+      dialog.close();
+      return navigateTo(value);
     case 'date':
       if (filters.marking) filters.marking = chooseRange(filters.marking, value, today);
       if (page === 'Calendar') {
@@ -2132,6 +2149,17 @@ document.addEventListener('submit', (e) => {
   if (!cover.active) run(() => submit(e.target));
 });
 document.addEventListener('keydown', (e) => {
+  if (e.target.matches('nav .navitem') && !e.ctrlKey && !e.metaKey && !e.altKey && !cover.active && !busy) {
+    const tabs = [...document.querySelectorAll('nav .navitem')];
+    const step = isFa() ? -1 : 1;
+    const index = tabs.indexOf(e.target);
+    const next = {ArrowLeft:index-step,ArrowRight:index+step,Home:0,End:tabs.length-1}[e.key];
+    if (Number.isInteger(next)) {
+      e.preventDefault();
+      tabs[(next+tabs.length)%tabs.length].focus({preventScroll:true});
+      return;
+    }
+  }
   if (!e.repeat && !e.isComposing && !e.altKey && (e.ctrlKey || e.metaKey) &&
       revision && !busy && !dialog.open && !cover.active &&
       !e.target.closest('input,textarea,select,[contenteditable]')) {

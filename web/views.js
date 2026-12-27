@@ -17,7 +17,7 @@ import { todayCheckin, quickLog } from './today.js';
 import { estimateLink, estimateSource } from './estimates.js';
 export { btn, esc, summary };
 
-export const brand = '<div class="brand"><img width="39" height="39" src="mark.svg" alt="">Mahora</div>';
+export const brand = '<div class="brand"><img width="39" height="39" src="mark.svg" alt=""><span>Mahora</span></div>';
 export const tool = (action, name, label) =>
   btn(action, icon(name), 'tool', `aria-label="${label}" title="${label}"`);
 export const pages = ['Today', 'Calendar', 'Insights', 'Journal'];
@@ -429,7 +429,8 @@ export function view(state) {
     .join('');
   return `<header><div class="wrap">${brand}<nav aria-label="Main">${nav}</nav>
     <div class="actions">${starting ? languageButton() : ''}${tool('hide', 'hide', 'Hide screen')}${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('reminder', 'bell', 'Check-in reminder')}${tool('settings', 'settings', 'Settings')}</div></div></header>
-    <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
+    <main class="wrap"><div class="heading row"><div><h1 tabindex="-1">${page}</h1>${page === 'Today' ?
+      `<span><time datetime="${today}" aria-label="${fmt(today,'full')}"><bdi>${fmt(today,'full')}</bdi><bdi>${fmt(today,'day')}</bdi></time></span>` : ''}</div>
     <div class="entryActions">${recovery}${mainAction}</div></div>
     ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}
     ${btn('storage', icon('refresh') + 'Update ready' + icon('right'), 'releaseAlert', 'hidden')}
