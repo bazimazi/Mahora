@@ -8,7 +8,7 @@ import { updateEntry } from './entry.js';
 
 // This is the optional, explicitly opened review. The generic dismissal
 // prompt in draft.js only identifies changed fields, never their answers.
-const sections = [
+export const sections = [
   ['flow', 'Flow', 'drop'], ['mood', 'Mood', 'heart'], ['pain', 'Pain level', 'pulse'],
   ['symptoms', 'Symptoms', 'leaf'], ['impact', 'Daily impact', 'Insights'],
   ['note', 'Notes', 'Journal'], ['context', 'Cycle change', 'refresh'],
@@ -97,7 +97,7 @@ export function mountCheckin(form, editor) {
   form.querySelector('.answerLink').focus({preventScroll:true});
 }
 
-function setAnswer(editor, field, value) {
+export function setAnswer(editor, field, value) {
   if (field === 'context') {
     editor.elements.context.value = value || '';
     return;
