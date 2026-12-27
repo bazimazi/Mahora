@@ -1092,6 +1092,9 @@ function finishFile(id, outcome) {
   pendingFile = null;
   const message = {
     saved: isReport ? 'Visit summary saved.' : 'Encrypted backup saved.',
+      verified: isReport ? 'Visit summary saved and checked.' : 'Encrypted backup saved and checked.',
+      unchecked: isReport ? 'Couldn’t check the saved summary. Open it before sharing.' : 'Couldn’t check the saved file. Open the backup to confirm.',
+      mismatch: 'The file didn’t match. Save a new copy in another folder.',
     cancelled: 'Save cancelled.',
     failed: 'Couldn’t save. Check the location and free space.',
     browser: 'Download requested. Check your downloads.',
@@ -1100,13 +1103,13 @@ function finishFile(id, outcome) {
     const status = $('#fileStatus');
     if (status?.dataset.request === id) status.textContent = t(message);
   } else if (!dialog.open) {
-    const verify = outcome === 'saved' || outcome === 'browser';
+      const verify = ['saved','verified','unchecked','browser'].includes(outcome);
     notify(message, false, verify ? btn('restore', t('Check backup'), 'toastAction')
       : btn('backup', t('Try again'), 'toastAction'));
   }
 }
 function fileResult(value) {
-  const match = /^file:([a-f0-9]{32}):(saved|cancelled|failed)$/.exec(value);
+    const match = /^file:([a-f0-9]{32}):(saved|verified|unchecked|mismatch|cancelled|failed)$/.exec(value);
   if (match) finishFile(match[1], match[2]);
 }
 window.addEventListener('mahora-file', e => fileResult(e.detail));
