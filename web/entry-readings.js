@@ -40,7 +40,19 @@ export function dayReading(step, day, prefix) {
 }
 
 export function paintReadings(form, surface = form) {
-  const {guideStep:step, calendarState:{today,data}} = form;
+  const {calendarState:{today,data}} = form;
+  let step = form.guideStep || form.simpleSection;
+  // Keep the plain date picker for a new topic with no history nearby.
+  // A change in whether history is shown affects both the week and month.
+  if (form.simpleSection) {
+    const field = step === 'notes' ? 'note' : step;
+    const dates = form.querySelectorAll('.entryDay:not(:disabled)');
+    if (![...dates].some(button=>data.days[button.value]?.[field]!=null)) step = null;
+  }
+  const wasShowing = form.classList.contains('hasReadings');
+  if (!step && !wasShowing) return;
+  if (wasShowing !== !!step) surface = form;
+  form.classList.toggle('hasReadings',!!step);
   const key = form.querySelector('.readingKey');
   key.hidden = !step;
   if (step) key.querySelector('strong').textContent = t(captions[step]);
@@ -86,7 +98,7 @@ export function advanceDate(step, date, today, original, draft) {
 
 export function updateAdvance(form,draft) {
   const button = form.querySelector('.advanceDay');
-  const next = advanceDate(form.guideStep,form.entryDate,form.calendarState.today,form.initialEntry,draft);
+  const next = advanceDate(form.guideStep || form.simpleSection,form.entryDate,form.calendarState.today,form.initialEntry,draft);
   button.hidden = !next;
   if (!next || button.value === next) return;
   button.value = next;

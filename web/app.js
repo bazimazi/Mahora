@@ -1312,7 +1312,7 @@ async function act(button) {
     }
     case 'advanceDay': {
       const editor = button.form;
-      const next = advanceDate(editor.guideStep,editor.entryDate,today,editor.initialEntry,readEntry(editor));
+      const next = advanceDate(editor.guideStep || editor.simpleSection,editor.entryDate,today,editor.initialEntry,readEntry(editor));
       if (!next || next !== value || !editor.reportValidity()) return;
       return submit(editor,next);
     }

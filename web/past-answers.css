@@ -15,24 +15,30 @@
 dialog:has(> #pastAnswers) { width: min(96%,540px); max-height: 96dvh; }
 #pastAnswers .body { grid-template-columns: minmax(0,1fr); gap: 12px; }
 #pastAnswers .error:empty, #pastAnswers [hidden] { display: none; }
-.pastTarget, .pastSource, .pastLabel, .pastRow, .pastItem {
+.pastTools, .pastLabel, .pastItem {
   display: flex;
   gap: 9px;
   align-items: center;
 }
 .pastTarget {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);
+  align-items:center;
   background: linear-gradient(90deg, #f8f1fb 45%, #f7eef5bd), url(dawn.jpg) center 60% / cover;
   border-radius: 16px;
   padding: 12px 16px;
   color: #5e3d72;
-  gap: 12px;
+  gap: 8px;
 }
-.pastTarget > svg { width: 26px; height: 26px; }
-.pastTarget strong { display: block; font-size: 18px; }
-.pastTarget small { color: inherit; }
-.pastSource { justify-content: space-between; font-size: 14px; font-weight: 600; }
-.pastSource span { color: var(--muted); }
-.pastDays { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; margin-block: 8px 0; }
+.pastTarget > svg { width: 24px; height: 24px; justify-self:center; }
+:root[dir=rtl] .pastTarget > svg { transform:scaleX(-1); }
+.pastTarget > div:last-child { text-align:end; }
+.pastTarget bdi { display:block; font-size:16px; font-weight:650; }
+.pastTarget small { color: inherit; font-size:13px; }
+.pastTools { justify-content:space-between; min-height:44px; }
+.pastTools strong { font-size:16px; }
+.pastTools button { min-height:44px; padding:4px; font-size:14px; flex:none; }
+.pastDays { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
 .pastDays button {
   display: grid;
   gap: 1px;
@@ -55,13 +61,21 @@ dialog:has(> #pastAnswers) { width: min(96%,540px); max-height: 96dvh; }
 .pastChoices { border-top: 1px solid var(--line); }
 .pastChoices p { margin-block: 10px 0; color: var(--muted); }
 .pastRow {
+  align-items:center;
   border-bottom: 1px solid var(--line);
-  padding-block: 10px;
+  padding-block: 8px;
   display: grid;
   grid-template-columns: minmax(105px, 31%) minmax(0,1fr);
 }
 .pastLabel { font-size: 14px; font-weight: 600; gap: 7px; }
 .pastLabel .icon { width: 18px; color: var(--berry); }
+.pastRow[data-topic=mood] .icon:first-child { color:#975014; }
+.pastRow[data-topic=pain] .icon:first-child { color:#755196; }
+.pastRow[data-topic=symptoms] .icon:first-child { color:#296859; }
+.pastRow[data-topic=impact] .icon:first-child { color:#435d90; }
+.pastItem :is(.face,.entryDrop) { width:25px; height:25px; flex:none; }
+.pastItem span { flex:1; }
+[dir=rtl] .pastRow[data-topic=pain] .pastItem span { direction:ltr; text-align:right; }
 .pastRow > div:last-child { display: flex; flex-wrap: wrap; gap: 6px; justify-content: end; }
 .pastItem {
   position: relative;
@@ -87,11 +101,12 @@ dialog:has(> #pastAnswers) { width: min(96%,540px); max-height: 96dvh; }
 .pastItem:has(input:focus-visible) { outline: 3px solid #7353a8; outline-offset: 1px; }
 .pastItem .icon { width: 18px; height: 18px; border: 1.5px solid #a6929e; border-radius: 6px; color: transparent; }
 .pastItem:has(input:checked) { background: #fff0f4; border-color: var(--berry); color: var(--wine); }
-.pastItem input:checked ~ svg { background: var(--wine); border-color: var(--wine); color: white; }
+.pastItem input:checked ~ .icon { background: var(--wine); border-color: var(--wine); color: white; }
 .pastLocked { color: var(--muted); min-height: 50px; }
 .pastLocked .icon { color: inherit; }
 .pastCount { align-self: center; margin-inline-end: auto; font-size: 14px; color: var(--wine); font-weight: 600; }
-#pastAnswers .primary:disabled { background: #f2ebef; color: #73646c; box-shadow: none; }
+#pastAnswers .primary:disabled { background: #f2ebef; color: #68575f; box-shadow: none; cursor:default; }
+#pastAnswers .modalhead .tool { min-height:44px; min-width:44px; }
 #pastAnswers .end { align-items: center; }
 @media (max-width:780px) {
   .pastOpen { margin-top: 4px; }
@@ -108,6 +123,10 @@ dialog:has(> #pastAnswers) { width: min(96%,540px); max-height: 96dvh; }
   .pastDays small { font-size: 11px; }
 }
 @media (max-width:365px) {
+  .pastTarget { padding:10px; gap:4px; grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr); }
+  .pastTarget bdi,.pastTools strong { font-size:14px; }
+  .pastTools button { font-size:13px; }
+  .pastItem :is(.face,.entryDrop) { width:21px; height:21px; }
   #pastAnswers .body, #pastAnswers .end { padding-inline: 10px; }
   #pastAnswers .end button { font-size: 14px; padding-inline: 11px; }
   .pastRow { grid-template-columns: 102px minmax(0,1fr); }

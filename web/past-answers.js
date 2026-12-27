@@ -1,8 +1,9 @@
-import { add, valid } from './model.js';
+import { add, valid, moods } from './model.js';
 import { fmt, persian } from './dates.js';
 import { t, number } from './language.js';
+import { drop } from './entry-readings.js';
 import { esc, btn } from './controls.js';
-import { icon } from './icons.js';
+import { icon, face } from './icons.js';
 import { readEntry, setAnswer } from './draft.js';
 import { answerText, sections } from './checkin.js';
 import { updateEntry } from './entry.js';
@@ -59,14 +60,24 @@ export function offerPastAnswers(editor, days) {
 }
 
 export function pastView(date) {
-  return `<div class="pastTarget">${icon('Calendar')}<div><small>${t('Adding to')}</small>
-    <strong>${fmt(date,'day')}</strong></div></div>
-    <p>${t('Choose only what applies on this date.')}</p>
-    <div><div class="pastSource"><span>${t('From')}</span><bdi aria-live="polite"></bdi></div>
+  return `<div class="pastTarget">
+      <div class="pastSource"><small>${t('From')}</small><bdi aria-live="polite"></bdi></div>
+      ${icon('arrow')}
+      <div><small>${t('Adding to')}</small><bdi>${fmt(date,'dated')}</bdi></div>
+    </div>
+    <div>
       <div class="pastDays" role="group" aria-label="${t('Previous 7 days')}" dir="${persian() ? 'rtl' : 'ltr'}"></div>
       <small class="pastReset" hidden>${t('Changing the day clears your choices here.')}</small></div>
-    <div class="pastChoices"></div>
+    <div><div class="pastTools"><strong>${t('What still applies?')}</strong>
+      <button type="button" class="link pastAll" aria-controls="pastOptions" hidden></button></div>
+      <div class="pastChoices" id="pastOptions"></div></div>
     <small>${t('Only blank sections can be filled. Notes and cycle changes stay on their original dates.')}</small>`;
+}
+
+function preview(field,value) {
+  if (field==='flow') return drop(value,'past-');
+  if (field==='mood') return face(moods.indexOf(value),'past-');
+  return '';
 }
 
 function renderRows(choices) {
@@ -80,8 +91,8 @@ function renderRows(choices) {
     const controls = locked ? `<small>${t('Already answered')}</small>` :
       items.map(item=>`<label class="pastItem">
         <input type="checkbox" name="pastChoice" value="${item.id}">
-        <span>${esc(answerText(field,item.value))}</span>${icon('check')}</label>`).join('');
-    html += `<div class="pastRow ${locked ? 'pastLocked' : ''}" role="group" aria-label="${t(label)}">
+        ${preview(field,item.value)}<span>${esc(answerText(field,item.value))}</span>${icon('check')}</label>`).join('');
+    html += `<div class="pastRow ${locked ? 'pastLocked' : ''}" data-topic="${field}" role="group" aria-label="${t(label)}">
       ${heading}<div>${controls}</div></div>`;
   }
   return html + (choices.every(item=>item.locked) ? `<p role="status">${t('No blank sections match this day.')}</p>` : '');
@@ -100,15 +111,27 @@ export function mountPastAnswers(form, editor, days, blocked) {
       <small>${fmt(date,'weekday')}</small> <b>${fmt(date,'number')}</b><i></i></button>`).join('');
   $('.end').insertAdjacentHTML('afterbegin','<span class="pastCount" role="status"></span>');
   $('.pastReset').hidden = available.length < 2;
+  const all = $('.pastAll');
+  const inputs = ()=>[...form.querySelectorAll('[name=pastChoice]')];
   function count() {
-    const n = form.querySelectorAll('[name=pastChoice]:checked').length;
+    const choices = inputs();
+    const n = choices.filter(item=>item.checked).length;
+    all.hidden = choices.length < 2;
+    all.textContent = n===choices.length ? t('Clear selection') : t('Select all')+' ('+number(choices.length)+')';
     $('.pastCount').textContent = t('Selected') + ' · ' + number(n);
     $('.end .primary').disabled = !n || form.future;
   }
+  all.addEventListener('click',()=>{
+    if (blocked()) return;
+    const choices = inputs();
+    const select = choices.some(item=>!item.checked);
+    for (const item of choices) item.checked = select;
+    count();
+  });
   function change(date) {
     if (date === form.pastDate) return;
     form.pastDate = date;
-    $('.pastSource bdi').textContent = fmt(date,'day');
+    $('.pastSource bdi').textContent = fmt(date,'dated');
     for (const button of form.querySelectorAll('.pastDays button'))
       button.setAttribute('aria-pressed',String(date === button.value));
     $('.pastChoices').innerHTML = renderRows(options(date));

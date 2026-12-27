@@ -546,6 +546,8 @@ const labels = {
   'Changes saved together': 'تغییرات با هم ذخیره شدند',
   'Not recorded': 'ثبت نشده',
   'Use past answers': 'استفاده از پاسخ‌های قبلی',
+  'What still applies?': 'کدام موارد هنوز صدق می‌کنند؟',
+  'Select all': 'انتخاب همه',
   'Review draft': 'مرور پیش‌نویس',
   'Adding to': 'افزودن به',
   'Choose only what applies on this date.': 'فقط مواردی را انتخاب کنید که در این تاریخ هم صدق می‌کنند.',

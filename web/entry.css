@@ -115,10 +115,10 @@ dialog:has(> #entry) {
   font-size: 13px;
 }
 .readingKey strong { color: #852844; font-weight: 650; }
-#entry.guided .entryDay > i, #entry.guided .entryKey { display: none; }
-#entry.guided .entryDay { height: 47px; gap: 1px; }
-#entry.guided .entryStrip .entryDay { height: 70px; }
-#entry.guided .entryDay:disabled { justify-content: start; padding-top: 5px; }
+#entry.hasReadings .entryDay > i, #entry.hasReadings .entryKey { display: none; }
+#entry.hasReadings .entryDay { height: 47px; gap: 1px; }
+#entry.hasReadings .entryStrip .entryDay { height: 70px; }
+#entry.hasReadings .entryDay:disabled { justify-content: start; padding-top: 5px; }
 #entry .reading {
   font-size: 12px;
   font-weight: 650;
@@ -143,7 +143,7 @@ dialog:has(> #entry) {
 #entry .reading:is([data-kind=flow],[data-kind=mood]) { background: transparent; }
 #entry .editingDay .reading[data-kind=missing] { color: white; }
 #entry .editingDay .reading[data-kind=flow] { background: #fff3f4; }
-#entry.guided .reading :is(.face,.entryDrop) { width: 20px; height: 20px; }
+#entry.hasReadings .reading :is(.face,.entryDrop) { width: 20px; height: 20px; }
 #entry .reading .icon { width: 15px; height: 15px; stroke-width: 2.5px; }
 #entry .advanceDay:not([hidden]) { display: flex; }
 #entry .advanceDay {
@@ -321,7 +321,14 @@ dialog:has(> #entry) {
 #entry .entryPain button:nth-child(11) { background: #f4a8b3; }
 .scaleLabels { margin-top: 7px; color: #705a65; }
 .scaleLabels small, .noteLength { font-size: 13px; }
+/* Swap text and background together when a choice or save becomes active. */
+#entry :is(.end .primary,.entryChoice,.mood),#pastAnswers .end .primary {
+  transition-property:box-shadow,transform;
+}
 .painValue { font-size: 15px; color: var(--wine); }
+/* Keep the score before the denominator even in a right-to-left layout. */
+.painValue,.entryNav [value=pain] small { direction:ltr; }
+[dir=rtl] .answerRow:not(.emptyAnswer) .answerLink[value=pain] strong { direction:ltr; text-align:right; }
 #entry .negativeChoice {
   color: var(--wine);
   border-radius: 22px;

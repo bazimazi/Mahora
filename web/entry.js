@@ -129,7 +129,7 @@ export function updateEntryDay(form,state) {
   renderWeek(form,state,days,days.includes(cursor) ? cursor : days[3]);
   calendar.innerHTML = dateGrid(state,date,cursor);
   localize(calendar);
-  if (form.guideStep) {
+  if (form.guideStep || form.simpleSection) {
     paintReadings(form,calendar);
     updateAdvance(form,readEntry(form));
   }
@@ -307,6 +307,7 @@ export function updateEntry(form) {
   updateLabel(form.querySelector('.painValue'),draft.pain == null ? '' : number(draft.pain) + ' / ' + number(10));
   updateLabel(form.querySelector('.noteLength'),number(form.elements.note.value.length) + ' / ' + number(3000));
   if (form.guideStep) updateProgress(form,draft);
+  else if (form.simpleSection) updateAdvance(form,draft);
 }
 
 // Keep a single set of controls for both layouts. Hidden answers remain in
@@ -327,6 +328,13 @@ function setHeadings(form,questions) {
   }
 }
 
+function showTopicHistory(form,step) {
+  paintReadings(form);
+  const advance = form.querySelector('.advanceDay');
+  if (step) form.querySelector('#'+step).append(advance);
+  else advance.hidden = true;
+}
+
 function showStep(form,id,focus = true) {
   const step = id === 'change' ? 'notes' : id;
   const index = groups.findIndex(([key])=>key === step);
@@ -334,10 +342,7 @@ function showStep(form,id,focus = true) {
   form.guideStep = step;
   form.querySelector('.cycleOptions').open=true;
   form.classList.toggle('guided',!!step);
-  paintReadings(form);
-  const advance = form.querySelector('.advanceDay');
-  if (step) form.querySelector('#'+step).append(advance);
-  else advance.hidden = true;
+  showTopicHistory(form,step);
   for (const mode of form.querySelectorAll('.entryModes button')) {
     if (mode.value === (step ? 'steps' : 'all')) mode.setAttribute('aria-current','true');
     else mode.removeAttribute('aria-current');
@@ -397,7 +402,10 @@ function simpleSection(form,id,focus=true) {
   form.querySelector('.nextTopics > div').innerHTML=section ?
     groups.filter(([key])=>key!==section).map(([key,label,art])=>
       btn('entryJump',icon(art)+t(label)+icon('check'),'',`value="${key}" aria-controls="${key}"`)).join('') : '';
-  updateTopic(form,readEntry(form));
+  const draft=readEntry(form);
+  showTopicHistory(form,section);
+  updateAdvance(form,draft);
+  updateTopic(form,draft);
   updateSaveButton(form);
   const nav=form.querySelector('.entryNav');
   nav.querySelector('[value=notes] span').textContent=t('Notes and cycle changes');
@@ -451,7 +459,7 @@ function renderWeek(form,state,days,cursor) {
   bar.querySelector('div > bdi').textContent = datedRange(days[0],days[6]);
   bar.querySelector('.weekReturn').hidden = days.includes(form.entryDate) || form.entryDate > state.today;
   strip.innerHTML = days.map(day=>dateKey(day,state,form.entryDate,cursor,true)).join('');
-  if (form.guideStep) paintReadings(form,strip);
+  if (form.guideStep || form.simpleSection) paintReadings(form,strip);
 }
 
 function renderMonth(form,state,cursor) {
@@ -459,7 +467,7 @@ function renderMonth(form,state,cursor) {
   const calendar = form.querySelector('#entryMonth');
   calendar.innerHTML = dateGrid(state,form.entryDate,cursor);
   localize(calendar);
-  if (form.guideStep) paintReadings(form,calendar);
+  if (form.guideStep || form.simpleSection) paintReadings(form,calendar);
   return calendar;
 }
 
