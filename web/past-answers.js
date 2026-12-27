@@ -4,7 +4,7 @@ import { t, number } from './language.js';
 import { drop } from './entry-readings.js';
 import { esc, btn } from './controls.js';
 import { icon, face } from './icons.js';
-import { readEntry, setAnswer } from './draft.js';
+import { readEntry, setAnswer, topicAnswers } from './draft.js';
 import { answerText, sections } from './checkin.js';
 import { updateEntry } from './entry.js';
 
@@ -12,6 +12,49 @@ import { updateEntry } from './entry.js';
 // cycle events or future fields by default.
 const fields = ['flow','mood','pain','symptoms','impact'];
 const labels = new Map(sections.map(([key,label,art])=>[key,{label,art}]));
+
+// Unlike the multi-topic picker, this action compares complete answers to one
+// question. The source date is the only value sent back by a choice button.
+function offeredAnswers(editor) {
+  const field=editor.simpleSection || editor.guideStep;
+  const current=readEntry(editor)[field];
+  const choices=topicAnswers(editor.calendarState.data.days,editor.entryDate,field,editor.initialEntry[field],current);
+  return {field,current,choices};
+}
+
+export function topicHistoryView(editor) {
+  const {field,current,choices}=offeredAnswers(editor);
+  if (!choices.length) return '';
+  const {label,art}=labels.get(field);
+  const description=value=>esc(answerText(field,value));
+  const row=({source,value,saved})=>{
+    const symbol = field==='mood' ? face(moods.indexOf(value),'reuse'+source) :
+      field==='flow' ? drop(value,'reuse'+source) : icon(saved?'undo':art);
+    const date = saved ? t('Saved answer') : fmt(source,'day');
+    return btn('useTopicAnswer',`<i>${symbol}</i><span><small>${date}</small>
+      <strong>${description(value)}</strong></span><b>${t(saved?'Restore':'Use')}</b>`,
+      'reuseAnswer'+(saved?' savedAnswer':''),`value="${source}"`);
+  };
+  const earlier=choices.filter(item=>!item.saved);
+  return `<div class="reuseTarget"><div>${icon(art)}<strong>${t(label)}</strong>
+      <bdi>${fmt(editor.entryDate,'dated')}</bdi></div>
+      <small>${t('In this draft')}</small><strong>${description(current)}</strong></div>
+    <p class="reuseHint">${t('Choose one answer for this draft. Nothing is saved yet.')}</p>
+    ${choices[0].saved ? row(choices[0]) : ''}
+    ${earlier.length ? `<h3>${t('Previous 7 days')}</h3>
+      <div class="reuseList">${earlier.map(row).join('')}</div>` : ''}
+    ${btn('close',t('Back to entry'),'secondary reuseBack')}`;
+}
+
+export function useTopicAnswer(editor,source) {
+  const {field,choices}=offeredAnswers(editor);
+  const answer=choices.find(item=>item.source===source);
+  if (!answer || editor.entryDate>editor.calendarState.today) return false;
+  setAnswer(editor,field,answer.value);
+  updateEntry(editor);
+  editor.querySelector('.topicFeedback').textContent=t('Draft updated')+' · '+answerText(field,answer.value);
+  return true;
+}
 
 export function earlierDays(days, target) {
   const sources = [];

@@ -28,7 +28,7 @@ import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
 import { checkinView, mountCheckin, restoreAnswer, updateReviewDay } from './checkin.js';
 import { captureEntry, pauseButton, pausedEntry } from './paused.js';
-import { offerPastAnswers, pastView, mountPastAnswers, applyPastAnswers } from './past-answers.js';
+import { offerPastAnswers, pastView, mountPastAnswers, applyPastAnswers, topicHistoryView, useTopicAnswer } from './past-answers.js';
 import { entryView, entryViewKey, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay, updateSaveButton } from './entry.js';
 import { advanceDate } from './entry-readings.js';
 import { selectLength, lengthKey } from './insights.js';
@@ -292,8 +292,8 @@ function entry(d, focus, step, recovered) {
     if (event.target.closest('.body') && !event.target.closest('.picker'))
       form.lastInput = event.target;
   });
-  mountEntry(form, state(), focus, () => busy || cover.active, step);
   offerPastAnswers(form, data.days);
+  mountEntry(form, state(), focus, () => busy || cover.active, step);
   const input = form.elements.date;
   input.onchange = () => {
     if (!input.validity.valid) return;
@@ -624,7 +624,7 @@ for (const event of ['pointerdown', 'keydown', 'wheel'])
       // Repeated native dialog dismissals can send a non-cancelable cancel
       // event. Handle Escape before that default action can drop the draft.
       if (e.key === 'Escape' && dialog.open && !e.isComposing &&
-          (document.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #weekCheckin, #confirmedDelete') || unsavedEntry())) {
+          (document.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #topicHistory, #weekCheckin, #confirmedDelete') || unsavedEntry())) {
         e.preventDefault();
         if (!busy && !e.repeat) {
           restartTimer();
@@ -651,6 +651,7 @@ const editors = new Set([
   'entryReview',
   'checkEntry',
   'pastAnswers',
+  'topicHistory',
   'weekCheckin',
   'period',
   'flowDays',
@@ -936,6 +937,8 @@ function closeDialog() {
   }
   const past = $('#pastAnswers');
   if (past) return restoreEditor(past.editor,'[data-do=pastAnswers]');
+  const history = $('#topicHistory');
+  if (history) return restoreEditor(history.editor,'.topicHistory');
   const check = $('#checkEntry');
   if (check) return restoreEditor(check.editor,'[data-do=checkEntry]');
   const step = $('#entryReview, #confirmedDelete');
@@ -1388,6 +1391,15 @@ async function act(button) {
     case 'weekStep':
     case 'weekAnswer':
       return weekAction(button);
+    case 'useTopicAnswer': {
+      const editor=button.form.editor;
+      if (useTopicAnswer(editor,value)) {
+        restoreEditor(editor,'.topicUndo');
+        updateDraftWarning();
+      }
+      return;
+    }
+    case 'topicHistory':
     case 'openWeek':
     case 'pastAnswers':
     case 'checkEntry': {
@@ -1396,6 +1408,15 @@ async function act(button) {
       if (!editor.reportValidity()) return;
       if (editor.elements.date.value !== editor.entryDate) throw Error('Check the entry date.');
       if (action === 'checkEntry') return reviewEntry(editor);
+      if (action === 'topicHistory') {
+        const content=topicHistoryView(editor);
+        if (!content || editor.entryDate>today) return;
+        show('Past answers',content,'','topicHistory');
+        const panel=$('#topicHistory');
+        panel.editor=editor;
+        updateDayNotice(panel,editor);
+        return;
+      }
       if (action === 'openWeek') {
         if (draftChanges(editor).length) {
           editor.querySelector('.weekBlocked').hidden=false;
@@ -2373,6 +2394,9 @@ function updateDayNotice(form, editor) {
     form.querySelector('[data-do=checkEntry]').disabled = future;
     const past = form.querySelector('[data-do=pastAnswers]');
     if (past) past.disabled = future;
+    form.querySelector('.topicHistory').disabled = future;
+  } else if (form.id === 'topicHistory') {
+    for (const choice of form.querySelectorAll('.reuseAnswer')) choice.disabled=future;
   } else if (form.id === 'pastAnswers') {
     form.future = future;
     form.querySelector('.end .primary').disabled = future || !form.querySelector('[name=pastChoice]:checked');
@@ -2397,7 +2421,7 @@ function updateDayNotice(form, editor) {
 function syncLocalDay() {
   const now = todayKey();
   if (today === now) return false;
-  const panel = dialog.open && dialog.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #period, #estimateReview');
+  const panel = dialog.open && dialog.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #topicHistory, #period, #estimateReview');
   // Other dialogs have their own date ranges. Refresh them on returning
   // to the main view without replacing a partially filled form.
   if (dialog.open && !panel) return false;

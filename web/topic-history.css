@@ -1,0 +1,84 @@
+/* History belongs to the active question. Keep the topic picker unchanged. */
+#entry .topicBar { gap:8px; flex-wrap:wrap; }
+#entry .topicBar button { white-space:nowrap; padding-inline:0; }
+#entry .topicBar .topicHistory { margin-inline-start:auto; color:#66427e; }
+#entry .topicBar .topicUndo { margin-inline-start:6px; }
+#entry .topicBar [hidden],#entry.guided .pickAgain { display:none; }
+#entry.guided .guideProgress { min-height:44px; margin-block:8px 0; gap:9px; }
+#entry.guided .guideProgress .topicBar:has(button:not(.pickAgain):not([hidden])) {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex:none;
+  flex-wrap:nowrap;
+}
+#entry.guided .guideProgress .topicBar button { min-width:44px; }
+#entry.guided .guideProgress .topicBar:has(.topicUndo:not([hidden])) .topicHistory .icon { display:none; }
+#entry.guided .guideProgress:has(.topicBar button:not(.pickAgain):not([hidden])) small {
+  position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden;
+}
+#entry.guided .guideProgress span { flex:none; }
+#entry.guided .guideProgress i { gap:3px; }
+@media(max-width:355px) {
+  #entry.guided .guideProgress { gap:6px; font-size:12px; }
+  #entry.guided .guideProgress i { gap:2px; }
+}
+:root[dir=rtl] #entry .topicHistory .icon { transform:none; }
+@media(max-width:405px) {
+  #entry .topicBar { gap:6px; }
+  #entry .topicBar button { font-size:13px; gap:4px; }
+  #entry .topicBar .topicUndo { margin-inline-start:2px; }
+  #entry .topicBar:has(.topicUndo:not([hidden])) .topicHistory .icon { display:none; }
+}
+@media(max-width:355px) {
+  #entry .topicBar:has(.topicHistory:not([hidden])) .topicUndo .icon { display:none; }
+  #entry .topicBar .topicUndo { min-width:44px; }
+}
+dialog:has(> #topicHistory) { width:min(96%,510px); max-height:96dvh; }
+#topicHistory .body { display:flex; flex-direction:column; gap:14px; }
+#topicHistory .body > * { flex:none; }
+#topicHistory .error:empty { display:none; }
+#topicHistory .reuseTarget {
+  border-radius:18px;
+  padding:16px 18px;
+  color:#452b3a;
+  background:linear-gradient(100deg,#fbecf0 28%,#fff5f1cd),url(dawn.jpg) center 55% / cover;
+}
+.reuseTarget > div { display:flex; align-items:center; gap:7px; color:var(--wine); flex-wrap:wrap; }
+.reuseTarget .icon { width:20px; }
+.reuseTarget bdi { margin-inline-start:auto; font-size:14px; font-weight:600; }
+.reuseTarget > small { display:block; margin-top:12px; color:#705160; font-size:13px; }
+.reuseTarget > strong,.reuseAnswer strong { display:block; font-size:16px; font-weight:600; line-height:1.55; }
+#topicHistory h3 { font-size:15px; font-weight:650; margin:4px 0 -4px; }
+#topicHistory .reuseHint { color:#68505f; font-size:14px; line-height:1.5; margin:0; }
+.reuseList { display:grid; gap:8px; }
+.reuseAnswer {
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr) auto;
+  gap:12px;
+  text-align:start;
+  width:100%;
+  border-radius:16px;
+  border:1px solid var(--line);
+  padding:12px 14px;
+  min-height:72px;
+}
+.reuseAnswer i { display:grid; place-items:center; height:38px; width:38px; color:#69518e; border-radius:14px; background:#f5effb; }
+.reuseAnswer .face,.reuseAnswer .entryDrop { width:30px; height:30px; }
+.reuseAnswer i:has(.face,.entryDrop) { background:none; }
+.reuseAnswer small { display:block; color:#705460; font-size:13px; font-weight:500; line-height:1.5; }
+.reuseAnswer b { color:var(--wine); font-size:14px; font-weight:600; }
+.reuseAnswer.savedAnswer { background:#f2f9f7; border-color:#c8e3da; }
+.reuseAnswer.savedAnswer :is(small,b,i) { color:#225f52; }
+.reuseAnswer.savedAnswer i:not(:has(.face,.entryDrop)) { background:#ddf0eb; }
+[dir=rtl] .savedAnswer i .icon { transform:scaleX(-1); }
+#topicHistory .reuseBack { min-height:46px; }
+@media(hover:hover) { .reuseAnswer:enabled:hover { border-color:#b45673; background:#fff8fa; } }
+@media(max-width:480px) {
+  dialog:has(> #topicHistory) { width:100%; max-height:100dvh; border-radius:0; }
+  #topicHistory { height:100dvh; }
+  #topicHistory .body { padding:16px; }
+  .reuseAnswer { gap:8px; padding:10px; }
+  .reuseAnswer strong { font-size:15px; }
+  .reuseAnswer small { font-size:12px; }
+}

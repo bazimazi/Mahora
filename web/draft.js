@@ -1,4 +1,5 @@
 import { equal, fields } from './merge.js';
+import { add, valid } from './model.js';
 import { fmt } from './dates.js';
 import { t } from './language.js';
 import { icon } from './icons.js';
@@ -55,6 +56,21 @@ export function hasSavableAnswers(original,draft) {
 // Each editor owns one reversible change per structured topic. Never copy
 // free text or cycle context into this history, including on draft recovery.
 const reversible=['flow','mood','pain','symptoms','impact'];
+// Read just one structured field. A changed saved answer takes precedence
+// over equivalent earlier days, then each distinct answer appears once.
+export function topicAnswers(days,date,field,original,current) {
+  const choices=[];
+  if (!reversible.includes(field) || !valid(date)) return choices;
+  for (let offset=0;offset<=7;offset++) {
+    const source=offset ? add(date,-offset) : date;
+    if (!valid(source)) break;
+    const value=offset ? days[source]?.[field] : original;
+    if (value==null || equal(value,current) || choices.some(item=>equal(item.value,value))) continue;
+    choices.push({source,value,saved:offset===0});
+  }
+  return choices;
+}
+
 export function trackChoices(history,draft) {
   for (const field of reversible) {
     const last=history.get(field);

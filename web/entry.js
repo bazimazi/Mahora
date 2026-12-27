@@ -10,7 +10,7 @@ import { t, isFa, number, localize } from './language.js';
 import { pickerView, refreshSymptoms, revealSymptoms, searchSymptoms, setSymptomScope } from './symptom-picker.js';
 import { icon, face } from './icons.js';
 import { btn, esc } from './controls.js';
-import { canUndoMove, changedFields, readEntry, hasSavableAnswers, trackChoices, reverseChoice, setAnswer } from './draft.js';
+import { canUndoMove, changedFields, readEntry, hasSavableAnswers, trackChoices, reverseChoice, setAnswer, topicAnswers } from './draft.js';
 import { drop, paintReadings, updateAdvance } from './entry-readings.js';
 
 const minimum = '1900-01-01';
@@ -171,6 +171,7 @@ export function entryView(state, date, field, changeField) {
     <h3 class="pickTitle" tabindex="-1">${t('What would you like to log?')}</h3>
     <div class="topicBar">
       ${btn('entryMode',icon('left')+t('All topics'),'pickAgain','value="topics"')}
+      ${btn('topicHistory',icon('clock')+t('Past answers'),'topicHistory','hidden aria-haspopup="dialog"')}
       ${btn('reverseChoice','','topicUndo','hidden')}
       <span class="topicFeedback" role="status"></span>
     </div>
@@ -235,13 +236,16 @@ export function updateSaveButton(form) {
 const answeredTopic=(draft,id)=>id==='notes' ? !!(draft.note || draft.context) : draft[id]!=null;
 
 function updateTopic(form,draft) {
-  const id=form.simpleSection;
+  const id=form.simpleSection || form.guideStep;
   form.querySelector('.emptyEntryHint').hidden=!id || !form.classList.contains('hasEdits') || form.canSaveAnswers;
   updateLabel(form.querySelector('.cycleOptions summary small'),t(draft.context?'Answered':'Optional'));
   const rest=form.querySelector('.nextTopics');
   const chosen=answeredTopic(draft,id);
-  rest.hidden=!id || !chosen;
+  rest.hidden=!form.simpleSection || !chosen;
   if (!id) return;
+  const history=form.querySelector('.topicHistory');
+  history.hidden=!topicAnswers(form.calendarState.data.days,form.entryDate,id,form.initialEntry[id],draft[id]).length;
+  history.disabled=form.entryDate>form.calendarState.today;
   const undo=form.querySelector('.topicUndo');
   const action=form.choiceHistory.get(id)?.action;
   undo.hidden=!action;
@@ -254,7 +258,7 @@ function updateTopic(form,draft) {
       undo.innerHTML=icon(action)+label;
     }
   }
-  if (!chosen) return;
+  if (!chosen || form.guideStep) return;
   for (const link of rest.querySelectorAll('button')) {
     const answered=answeredTopic(draft,link.value);
     link.classList.toggle('answered',answered);
@@ -356,6 +360,11 @@ function showStep(form,id,focus = true) {
   const remove = form.querySelector('[data-do=delete]');
   if (remove) remove.hidden = !!step && !last;
   const progress = form.querySelector('.guideProgress');
+  const actions = form.querySelector('.topicBar');
+  if (step) progress.append(actions);
+  else form.querySelector('.pickTitle').after(actions);
+  const bulk=form.querySelector('.pastOpen span');
+  if (bulk) updateLabel(bulk,t(step?'Fill blanks':'Use past answers'));
   progress.hidden = !step;
   form.querySelector('.end [data-do=close]').hidden = index > 0;
   form.querySelector('.guideBack').hidden = index <= 0;
@@ -366,7 +375,9 @@ function showStep(form,id,focus = true) {
     `Step ${index+1} of ${groups.length}`;
   progress.querySelector('i').innerHTML = groups.map((_,n)=>n <= index ? '<b class="reached"></b>' : '<b></b>').join('');
   highlight(form,step);
-  updateProgress(form,readEntry(form));
+  const draft=readEntry(form);
+  updateProgress(form,draft);
+  updateTopic(form,draft);
   form.querySelector('.entryContent').scrollTop = 0;
   if (!focus) return;
   const target = id === 'change' ? form.elements.context : form.querySelector('#heading-'+step);
@@ -525,7 +536,7 @@ export function entryAction(button, state) {
   const form = button.form;
   const action = button.dataset.do;
   if (action==='reverseChoice') {
-    const field=form.simpleSection;
+    const field=form.simpleSection || form.guideStep;
     const next=reverseChoice(form.choiceHistory,field);
     if (!next) return;
     setAnswer(form,field,next.value);
