@@ -84,7 +84,7 @@ import {
 } from './views.js';
 import {
   journal, journalOptions, journalResults, matchingDates, readJournalOptions, resultCount,
-  journalMonths, monthBrowser,
+  journalMonths, monthBrowser, journalDestination,
 } from './journal.js';
 import { reminderService, reminderKey, sameReminder } from './reminders.js';
 import { reminderView, mountReminder } from './reminder-view.js';
@@ -174,7 +174,10 @@ const notify = (message, offerRevision = false) => {
 const render = (reuseStats = false) => {
   useDates(data.calendar);
   if (reuseStats !== true) stats = analyze(data, today);
-  if (page !== 'Journal' || !stats.entries.length || filters.journal?.by?.to > today)
+  // Keep the search in memory only for an explicit trip from a result to Calendar.
+  if (page !== 'Calendar' || !stats.entries.length || filters.journal?.by?.to > today)
+    delete filters.journalOrigin;
+  if ((page !== 'Journal' && !filters.journalOrigin) || !stats.entries.length || filters.journal?.by?.to > today)
     delete filters.journal;
   // A Gregorian month has different boundaries from a Solar Hijri month.
   if (filters.journal?.month && firstOfMonth(filters.journal.month)!==filters.journal.month)
@@ -874,6 +877,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   restartTimer();
   dialog.close();
   const previousRow = document.activeElement?.closest('.journal .entryrow');
+  const dayControl = document.activeElement?.closest('.dayPanel button');
   const rowIndex = previousRow ? [...document.querySelectorAll('.entryrow')].indexOf(previousRow) : -1;
   dialog.innerHTML = '';
   const updatedHome = draft.previous?.id==='todaySetup' && page==='Today';
@@ -891,6 +895,13 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     target?.scrollIntoView({block:'nearest'});
   }
   if (savedRange) $('.monthGrid .selected')?.focus({ preventScroll: true });
+  if (page==='Calendar' && dayControl && !draft.openDate && !savedRange && !savedDays) {
+    const field = dayControl.dataset.do==='dayField' ? dayControl.value : null;
+    const target = (field && $(`.dayPanel [data-do=dayField][value="${field}"]`)) ||
+      $('.dayActions [data-do=entry]') || $('.monthGrid .selected');
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'nearest'});
+  }
   if (savedDays) $('.batchOpen')?.focus({ preventScroll: true });
   if (cover.active && !lockPending) cover.show(!!secret);
   if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
@@ -1182,7 +1193,41 @@ function drawCalendar(target = '.monthGrid .selected') {
   (control && !control.disabled ? control : $('.monthGrid .selected'))?.focus({ preventScroll: true });
 }
 
+function openJournalResults() {
+  const {options,target} = journalDestination(state());
+  filters.journal = options;
+  delete filters.weekView;
+  delete filters.year;
+  delete filters.marking;
+  page = 'Journal';
+  go(today);
+  render(true);
+  const row = target && $(`.openCalendar[value="${target}"]`);
+  const control = row || $('#search') || $('.journal [data-do=log]');
+  control?.focus({preventScroll:true});
+  if (row) row.closest('.journalLine').scrollIntoView({block:'center'});
+  else window.scrollTo(0,0);
+}
+
+function showRecordedDay(date, dir) {
+  go(date);
+  render(true);
+  const step = dir && $(`.recordStep[data-dir="${dir}"]:enabled`);
+  const control = step || $('.recordListLink') || $('.monthGrid .selected');
+  control?.focus({preventScroll:true});
+  // Keep the date, navigation and edit controls together on a short screen.
+  const panel = $('.dayPanel');
+  if (panel) {
+    const top = panel.getBoundingClientRect().top;
+    const bottom = Math.max(...[...panel.querySelectorAll('.dayHead,.dayActions,.recordNav')]
+      .map(el=>el.getBoundingClientRect().bottom));
+    if (!dir || top < 0 || bottom > innerHeight - 80)
+      window.scrollTo(0,Math.max(0,window.scrollY + bottom - innerHeight + 112));
+  }
+}
+
 function navigateTo(destination) {
+  if (destination==='Journal' && filters.journalOrigin) return openJournalResults();
   // Reselecting a page is a shortcut to its top. Keep its controls and draft intact.
   if (page !== destination) {
     delete filters.chart;
@@ -1530,6 +1575,14 @@ async function act(button) {
       break;
     case 'history':
       return entry(value);
+    case 'journalDate':
+      filters.journalOrigin = value;
+      page = 'Calendar';
+      return showRecordedDay(value);
+    case 'stepEntry':
+      return showRecordedDay(value,button.dataset.dir);
+    case 'returnJournal':
+      return openJournalResults();
     case 'allActivities': {
       const allActivities = button.getAttribute('aria-expanded')!=='true';
       return updateImpact({allActivities,impactFilter:'',impactOffset:0},'.allActivities');

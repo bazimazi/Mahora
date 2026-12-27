@@ -69,6 +69,43 @@ export function matchingDates({ data, stats, today }, { q = '', by = {}, oldest,
   return oldest ? dates : dates.reverse();
 }
 
+// Calendar steps always move in date order. The position and return target
+// follow the user's list order, including results beyond the loaded page.
+export function journalTrail(state) {
+  const {selected, stats, filters} = state;
+  const linked = !!filters.journalOrigin;
+  const options = filters.journal || {};
+  const dates = linked ? matchingDates(state, {...options, oldest:true}) : stats.entries;
+  let low = 0, high = dates.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (dates[mid] < selected) low = mid + 1;
+    else high = mid;
+  }
+  const exact = dates[low] === selected;
+  const position = exact ? (options.oldest ? low + 1 : dates.length - low) : 0;
+  const filtered = linked && (options.q?.trim() || activeFields(options.by || {}).length);
+  const matches = filtered ? new Set(dates) : undefined;
+  return {linked, previous:dates[low-1], next:dates[low + Number(exact)], position, total:dates.length, matches};
+}
+
+export function journalDestination(state) {
+  const {filters, selected} = state;
+  if (!filters.journalOrigin) {
+    const month = firstOfMonth(selected);
+    const dates = matchingDates(state,{month});
+    return {options:dates.length ? {month} : {}, target:dates.includes(selected) ? selected : undefined};
+  }
+  const options = {...filters.journal};
+  const dates = matchingDates(state,options);
+  const anchor = filters.journalOrigin;
+  const target = dates.includes(selected) ? selected : dates.includes(anchor) ? anchor :
+    dates.find(d=>options.oldest ? d>anchor : d<anchor) || dates.at(-1);
+  const index = dates.indexOf(target);
+  if (!options.month && index >= (options.limit || 30)) options.limit = Math.ceil((index+1)/30)*30;
+  return {options,target};
+}
+
 function matchesList(list, choice) {
   if (!list) return false;
   if (choice === 'none') return !list.length;
@@ -229,7 +266,10 @@ export function journalResults(state) {
       <strong>${fmt(d, 'number')}</strong>${fmt(d, 'weekday')}</span>`;
     const content = `<span class="entryText"><b class="journalDate">${fmt(d, 'day')}</b>
       ${entryPreview(day,d)}</span>`;
-    return head + btn('history', stamp + content + icon('right'), 'entryrow', `value="${d}"`);
+    const label = t('View in Calendar') + ' · ' + fmt(d,'full');
+    return head + `<div class="journalLine">` +
+      btn('history', stamp + content, 'entryrow', `value="${d}" aria-haspopup="dialog"`) +
+      btn('journalDate',icon('Calendar'),'openCalendar',`value="${d}" title="${label}" aria-label="${label}"`) + '</div>';
   }).join('');
   return {
     count: resultCount(dates.length),

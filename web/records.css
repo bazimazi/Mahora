@@ -1,0 +1,63 @@
+/* A result has separate, non-overlapping targets for editing and locating the day. */
+.journalLine {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 44px;
+  align-items:center;
+  gap:8px;
+  scroll-margin-block:120px 94px;
+}
+.journalLine + .journalLine { border-top:1px solid var(--line); }
+.openCalendar,.recordStep {
+  width:44px;
+  height:44px;
+  border-radius:14px;
+  color:var(--wine);
+  flex:none;
+}
+.openCalendar { color:#785967; scroll-margin-block:158px 94px; }
+.openCalendar .icon { width:20px; height:20px; }
+.monthGrid .journalMatch b,.matchKey {
+  outline:2px solid #146961;
+  outline-offset:0;
+  border-radius:50%;
+}
+.monthGrid .journalMatch.today b { box-shadow:0 0 0 1px white; outline-offset:1px; }
+.monthGrid .journalMatch:not(.today) b { color:#124f4a; background:#edf9f6; }
+.matchKey { width:11px; height:11px; margin-inline:3px; background:#edf9f6; }
+.recordNav {
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center;
+  background:#fbf5f5;
+  border-radius:16px;
+  padding:3px;
+  margin-bottom:16px;
+  scroll-margin-block:84px;
+}
+.recordStep { background:white; box-shadow:0 1px 5px #5e233510; }
+.dayHead + .recordNav { margin-top:12px; }
+.recordStep:disabled { opacity:.36; background:transparent; box-shadow:none; }
+.recordListLink {
+  color:var(--wine);
+  min-height:44px;
+  font-size:14px;
+  font-weight:600;
+  gap:8px;
+  line-height:1.35;
+  padding:4px;
+}
+.recordListLink .icon { width:18px; height:18px; }
+.recordListLink small { display:block; font-size:12px; color:#735663; line-height:1.4; }
+[dir=rtl] .recordStep .icon { transform:scaleX(-1); }
+.dayPanel [data-do=dayField] { scroll-margin-block:85px 100px; }
+@media(hover:hover) {
+  .openCalendar:hover,.recordStep:enabled:hover,.recordListLink:hover { background:var(--pink); border-radius:12px; }
+}
+@media(max-width:560px) {
+  .recordNav { margin-bottom:12px; }
+  .journalLine { gap:3px; }
+}
+@media(max-width:360px) {
+  .recordListLink { gap:5px; font-size:13px; }
+  .recordListLink .icon { display:none; }
+}

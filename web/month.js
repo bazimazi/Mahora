@@ -7,6 +7,7 @@ import { btn, esc } from './controls.js';
 import { face, icon } from './icons.js';
 import { flowDates, flowShortcut } from './flow-days.js';
 import { estimateLink } from './estimates.js';
+import { journalTrail } from './journal.js';
 
 const layers = { overview: 'Overview', mood: 'Mood', pain: 'Pain', symptoms: 'Symptoms', impact: 'Daily impact' };
 const flowLabel = flow => t(flow === 'Period' ? 'Unspecified flow' : flow);
@@ -80,7 +81,7 @@ function readings(day, layer) {
   return [layer === 'mood' ? t(value) : t(layers[layer]) + ' ' + number(value.length ?? value)];
 }
 
-function grid(state, visible, layer) {
+function grid(state, visible, layer, matches) {
   const { data, today, selected, stats, filters: { marking } } = state;
   const { dates, labels, other } = visible;
   const bands = dates.map(d => {
@@ -91,11 +92,12 @@ function grid(state, visible, layer) {
   const cells = dates.map((d, i) => {
     const day = data.days[d], band = bands[i], active = d === selected;
     const pending = band === 'previewBand' && marking.amounts?.get(d);
-    const label = join([fmt(d, 'full'), d === today && t('Today'),
+    const match = matches?.has(d);
+    const label = join([fmt(d, 'full'), d === today && t('Today'), match && t('Journal match'),
       band === 'previewBand' && t('Selected dates'), band === 'forecast' && t('Estimated start'),
       day?.flow && flowLabel(day.flow), pending && t('Draft flow'), pending && flowLabel(pending),
       ...readings(day, layer)]);
-    const cls = ['date', band, other(d) && 'other', active && 'selected', d === today && 'today',
+    const cls = ['date', band, match && 'journalMatch', other(d) && 'other', active && 'selected', d === today && 'today',
       band && (i % 7 === 0 || bands[i - 1] !== band) && 'begins',
       band && (i % 7 === 6 || bands[i + 1] !== band) && 'ends'].filter(Boolean).join(' ');
     const disabled = d < '1900-01-01' || d > '9998-12-31' || (marking && d > today);
@@ -108,9 +110,10 @@ function grid(state, visible, layer) {
     ${labels.map(s => `<span class="weekday">${s}</span>`).join('')}${cells.join('')}</div>`;
 }
 
-function keyView(layer, estimates) {
+function keyView(layer, estimates, matches) {
   const help = { pain: 'Pain score out of 10', symptoms: 'Number of symptoms', impact: 'Activities disrupted', mood: 'Mood' };
-  return `<div class="monthKey"><span><i class="periodKey">${layer === 'overview' ? flowMark('Heavy') : ''}</i>Period</span>
+  return `<div class="monthKey">${matches ? '<span><i class="matchKey"></i>'+t('Journal match')+'</span>' : ''}
+    <span><i class="periodKey">${layer === 'overview' ? flowMark('Heavy') : ''}</i>Period</span>
     ${estimates ? '<span><i class="estimateKey"></i>Estimated start</span>' : ''}
     ${layer === 'overview' ? '<span><i class="spotMark"></i>Spotting</span><span><i class="logMark"></i>Entry</span>'
       : symptoms.includes(layer) ? `<span><i class="symptomHit">${icon('check')}</i>Reported</span><span><i class="symptomOther"></i>Not selected</span>`
@@ -140,7 +143,26 @@ function rangeEditor({start,end = start,edge,amounts},days,today) {
   </section>`;
 }
 
-function dayPanel(state, cycleLink) {
+function entryNavigation(trail) {
+  if (!trail) return '';
+  const {linked,previous,next,position,total} = trail;
+  const step = (date,dir,label) => {
+    const description = t(label) + (date ? ' · ' + fmt(date,'dated') : '');
+    return btn('stepEntry',icon(dir),'recordStep',`data-dir="${dir}" title="${description}"
+      aria-label="${description}" aria-describedby="recordDate" ${date ? `value="${date}"` : 'disabled'}`);
+  };
+  const status = !total ? t('No matching entries') : !position ? t('Outside results') :
+    isFa() ? `${number(position)} از ${number(total)}` : `${position} of ${total}`;
+  const center = icon('Journal') + `<span>${t(linked?'Back to results':'View in Journal')}
+    ${linked ? `<small>${status}</small>` : ''}</span>`;
+  return `<div class="recordNav" role="group" aria-label="${t('Logged dates')}">
+    ${step(previous,'left',linked?'Earlier match':'Earlier entry')}
+    ${btn('returnJournal',center,'recordListLink','aria-describedby="recordDate"')}
+    ${step(next,'right',linked?'Later match':'Later entry')}
+  </div>`;
+}
+
+function dayPanel(state, cycleLink, trail) {
   const { selected: d, today, stats, data } = state;
   const day = data.days[d], future = d > today, cycle = cycleAt(stats, today, d);
   const row = (id, name, value, art) => btn('dayField',
@@ -158,12 +180,14 @@ function dayPanel(state, cycleLink) {
   ].filter(Boolean).join('') : `<p>${t(future ? 'You can log this day once it arrives.' : 'No entry for this day.')}</p>`;
   const quick = [['flow','drop','Flow'], ['mood','heart','Mood'], ['pain','pulse','Pain'], ['symptoms','leaf','Symptoms']];
   return `<section class="card dayPanel detail">
-    <div class="dayHead"><div><h2>${fmt(d,'day')}</h2>
+    ${trail?.linked ? entryNavigation(trail) : ''}
+    <div class="dayHead"><div><h2 id="recordDate">${fmt(d,'day')}</h2>
       ${cycle ? cycleLink(d,dayLabel(cycle.day),'link calendarCycle',cycle.start) : ''}</div>
       ${d === today ? '<b>Today</b>' : ''}</div>
     ${future ? '' : `<div class="dayActions">
       ${btn('entry',icon(day ? 'pen' : 'plus') + t(day ? 'Edit entry' : 'Log entry'),'primary')}
       ${btn('period',icon('drop') + t(bleeding(day) ? 'Edit period' : 'Log period'),'secondary')}</div>`}
+    ${trail?.linked ? '' : entryNavigation(trail)}
     ${within(d, stats.window) ? estimateLink(stats.window) : ''}
     ${details}
     ${!day && !future ? `<details class="calendarShortcuts"><summary>${icon('pen')}${t('Quick log')}${icon('right')}</summary><div class="shortcuts">${quick.map(([id,art,name]) =>
@@ -202,6 +226,7 @@ export function monthView(state, mode, cycleLink) {
   const { weekView: week, marking } = filters;
   const layer = marking ? 'overview' : filters.layer || 'overview';
   const visible = visibleDates(selected, data, week);
+  const trail = !marking && stats.entries.length ? journalTrail(state) : undefined;
   const { dates } = visible;
   const max = marking ? today : '9998-12-31';
   const title = week ? range(dates[0],dates[6]) : fmt(visible.first,'month');
@@ -220,10 +245,10 @@ export function monthView(state, mode, cycleLink) {
         ${step('prev','left',week ? 'Previous week' : 'Previous month',(week ? dates[0] : visible.first) <= '1900-01-01')}
         ${step('next','right',week ? 'Next week' : 'Next month',week ? dates.at(-1) >= max : nextMonth(visible.first) > max)}</div>
       </div>
-      ${grid(state,visible,layer)}
-      ${marking ? rangeEditor(marking,data.days,today) : keyView(layer,!!stats.window)}
+      ${grid(state,visible,layer,trail?.matches)}
+      ${marking ? rangeEditor(marking,data.days,today) : keyView(layer,!!stats.window,trail?.matches)}
     </section>
     ${marking ? '' : `${week ? agenda(state, dates) : ''}${periodLinks(state)}`}
-    </div>${marking ? '' : dayPanel(state,cycleLink)}
+    </div>${marking ? '' : dayPanel(state,cycleLink,trail)}
     </div>`;
 }
