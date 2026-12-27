@@ -382,22 +382,27 @@ dialog:has(> #entry) {
 }
 .entryPain .entryTick { display: none; }
 #entry .entryChoice:focus-visible, #entry .entryDay:focus-visible { outline-offset: -2px; }
-.symptomSearch { position: relative; display: flex; align-items: center; }
-.symptomSearch > .icon { position: absolute; inset-inline-start: 13px; color: #795968; width: 18px; }
-#entry .symptomSearch input { padding-inline: 39px; min-height: 44px; background: #fdfafa; }
+.symptomTools { display:grid; grid-template-columns:46px minmax(0,1fr); align-items:center; gap:7px; }
+.symptomSearch { position:relative; display:flex; align-items:center; min-width:0; }
+.symptomSearch > .icon { pointer-events:none; position:absolute; inset-inline-start:14px; color:#674e70; width:18px; }
+#entry .symptomSearch input { width:100%; min-width:0; padding-inline:40px 46px; min-height:46px; background:#fdfafa; }
+#entry .symptomTools:not(.searchOpen) input { padding:0; cursor:pointer; background:#f8f3fa; border-color:transparent; border-radius:14px; }
+#entry .symptomTools:not(.searchOpen) input::placeholder { color:transparent; }
+.symptomTools.searchOpen { grid-template-columns:minmax(0,1fr); }
+.symptomSearch button.tool { min-width:44px; min-height:44px; }
 #entry .symptomSearch input::-webkit-search-cancel-button { display: none; }
 #entry .symptomSearch input::placeholder { color: #786672; }
 .symptomSearch button { position: absolute; inset-inline-end: 2px; color: var(--wine); }
 .symptomScopes {
   display: grid;
-  grid-template-columns: .8fr 1fr 1.25fr;
-  gap: 5px;
-  margin-top: 10px;
+  grid-template-columns: .72fr 1fr 1.4fr;
+  gap: 2px;
   padding: 3px;
   border-radius: 15px;
   background: #f7f3f9;
 }
 .symptomScopes button {
+  transition-property:box-shadow,transform;
   color: #674e70;
   font-size: 13px;
   gap: 6px;
@@ -405,7 +410,21 @@ dialog:has(> #entry) {
   font-weight: 550;
   border-radius: 12px;
 }
-.symptomScopes .icon { width: 16px; height: 16px; }
+.noRecent .symptomScopes { grid-template-columns:1fr 1.5fr; }
+.symptomBatch {
+  transition-property:box-shadow,transform;
+  display:flex; width:100%; gap:10px; align-items:center; justify-content:start;
+  min-height:46px; margin-top:10px; padding:9px 12px; border-radius:14px;
+  color:#21594f; background:#e9f6f1; font-size:14px; font-weight:650; text-align:start;
+}
+.symptomBatch .icon { width:20px; height:20px; flex:none; }
+.symptomBatch small { display:block; font-size:13px; line-height:1.45; color:#365d57; font-weight:450; margin-top:2px; }
+.symptomBatch b { margin-inline-start:auto; }
+#entry:has(#symptoms:not([hidden]) .symptomBatch[value=undo]:not([hidden])) .topicUndo { display:none; }
+#entry.simpleEntry .entryFields:has(#symptoms:not([hidden])) { overflow-anchor:none; }
+.symptomBatch[value=clear] small { color:#754353; }
+.symptomBatch[value=clear] { background:#f9f3f6; color:#823651; }
+[dir=rtl] .symptomBatch[value=undo] .icon { transform:scaleX(-1); }
 .symptomScopes b {
   background: #ede3f2;
   color: #633d75;
@@ -430,7 +449,7 @@ dialog:has(> #entry) {
 .filteredAnswers button, .restoreSymptoms {
   border-radius: 13px;
   padding: 8px 11px;
-  min-height: 40px;
+  min-height: 44px;
   font-size: 14px;
   line-height: 1.35;
   color: #8b244a;
@@ -439,7 +458,14 @@ dialog:has(> #entry) {
 .filteredAnswers .icon, .restoreSymptoms .icon { width: 16px; height: 16px; }
 .restoreSymptoms { background: #f4effa; color: #694078; margin-top: 9px; }
 [dir=rtl] .restoreSymptoms .icon { transform: scaleX(-1); }
-#entry #symptoms .entryMulti .entryChoice { padding-block: 9px; }
+#entry #symptoms .entryMulti .entryChoice { padding-block:7px; min-height:46px; }
+#entry #symptoms .entryMulti { gap:7px; margin-top:9px; }
+#entry #symptoms .entryHeading { margin-bottom:10px; }
+#entry #symptoms .negativeChoice { min-height:44px; }
+.symptomBatch:focus-visible, #symptoms .entryChoice:focus-visible { outline:3px solid #6c4081; outline-offset:1px; }
+@media (max-width:780px) {
+  #entry.simpleEntry #symptoms .entryChoice { scroll-margin-block:50px 5px; }
+}
 #symptoms .entryChoice > .icon {
   background: #f8eef9;
   color: #7a4187;
@@ -463,22 +489,23 @@ dialog:has(> #entry) {
 #symptoms .entryChoice[aria-pressed=true] > .icon { background: white; color: var(--wine); }
 @media (hover:hover) {
   .symptomScopes button:not([aria-current]):hover, .restoreSymptoms:hover { background: #ecdeef; }
+  .symptomBatch:hover { box-shadow:inset 0 0 0 1px currentColor; }
   .filteredAnswers button:hover { background: #fadbe6; }
 }
 @media (max-width:430px) {
-  .symptomScopes { gap: 2px; grid-template-columns: .75fr .96fr 1.29fr; }
+  .symptomScopes { grid-template-columns: .65fr .97fr 1.45fr; }
   .symptomScopes button { gap: 4px; font-size: 12px; }
   #symptoms .entryChoice > .icon { width: 27px; height: 27px; padding: 4px; border-radius: 9px; }
   #entry #symptoms .entryChoice { padding-inline: 8px 20px; }
   #entry #symptoms .entryTick { inset-inline-end: 4px; }
 }
 @media (max-width:365px) {
-  .symptomScopes [value=selected] .icon { display: none; }
+  .symptomScopes button { padding-inline:1px; }
   #entry #symptoms .entryChoice { gap: 5px; padding-inline: 6px 19px; }
 }
 @media (forced-colors:active) {
   .symptomScopes [aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
-  .filteredAnswers button, .restoreSymptoms { border: 1px solid ButtonText; }
+  .filteredAnswers button, .restoreSymptoms, .symptomBatch { border: 1px solid ButtonText; }
 }
 #entry textarea { display: block; min-height: 100px; }
 #entry .danger { margin-top: 3px; }

@@ -621,6 +621,16 @@ for (const event of ['pointerdown', 'keydown', 'wheel'])
     (e) => {
       if (cover.active && e.key === 'Escape') e.preventDefault();
       if (checkExpiry() || cover.active) return;
+      if (e.key==='Escape' && !e.isComposing && e.target.matches?.('#symptoms .searchOpen input')) {
+        e.preventDefault();
+        if (!busy && !e.repeat) {
+          restartTimer();
+          const form=e.target.form;
+          setSymptomScope(form,'all');
+          form.querySelector('.symptomScopes [value=all]').focus();
+        }
+        return;
+      }
       // Repeated native dialog dismissals can send a non-cancelable cancel
       // event. Handle Escape before that default action can drop the draft.
       if (e.key === 'Escape' && dialog.open && !e.isComposing &&
@@ -1451,6 +1461,7 @@ async function act(button) {
     case 'entryJump':
     case 'restoreSymptoms':
     case 'removeSymptom':
+    case 'symptomBatch':
     case 'symptomScope':
     case 'clearSymptomSearch':
       return entryAction(button,state());

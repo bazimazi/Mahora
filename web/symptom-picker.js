@@ -1,5 +1,6 @@
 import { add, symptoms } from './model.js';
-import { t, number, searchKey } from './language.js';
+import { t, number, searchKey, isFa } from './language.js';
+import { fmt } from './dates.js';
 import { icon } from './icons.js';
 import { btn, esc } from './controls.js';
 
@@ -41,32 +42,49 @@ export function recentSymptoms(days,date) {
   return symptoms.filter(name=>found.has(name));
 }
 
+// Only the latest explicit answer can be repeated. A symptom-free day
+// ends the lookback, while an unanswered day says nothing about symptoms.
+export function repeatableSymptoms(days,date,current) {
+  if (current?.length===0) return null;
+  for (let offset=1;offset<=7;offset++) {
+    const source=add(date,-offset);
+    if (source<'1900-01-01') break;
+    const answer=days[source]?.symptoms;
+    if (!answer) continue;
+    const missing=symptoms.filter(name=>answer.includes(name) && !current?.includes(name));
+    return missing.length ? {source,missing} : null;
+  }
+  return null;
+}
+
 export function pickerView() {
-  const scope = (value,label,art)=>btn('symptomScope',icon(art)+t(label)+
+  const scope = (value,label)=>btn('symptomScope',t(label)+
     (value==='selected' ? '<b>0</b>' : ''),'',`value="${value}" ${value==='all' ? 'aria-current="true"' : ''}`);
-  return `<div class="symptomSearch">${icon('search')}
-    <input type="search" aria-label="${t('Find a symptom')}" placeholder="${t('Find a symptom')}" autocomplete="off" spellcheck="false">
+  return `<div class="symptomTools">
+    <div class="symptomSearch">${icon('search')}
+    <input type="search" enterkeyhint="search" aria-label="${t('Find a symptom')}" placeholder="${t('Find a symptom')}" autocomplete="off" spellcheck="false">
     ${btn('clearSymptomSearch',icon('close'),'tool','aria-label="Reset search" hidden')}
     </div>
     <div class="symptomScopes" role="group" aria-label="${t('Filter symptoms')}">
-      ${scope('all','All','layers')}${scope('recent','Recent','clock')}${scope('selected','Selected','check')}
+      ${scope('all','All')}${scope('recent','Recent')}${scope('selected','Selected')}
     </div>
+    </div>
+    ${btn('symptomBatch','','symptomBatch','hidden')}
     <small class="symptomResult" role="status"></small>
-    <div class="filteredAnswers" hidden></div>
     ${btn('restoreSymptoms',icon('undo')+'<span></span>','restoreSymptoms','hidden')}`;
 }
 
-export function setSymptomScope(form,scope,days) {
+export function setSymptomScope(form,scope) {
   const input = form.querySelector('.symptomSearch input');
   input.value = '';
+  input.closest('.symptomTools').classList.remove('searchOpen');
   form.symptomScope = scope;
-  form.recentSymptoms = scope === 'recent' ? recentSymptoms(days,form.entryDate) : null;
   refreshSymptoms(form);
 }
 
 export function searchSymptoms(form) {
   form.symptomScope = 'all';
-  form.recentSymptoms = null;
+  form.querySelector('.symptomTools').classList.add('searchOpen');
   refreshSymptoms(form);
   revealSymptoms(form,'.symptomSearch');
 }
@@ -87,6 +105,29 @@ export function revealSymptoms(form,anchor) {
   scroller.scrollTop += Math.max(0,Math.min(overflow,box.top-top-4));
 }
 
+function refreshBatch(form,scope,current) {
+  const button=form.querySelector('.symptomBatch');
+  const last=form.symptomBatch;
+  const undo=last && last.history===form.choiceHistory.get('symptoms') && last.scope===scope;
+  const repeat=scope==='recent' && !undo
+    ? repeatableSymptoms(form.calendarState.data.days,form.entryDate,current) : null;
+  const clear=scope==='selected' && current?.length;
+  button.hidden=!(undo || repeat || clear);
+  if (button.hidden) {
+    button.replaceChildren();
+    return;
+  }
+  button.value=undo ? 'undo' : repeat ? 'add' : 'clear';
+  const source=undo ? last.source : repeat?.source;
+  const title=source ? t(undo?'Added from':'Add from')+' '+fmt(source,'dated')
+    : t(undo?'Selection cleared':'Clear selection');
+  const detail=repeat ? repeat.missing.map(t).join(isFa()?'، ':', ')
+    : !undo && clear ? t('Leave this question unanswered') : '';
+  button.innerHTML=icon(undo?'undo':repeat?'plus':'close')+
+    `<span>${esc(title)}${detail ? `<small>${esc(detail)}</small>` : ''}</span>`+
+    (undo ? `<b>${t('Undo')}</b>` : '');
+}
+
 export function refreshSymptoms(form) {
   const scope = form.symptomScope || 'all';
   const search = form.querySelector('.symptomSearch input');
@@ -95,10 +136,12 @@ export function refreshSymptoms(form) {
   const none = form.querySelector('[data-do=none]').getAttribute('aria-pressed')==='true';
   if (!none) delete form.replacedSymptoms;
   const previous = form.replacedSymptoms;
-  const signature = [scope,search.value,none,...selected.map(b=>b.value),previous?.length];
+  const expandedSearch=search.closest('.symptomTools').classList.contains('searchOpen');
+  const signature = [scope,search.value,expandedSearch,none,...selected.map(b=>b.value),previous?.length,form.choiceHistory.get('symptoms')];
   if (form.symptomState?.length===signature.length && signature.every((v,i)=>v===form.symptomState[i])) return;
   form.symptomState = signature;
   const query = search.value.trim();
+  form.recentSymptoms ??= recentSymptoms(form.calendarState.data.days,form.entryDate);
   const names = scope==='selected' ? selected.map(b=>b.value) :
     scope==='recent' ? form.recentSymptoms : matchingSymptoms(query);
   const views = form.querySelector('.symptomScopes');
@@ -107,12 +150,15 @@ export function refreshSymptoms(form) {
     else button.removeAttribute('aria-current');
   }
   views.querySelector('b').textContent = number(selected.length);
-  form.querySelector('[data-do=clearSymptomSearch]').hidden = !search.value;
+  views.querySelector('[value=recent]').hidden=!form.recentSymptoms.length;
+  views.closest('.symptomTools').classList.toggle('noRecent',!form.recentSymptoms.length);
+  refreshBatch(form,scope,none ? [] : selected.length ? selected.map(b=>b.value) : undefined);
+  form.querySelector('[data-do=clearSymptomSearch]').hidden = !expandedSearch;
   const active = controls.indexOf(document.activeElement);
   controls.forEach(b=>b.hidden=!names.includes(b.value));
   const result = form.querySelector('.symptomResult');
-  result.textContent = scope==='recent' ? t(names.length ? 'Logged in the previous 30 days' : 'No symptoms logged in the previous 30 days.') :
-    scope==='selected' && !names.length ? t(none ? 'You marked no symptoms.' : 'No selections yet. Choose All to add a symptom.') :
+  result.textContent = scope==='recent' ? t(names.length ? 'Past 30 days' : 'No symptoms logged in the previous 30 days.') :
+    scope==='selected' && !names.length && form.querySelector('.symptomBatch').hidden ? t(none ? 'You marked no symptoms.' : 'No selections yet. Choose All to add a symptom.') :
     !query ? '' : names.length ? t('Matches')+' · '+number(names.length) : t('No matching symptoms');
   const hidden = selected.filter(b=>b.hidden);
   const list = form.querySelector('.filteredAnswers');

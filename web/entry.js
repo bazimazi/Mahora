@@ -7,7 +7,7 @@ import { firstWeekday } from './year.js';
 import { moveDate } from './periods.js';
 import { cycleAt, dayLabel } from './cycle.js';
 import { t, isFa, number, localize } from './language.js';
-import { pickerView, refreshSymptoms, revealSymptoms, searchSymptoms, setSymptomScope } from './symptom-picker.js';
+import { pickerView, refreshSymptoms, repeatableSymptoms, revealSymptoms, searchSymptoms, setSymptomScope } from './symptom-picker.js';
 import { icon, face } from './icons.js';
 import { btn, esc } from './controls.js';
 import { canUndoMove, changedFields, readEntry, hasSavableAnswers, trackChoices, reverseChoice, setAnswer, topicAnswers } from './draft.js';
@@ -26,7 +26,7 @@ const groups = [
   ['flow','Flow','drop','How was your flow?'],
   ['mood','Mood','heart','How did you feel?'],
   ['pain','Pain','pulse','How much pain did you feel?'],
-  ['symptoms','Symptoms','leaf','What did you notice?'],
+  ['symptoms','Symptoms','leaf','Symptoms'],
   ['impact','Impact','Insights','Which activities were affected?'],
   ['notes','Notes','Journal','Anything to remember?'],
 ];
@@ -160,6 +160,7 @@ function multi(day, name, title, values, none, action, intro) {
     ${heading(name,title,btn(action,icon('check')+t(none),'negativeChoice',`aria-pressed="${day[name]?.length === 0}"`))}
     ${intro}
     <div class="chips entryMulti">${values.map(v=>choice(day,name,v,symbol(v))).join('')}</div>
+    ${name==='symptoms' ? '<div class="filteredAnswers" hidden></div>' : ''}
   </section>`;
 }
 export function entryView(state, date, field, changeField) {
@@ -612,7 +613,30 @@ export function entryAction(button, state) {
   }
   if (action === 'entryJump') return jumpEntry(form,button.value);
   if (action === 'symptomScope') {
-    setSymptomScope(form,button.value,state.data.days);
+    setSymptomScope(form,button.value);
+    return revealSymptoms(form,'.symptomScopes');
+  }
+  if (action === 'symptomBatch') {
+    const scope=form.symptomScope;
+    const current=readEntry(form).symptoms;
+    if (button.value==='undo') {
+      if (form.symptomBatch?.history!==form.choiceHistory.get('symptoms')) return;
+      const next=reverseChoice(form.choiceHistory,'symptoms');
+      if (!next) return;
+      delete form.symptomBatch;
+      setAnswer(form,'symptoms',next.value);
+    } else {
+      const repeat=scope==='recent' && repeatableSymptoms(form.calendarState.data.days,form.entryDate,current);
+      if (button.value==='add' && repeat) {
+        setAnswer(form,'symptoms',[...(current || []),...repeat.missing]);
+      } else if (button.value==='clear' && scope==='selected' && current?.length) {
+        setAnswer(form,'symptoms',undefined);
+      } else return;
+      trackChoices(form.choiceHistory,readEntry(form));
+      form.symptomBatch={scope,source:repeat?.source,history:form.choiceHistory.get('symptoms')};
+    }
+    updateEntry(form);
+    button.focus({preventScroll:true});
     return revealSymptoms(form,'.symptomScopes');
   }
   if (action === 'removeSymptom') {
@@ -631,9 +655,8 @@ export function entryAction(button, state) {
     return;
   }
   if (action === 'clearSymptomSearch') {
-    const input = form.querySelector('.symptomSearch input');
     setSymptomScope(form,'all');
-    input.focus();
+    form.querySelector('.symptomScopes [value=all]').focus({preventScroll:true});
     return;
   }
   if (action === 'expandDates') {
@@ -687,6 +710,7 @@ export function mountEntry(form, state, focus, blocked, step) {
     btn('guideMove',icon('left')+t('Back'),'guideBack','value="-1" hidden')+
     btn('guideMove','<span></span>'+icon('right'),'guideNext','value="1" hidden'));
   const search = form.querySelector('.symptomSearch input');
+  search.addEventListener('focus',()=>searchSymptoms(form));
   search.addEventListener('input',()=>searchSymptoms(form));
   form.addEventListener('input',event=>{ if (event.target !== search) updateEntry(form); });
   form.addEventListener('keydown',event=>{
@@ -694,6 +718,16 @@ export function mountEntry(form, state, focus, blocked, step) {
     if (event.target === search && event.key === 'Enter') {
       event.preventDefault();
       form.querySelector('[name=symptoms]:not([hidden])')?.focus();
+      return;
+    }
+    if (event.target.matches('[name=symptoms]') && ['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Home','End'].includes(event.key)) {
+      const visible=[...form.querySelectorAll('[name=symptoms]:not([hidden])')];
+      const index=visible.indexOf(event.target);
+      const horizontal=isFa() ? -1 : 1;
+      const offset={ArrowRight:horizontal,ArrowLeft:-horizontal,ArrowUp:-2,ArrowDown:2};
+      const next=event.key==='Home' ? 0 : event.key==='End' ? visible.length-1 : index+offset[event.key];
+      event.preventDefault();
+      visible[next]?.focus();
       return;
     }
     if (!event.target.matches('.entryDay')) return;
