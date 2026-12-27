@@ -26,6 +26,7 @@ import { checkinView, mountCheckin, restoreAnswer, updateReviewDay, setAnswer } 
 import { captureEntry, pauseButton, pausedEntry } from './paused.js';
 import { offerPastAnswers, pastView, mountPastAnswers, applyPastAnswers } from './past-answers.js';
 import { entryView, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay } from './entry.js';
+import { advanceDate } from './entry-readings.js';
 import { setSymptomScope } from './symptom-picker.js';
 import { readEntry, draftChanges, draftView } from './draft.js';
 import { journalChange, applyRevision, revisionView } from './undo.js';
@@ -238,7 +239,7 @@ const pass = (newPass = false, label = 'Passphrase') =>
       '<p>Use at least 12 characters. Keep it safe. There is no recovery if you forget it.</p>'
     : '');
 
-function entry(d, focus, guided = false, recovered) {
+function entry(d, focus, step, recovered) {
   if (d > today && !recovered) throw Error('Choose a date through today.');
   show(data.days[d] ? 'Edit entry' : 'Log entry', entryView(state(),d,field,changeField),'Save entry','entry');
   const form = $('#entry');
@@ -249,7 +250,7 @@ function entry(d, focus, guided = false, recovered) {
     if (event.target.closest('.body') && !event.target.closest('.picker'))
       form.lastInput = event.target;
   });
-  mountEntry(form, state(), focus, () => busy || cover.active, guided);
+  mountEntry(form, state(), focus, () => busy || cover.active, step);
   offerPastAnswers(form, data.days);
   const input = form.elements.date;
   input.onchange = () => {
@@ -258,7 +259,7 @@ function entry(d, focus, guided = false, recovered) {
     if (next === d || !valid(next) || next > today) return;
     input.value = d;
     syncDates();
-    if (!reviewDraft(form, next)) entry(next, undefined, !!form.guideStep);
+    if (!reviewDraft(form, next)) entry(next, undefined, form.guideStep);
   };
   if (recovered) {
     for (const field of ['flow','mood','pain','symptoms','impact','context'])
@@ -841,7 +842,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     ? t(message) + ' · ' + fmt(savedDate,'dated') : message;
   notify(savedLabel, !!draft.operation);
   if (draft.openDate && draft.openDate <= todayKey() && !lockPending) {
-    entry(draft.openDate, undefined, !!savedEditor?.guideStep);
+    entry(draft.openDate, undefined, savedEditor?.guideStep);
     if (savedDate) $('#entry .modalhead').insertAdjacentHTML('afterend',
       `<div class="priorEntrySaved" role="status">${icon('check')}${t(message)} · ${fmt(savedDate,'dated')}</div>`);
   }
@@ -1242,8 +1243,14 @@ async function act(button) {
       return;
     case 'openToday': {
       const editor = button.form;
-      if (!reviewDraft(editor,today)) entry(today,undefined,!!editor.guideStep);
+      if (!reviewDraft(editor,today)) entry(today,undefined,editor.guideStep);
       return;
+    }
+    case 'advanceDay': {
+      const editor = button.form;
+      const next = advanceDate(editor.guideStep,editor.entryDate,today,editor.initialEntry,readEntry(editor));
+      if (!next || next !== value || !editor.reportValidity()) return;
+      return submit(editor,next);
     }
     case 'pastAnswers':
     case 'checkEntry': {
@@ -1509,7 +1516,7 @@ async function act(button) {
     }
     case 'discardDraft': {
       const { destination, editor } = $('#entryReview');
-      if (destination) return entry(destination, undefined, !!editor.guideStep);
+      if (destination) return entry(destination, undefined, editor.guideStep);
       return dialog.close();
     }
     case 'plain':
@@ -1866,7 +1873,7 @@ async function submit(form, openDate) {
       secret = result.secret;
       restartTimer();
       render();
-      if (recovered) entry(recovered.date,undefined,!!recovered.step,recovered);
+      if (recovered) entry(recovered.date,undefined,recovered.step,recovered);
       if (recoveryFailed) notify('The draft could not be recovered. Saved records are unchanged.');
       if (cover.active && !lockPending) cover.show(true);
       return;

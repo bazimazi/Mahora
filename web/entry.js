@@ -9,6 +9,7 @@ import { pickerView, refreshSymptoms, revealSymptoms, searchSymptoms, setSymptom
 import { icon, face } from './icons.js';
 import { btn, esc } from './controls.js';
 import { readEntry } from './draft.js';
+import { drop, paintReadings, updateAdvance } from './entry-readings.js';
 
 const minimum = '1900-01-01';
 const groups = [
@@ -69,6 +70,7 @@ function when(state, d, field) {
       ${btn('entryDate',t('Today'),'returnToday',`value="${today}" aria-label="${t('Go to today')}" ${d===today?'hidden':''}`)}
       ${btn('expandDates',icon('Calendar')+'<span>'+t('Month')+'</span>'+icon('right'),'expandDates','aria-controls="entryMonth" aria-expanded="false"')}
     </div>
+    <div class="readingKey" hidden><strong></strong><span>– ${t('Not recorded')}</span></div>
     <div class="entryStrip grid" role="group" aria-label="${t('Nearby days')}" dir="${persian() ? 'rtl' : 'ltr'}">
       ${nearbyDays(d,today).map(day=>dateKey(day,state,d,d,true)).join('')}
     </div>
@@ -101,6 +103,10 @@ export function updateEntryDay(form,state) {
   strip.innerHTML = nearbyDays(active,today).map(day=>dateKey(day,state,date,active,true)).join('');
   calendar.innerHTML = dateGrid(state,date,cursor);
   localize(calendar);
+  if (form.guideStep) {
+    paintReadings(form);
+    updateAdvance(form,readEntry(form));
+  }
   if (oldPanel) {
     const same = [...oldPanel.querySelectorAll('button:not(:disabled)')].find(b=>
       b.dataset.do===focused.dataset.do && b.value===focused.value);
@@ -111,20 +117,6 @@ export function updateEntryDay(form,state) {
     }
     destination?.focus({preventScroll:true});
   }
-}
-
-export function drop(flow, prefix = '') {
-  // A consistent silhouette with a changing fill line, plus separate marks
-  // for spotting and an unspecified period. Text remains visible throughout.
-  const path = 'M18 3C15 9 7 15 7 23a11 11 0 0 0 22 0C29 15 21 9 18 3Z';
-  const i = flows.indexOf(flow);
-  const y = [0,26,21,15,7][i];
-  const fill = ['','#f08494','#ed5979','#d2375c','#b32150'][i];
-  const art = !i ? '<circle cx="11" cy="21" r="4" fill="#d55570"/><circle cx="22" cy="12" r="3" fill="#f3a1a1"/><circle cx="24" cy="26" r="5" fill="#eb788b"/>' :
-    `<path d="${path}" stroke="#b12c51" stroke-width="1.7" fill="#ffebee" />
-     ${flow === 'Period' ? '<path d="M13 24q.5 4 5 5" fill="none" stroke="#b12c51" stroke-width="2" stroke-linecap="round"/>' :
-       `<clipPath id="${prefix}drop${i}"><path d="${path}"/></clipPath><path d="M5 ${y}q6-3 13 0t13 0v30H5Z" clip-path="url(#${prefix}drop${i})" fill="${fill}"/>`}`;
-  return `<svg class="entryDrop" viewBox="0 0 36 38" aria-hidden="true">${art}</svg>`;
 }
 
 const symbols = {
@@ -185,6 +177,7 @@ export function entryView(state, date, field, changeField) {
     <div class="entryNav" role="group" aria-label="${t('Entry sections')}">${links}</div>
     <div class="entryContent">
       <div class="guideProgress" hidden><span></span><i></i><small></small></div>
+      ${btn('advanceDay','<span></span>'+icon('arrow'),'advanceDay','hidden')}
       <section id="flow" aria-labelledby="heading-flow">
         ${heading('flow','Flow')}
         <div class="chips entryFlow">${flows.map(v=>choice(day,'flow',v,drop(v))).join('')}</div>
@@ -244,6 +237,7 @@ export function updateEntry(form) {
 // the same draft, including explicitly recorded zero and empty lists.
 function updateProgress(form,draft) {
   const step = form.guideStep;
+  updateAdvance(form,draft);
   const answered = step === 'notes' ? !!(draft.note || draft.context) : draft[step] != null;
   updateLabel(form.querySelector('.guideProgress small'),t(answered ? 'Answered' : 'Optional'));
   updateLabel(form.querySelector('.guideNext span'),t(answered ? 'Next' : 'Skip'));
@@ -255,6 +249,10 @@ function showStep(form,id,focus = true) {
   const last = index === groups.length - 1;
   form.guideStep = step;
   form.classList.toggle('guided',!!step);
+  paintReadings(form);
+  const advance = form.querySelector('.advanceDay');
+  if (step) form.querySelector('#'+step).append(advance);
+  else advance.hidden = true;
   for (const mode of form.querySelectorAll('.entryModes button')) {
     if (mode.value === (step ? 'steps' : 'all')) mode.setAttribute('aria-current','true');
     else mode.removeAttribute('aria-current');
@@ -322,6 +320,7 @@ function browse(form, state, cursor, focus) {
   const calendar = form.querySelector('#entryMonth');
   calendar.innerHTML = dateGrid(state,form.entryDate,cursor);
   localize(calendar);
+  if (form.guideStep) paintReadings(form);
   const target = focus && calendar.querySelector(focus);
   (target && !target.disabled ? target : calendar.querySelector('[tabindex="0"]')).focus();
 }
@@ -394,7 +393,7 @@ export function entryAction(button, state) {
   input.dispatchEvent(new Event('change',{bubbles:true}));
 }
 
-export function mountEntry(form, state, focus, blocked, guided) {
+export function mountEntry(form, state, focus, blocked, step) {
   form.openedOn = state.today;
   form.calendarState = state;
   form.cursor = form.entryDate;
@@ -464,6 +463,6 @@ export function mountEntry(form, state, focus, blocked, guided) {
   body.addEventListener('scroll',track,{passive:true});
   updateEntry(form);
   highlight(form,'flow');
-  if (guided) showStep(form,'flow',false);
+  if (step) showStep(form,step,false);
   if (focus) jumpEntry(form,focus);
 }

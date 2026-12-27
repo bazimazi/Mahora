@@ -2,7 +2,7 @@ import { add, diff, flows, valid } from './model.js';
 import { fmt } from './dates.js';
 import { t, number, isFa } from './language.js';
 import { icon } from './icons.js';
-import { drop } from './entry.js';
+import { drop } from './entry-readings.js';
 import { btn, esc } from './controls.js';
 
 const levels = flows.filter(flow => flow !== 'Spotting' && flow !== 'Period');
