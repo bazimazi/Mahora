@@ -12,6 +12,7 @@ import { t, isFa, number, languageButton } from './language.js';
 
 import { journal, summary } from './journal.js';
 import { btn, esc } from './controls.js';
+import { firstUse, startCard } from './first-use.js';
 export { btn, esc, summary };
 
 export const brand = '<div class="brand"><img width="39" height="39" src="mark.svg" alt="">Mahora</div>';
@@ -96,7 +97,7 @@ function hero({ stats, today, data }) {
 function dashboard(state) {
   const day = state.data.days[state.today] || {};
   return `<div class="dashboard">
-    ${hero(state)}
+    ${firstUse(state) ? startCard(state.today) : hero(state)}
     <section class="card checkin"><h2>How are you feeling?</h2>
     ${moodRow(day.mood)}
     <div class="symptoms">${btn('symptoms', icon('leaf') + t(day.symptoms?'Symptoms':'Add symptoms')+icon('right'), 'link')}
@@ -396,6 +397,7 @@ function insights(state) {
 }
 export function view(state) {
   const { page, secret, today } = state;
+  const starting = page === 'Today' && firstUse(state);
   const action = state.revisionAction;
   const label = action === 'redo' ? 'Redo last change' : 'Undo last change';
   const recovery = action ? btn('revision', icon(action) + `<small>${action === 'redo' ? 'Redo' : 'Undo'}</small>`,
@@ -416,10 +418,10 @@ export function view(state) {
     )
     .join('');
   return `<header><div class="wrap">${brand}<nav aria-label="Main">${nav}</nav>
-    <div class="actions">${tool('hide', 'hide', 'Hide screen')}${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('reminder', 'bell', 'Daily reminder')}${tool('settings', 'settings', 'Settings')}</div></div></header>
+    <div class="actions">${starting ? languageButton() : ''}${tool('hide', 'hide', 'Hide screen')}${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('reminder', 'bell', 'Daily reminder')}${tool('settings', 'settings', 'Settings')}</div></div></header>
     <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
     <div class="entryActions">${recovery}${mainAction}</div></div>
     ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}
     ${btn('storage', icon('refresh') + 'Update ready' + icon('right'), 'releaseAlert', 'hidden')}
-    <footer>${btn('settings', secret ? icon('lock') + 'Encrypted on this device' : icon('info') + 'Privacy & storage', 'muted')}${languageButton()}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;
+    <footer>${btn('settings', secret ? icon('lock') + 'Encrypted on this device' : icon('info') + 'Privacy & storage', 'muted')}${starting ? btn('restore', 'Open backup', 'muted') : languageButton()}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;
 }

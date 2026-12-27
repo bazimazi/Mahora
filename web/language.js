@@ -1,5 +1,19 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Open backup': 'باز کردن نسخه پشتیبان',
+  'Manual dates & cycle length': 'ورود دستی تاریخ و طول چرخه',
+  'When did your period start?': 'قاعدگی‌تان کی شروع شد؟',
+  'One date is enough to start.': 'برای شروع، یک تاریخ کافی است.',
+  'Period started today': 'شروع قاعدگی امروز',
+  'Period started yesterday': 'شروع قاعدگی دیروز',
+  'Pick dates': 'انتخاب تاریخ',
+  'Period start': 'شروع قاعدگی',
+  'Cycle settings': 'تنظیمات چرخه',
+  'Ready to save on this device': 'آمادهٔ ذخیره در این دستگاه',
+  'Use at least 12 characters. A forgotten passphrase can’t be recovered.':
+    'حداقل ۱۲ نویسه وارد کنید. اگر عبارت عبور را فراموش کنید، قابل بازیابی نیست.',
+  'Save without a passphrase': 'ذخیره بدون عبارت عبور',
+  'The date changed. Choose a start date again.': 'تاریخ تغییر کرد. روز شروع را دوباره انتخاب کنید.',
   'Journal encrypted': 'دفتر رمزگذاری شده است',
   'Manage passphrase': 'مدیریت عبارت عبور',
   'Journal not encrypted': 'دفتر رمزگذاری نشده است',

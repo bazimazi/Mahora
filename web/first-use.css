@@ -1,0 +1,44 @@
+/* Before the first record, keep common start dates beside the calendar path. */
+.hero.startCard h2 { max-width:9.6em; text-wrap:balance; margin-bottom:8px; }
+.hero.startCard p { max-width:100%; }
+.startDates { display:flex; flex-wrap:wrap; gap:9px; margin-top:22px; }
+.startDates button { min-height:46px; }
+.startDates .secondary { background:#fffcfa; border-color:#f0d7d9; }
+header .language { font-size:14px; padding-inline:10px; }
+.dashboard:has(.startCard) .homeDates details:not([open]) + .batchOpen { display:none; }
+#period.firstPeriod .periodLegend,
+#period.firstPeriod .periodShortcuts:has(button:disabled + button:disabled) { display:none; }
+#period.firstPeriod .periodShortcuts:has(button:enabled) button:disabled { display:none; }
+#period.firstPeriod .periodShortcuts:has(button:disabled) { grid-template-columns:1fr; }
+#period.firstPeriod .periodDetails { gap:8px; }
+.manualDates > div { display:grid; gap:12px; padding:6px 0 10px; }
+.manualDates summary,.plainOption summary {
+  min-height:46px; cursor:pointer; padding-block:12px; font-size:15px; color:var(--wine); font-weight:600;
+}
+#privacy .body { gap:14px; }
+.firstPreview { display:flex; align-items:center; gap:12px; border-radius:18px; background:#fff0ee; padding:14px 16px; }
+.firstPreview .icon { width:26px; height:26px; color:var(--wine); flex:none; }
+.firstPreview b,.firstPreview small { display:block; line-height:1.55; }
+.firstPreview b { font-size:16px; color:#63213b; }
+.firstPreview small { font-size:14px; color:#6f4a54; }
+#privacy #passHint { margin-top:-8px; line-height:1.55; }
+.plainOption { border-top:1px solid var(--line); }
+.plainOption summary { color:#674b58; font-weight:500; }
+.plainOption small { display:block; line-height:1.55; }
+.plainOption .danger { width:100%; min-height:46px; color:#962644; border:1px solid #ebcdd6; border-radius:25px; margin-top:12px; }
+#privacy .end .primary { flex:1; min-width:0; }
+@media(max-width:600px) {
+  .dashboard .startCard { justify-content:center; min-height:228px; padding:20px; }
+  .hero.startCard h2 { font-size:32px; max-width:8.9em; margin-top:11px; }
+  .startDates { gap:7px; width:100%; margin-top:18px; }
+  .hero .startDates button { flex:auto; padding-inline:9px; font-size:14px; gap:5px; }
+  .startDates .icon { width:17px; }
+}
+@media(max-width:370px) {
+  header .language { font-size:13px; padding-inline:7px; }
+  .dashboard .startCard { padding-inline:15px; }
+  .hero .startDates button { padding-inline:6px; font-size:13px; }
+  .startDates .icon { display:none; }
+  .hero.startCard h2 { font-size:29px; }
+  #privacy .end button { padding-inline:12px; }
+}

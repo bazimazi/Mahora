@@ -1,4 +1,5 @@
 import { listenDateSwipes } from './date-swipe.js';
+import { firstUse, firstSaveView, mountFirstSave } from './first-use.js';
 import { mountWeek, weekAction, weekBack, reviewWeek, applyWeek } from './week-checkin.js';
 import {
   add,
@@ -399,20 +400,29 @@ function reviewRanges(previous, plan, options = {}) {
 }
 function period(d) {
   const p = stats.periods.find((p) => p.start <= d && p.end >= d);
+  const starting = firstUse(state());
   show(
     p ? 'Edit period' : 'Log period',
     `${periodCalendar()}<div class="periodDetails">
     ${flowShortcut()}
-    <h3>Enter dates manually</h3>
+    ${starting ? '<details class="manualDates"><summary>Manual dates & cycle length</summary><div>' : '<h3>Enter dates manually</h3>'}
     ${field('start', 'First day', p?.start || d)}${field('end', 'Last day logged', p?.end || d)}
     ${cycleLengthField('If known, e.g. 29')}
-    <small>${p ? 'Changing these dates edits this period. Use Add past periods to keep it and record other dates.' : 'Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.'}</small>
+    ${starting ? '</div></details>' : `<small>${p ? 'Changing these dates edits this period. Use Add past periods to keep it and record other dates.' : 'Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.'}</small>`}
     <div class="periodExtras">${btn('addPeriods', icon('plus') + 'Add past periods', 'link')}
     ${p ? btn('removePeriod', icon('trash') + 'Remove period', 'danger', `value="${p.start}"`) : ''}</div></div>`,
     'Save period',
     'period',
   );
   const form = $('#period');
+  if (starting) {
+    form.classList.add('firstPeriod');
+    const manual = form.querySelector('.manualDates');
+    manual.addEventListener('invalid', () => { manual.open = true; }, true);
+    manual.ontoggle = () => {
+      if (manual.open && manual.isConnected) manual.scrollIntoView({block:'nearest'});
+    };
+  }
   form.dataset.start = p?.start || '';
   form.initialDates = [form.elements.start.value, form.elements.end.value, form.elements.usual.value];
   mountPeriodCalendar(form, state(), syncDates, () => busy || cover.active);
@@ -776,13 +786,11 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     pendingSave = { next, message, operation, openDate, previous: dialog.open ? dialog.querySelector('form') : null };
     show(
       'Protect your records',
-      `<div class="privacyIntro">${icon('lock')}<p>Your entry is ready. Choose how Mahora should save it on this device.</p></div>
-      <p>A passphrase encrypts your records and turns on automatic locking.</p>
-      ${pass(true)}
-      <div class="alternative">${btn('plain', 'Save without encryption', 'link')}<small>Anyone with access to this profile could read your records. You can turn on protection later.</small></div>`,
+      firstSaveView(next, passwordField),
       'Encrypt & save',
       'privacy',
     );
+    mountFirstSave($('#privacy'));
     return;
   }
   const previous = dialog.open ? dialog.querySelector('form') : null;
@@ -1592,6 +1600,15 @@ async function act(button) {
     case 'notes':
     case 'flow':
       return entry(today, action);
+    case 'startPeriod': {
+      // Re-rendered shortcuts from a previous local day must never log the wrong date.
+      if (!button.isConnected || changedDay || !firstUse(state()) ||
+          ![today,add(today,-1)].includes(value)) return notify('The date changed. Choose a start date again.');
+      const next = structuredClone(data);
+      const plan = planPeriods(data, [{start:value,end:value}], today);
+      applyChanges(next, plan.changes);
+      return saveEdit(next, 'Period saved');
+    }
     case 'period':
       return period(current());
     case 'flowDays': {
