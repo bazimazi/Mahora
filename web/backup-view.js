@@ -3,10 +3,11 @@ import { btn } from './controls.js';
 import { t, number, isFa } from './language.js';
 import { fmt } from './dates.js';
 
-function summary({total, coverage}, verified) {
-  return `<div class="fileSummary ${verified ? 'verified' : ''}">
-    ${icon(verified ? 'check' : 'lock')}<div>
-    ${verified ? '<strong>Backup verified</strong>' : ''}
+function summary({total, coverage, comparison}, verified) {
+  const matched = verified && comparison?.state === 'match';
+  return `<div class="fileSummary ${verified ? 'verified' : ''}${matched ? ' matched' : ''}">
+    ${icon(matched ? 'check' : verified ? 'Journal' : 'lock')}<div>
+    ${verified ? '<strong>Backup opened</strong>' : ''}
     <b>${total} logged ${total === 1 ? 'day' : 'days'}</b>
     ${total ? `<small>${coverage}</small>` : ''}</div></div>`;
 }
@@ -53,15 +54,40 @@ function option(action, glyph, title, caption) {
   return btn(action,`${icon(glyph)}<span><b>${title}</b><small>${caption}</small></span>${icon('right')}`,'fileChoice');
 }
 
+function preferenceList(settings) {
+  if (!settings.length) return '';
+  return `<details class="backupSettings"><summary>Settings that would change</summary>
+    <ul>${settings.map(label=>`<li>${t(label)}</li>`).join('')}</ul></details>`;
+}
+
+function coverageView({comparison}) {
+  if (!comparison) return '';
+  const {state,affected,settings} = comparison;
+  const count = `<bdi>${number(affected)}</bdi>`;
+  const title = {
+    match:'All saved entries and journal settings match.',
+    extra:'This backup includes your saved answers and more.',
+    settings:'Your saved answers are included, but settings differ.',
+    risk:isFa()
+      ? `با بازیابی کامل، پاسخ‌های ${count} روز در این دستگاه تغییر می‌کنند یا پاک می‌شوند.`
+      : `A full restore would replace or remove answers on ${count} ${affected===1 ? 'day' : 'days'}.`,
+  }[state];
+  return `<section class="backupCoverage" data-state="${state}">
+    <strong>${t(title)}</strong>
+    ${preferenceList(settings)}
+    ${affected || settings.length ? btn('backupCurrent',t('Back up this journal first'),'link') : ''}
+  </section>`;
+}
+
 export function verifiedView(info, canUnlock, hasDifferences, existing) {
   const selective = canUnlock ? option('compareLocked','lock','Unlock to compare',
     'Use this device’s passphrase to compare entries.') :
     hasDifferences ? option('selectImport','layers','Choose details to import',
       'Keep your journal and pick individual answers.') :
-    '<small>No new or different details to import.</small>';
-  return summary(info,true) + `<p>Your local records haven’t changed.</p>
+    '';
+  return summary(info,true) + (existing ? coverageView(info) : '') + `<p>Your local records haven’t changed.</p>
     <div class="fileChoices">
-    ${info.total && (canUnlock || info.counts) ? selective : ''}
+    ${selective}
     ${option('reviewRestore','refresh',existing ? 'Review full restore' : 'Use this backup on this device',
       existing ? 'Replace all entries and cycle settings on this device.' : 'Bring over the complete journal and its settings.')}
     </div>${btn('close','Done','secondary')}`;
@@ -71,14 +97,14 @@ const groups = { add:'Added', replace:'Changed', remove:'Removed' };
 export function restoreView(info, existing) {
   const { counts } = info;
   const comparison = !counts ? '<p>Current records are locked or unreadable. A comparison is unavailable.</p>' :
-    !Object.values(counts).some(Boolean) ? '<p>Daily entries match. Settings or passphrases may still differ.</p>' :
+    !Object.values(counts).some(Boolean) ? '<p>Daily entries match.</p>' :
     `<div class="dateComparison">
       <small>Choose a count to see the dates.</small>
       <div class="changes">${Object.entries(groups).map(([key,title]) =>
         `<button type="button" data-dates="${key}" aria-pressed="false" aria-controls="affectedDates"
          ${counts[key] ? '' : 'disabled'}><b>${counts[key]}</b>${title}</button>`).join('')}</div>
       <div id="affectedDates" hidden></div></div>`;
-  return summary(info,true) + (existing ? comparison : '') +
+  return summary(info,true) + (existing ? comparison + preferenceList(info.comparison?.settings || []) : '') +
     `<div class="restoreWarning">${existing ? '<strong>This replaces all entries and cycle settings on this device.</strong>' : ''}
     <p>The backup passphrase becomes your app lock. This device’s reminder stays unchanged.</p></div>` +
     (existing ? '<label>Type REPLACE to continue<input required name="confirmation" pattern="REPLACE" autocomplete="off" dir="ltr" spellcheck="false" autocapitalize="characters"></label>' :

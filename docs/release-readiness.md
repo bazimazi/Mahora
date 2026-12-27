@@ -1,4 +1,4 @@
-# Mahora 0.65.0 release checklist
+# Mahora 0.66.0 release checklist
 
 **Decision for this build** — Ready for evaluation with synthetic data. Public release remains on hold.
 
@@ -21,8 +21,8 @@ The [four original tasks](research.md#what-this-release-should-help-someone-do) 
 |---|---|---|
 | Period and symptom logging | Encrypted offline workflows, correction review, cancellation, date boundaries and undo in English and Persian | First-time participants and a native-speaker review |
 | Accessibility | Keyboard flows at two viewport sizes, forced colors, browser accessibility tree checks in English and Persian, touch, automated layouts, earlier checks of 200% Windows and Android WebView zoom, Android password masking and field labels | Manual Narrator and TalkBack sessions through the complete journey, large system fonts, magnification and physical touch targets |
-| Performance | Fresh-profile browser measurements, five-year period benchmark, 50 consecutive encrypted offline edits per language, 20 measured edits on Android with 1,825 saved days | Field measurements, entry-level Android and lower-end Windows hardware, battery and sustained device use |
-| Reliability | Offline web, WebView2 and Android emulator upgrades from 0.64.0, verified Windows replacement, earlier encrypted Windows → web → Android → web transfer, native picker cancellation and storage recovery tests | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
+| Performance | Fresh-profile browser measurements, 50 consecutive browser edits and 20 WebView2 edits per language with 1,825 saved days, encrypted read and write comparisons, 20 edits on each of two Android emulator configurations | Investigate slow Android saves and startup on entry-level devices, lower-end Windows hardware, field measurements, battery and sustained device use |
+| Reliability | Web, WebView2 and Android upgrades from 0.65.0, backup coverage, settings comparison, erasure failure and recovery, earlier encrypted Windows → web → Android → web transfer and native pickers | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
 | Estimate quality | Deterministic time-ordered scorer and synthetic holdouts | Independent clinical review and a consented, de-identified longitudinal evaluation |
 | Privacy and distribution | Approved web assets, blocked embedding, local package comparison, APK metadata and permission verification, synthetic passphrase inspection | Review the deployed HTTP headers, independent security and privacy assessment, regional and age review, production signing identities and a trusted update channel |
 
@@ -39,6 +39,7 @@ npm run test:layout
 npm run test:vitals
 npm run test:period-picker
 npm run test:endurance
+npm run test:vault
 npm run test:holdouts
 node tools/release.js --check
 ```
@@ -64,10 +65,12 @@ For [cross-platform transfer](../tests/portability.ps1), run `.\tests\portabilit
 Keep the previous version’s tested archives. The [web check](../tests/archive-upgrade.js) uses two extracted builds on a temporary loopback origin. It creates a synthetic encrypted record, exports the previous version’s backup, switches versions, applies the update offline and checks journal and reminder preservation.
 
 ```powershell
-Expand-Archive artifacts/Mahora-web-0.64.0.zip artifacts/previous-web
-Expand-Archive artifacts/Mahora-web-0.65.0.zip artifacts/current-web
+Expand-Archive artifacts/Mahora-web-0.65.0.zip artifacts/previous-web
+Expand-Archive artifacts/Mahora-web-0.66.0.zip artifacts/current-web
 node tests/archive-upgrade.js artifacts/previous-web artifacts/current-web
+node tests/vault-performance.js artifacts/previous-web artifacts/current-web
 dotnet run --project tests/windows -c Release -- --upgrade artifacts/previous-web artifacts/current-web
+dotnet run --project tests/windows -c Release -- --history artifacts/windows/web
 ```
 
 The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of the packaged client under the app’s actual WebView2 origin in a new temporary profile. It waits for the previous browser process to exit before opening the current version. It checks the encrypted bytes, reminder, unlock and a new edit. The test harness uses the installed WebView2 runtime. It does not install or sign either Windows binary.
@@ -75,13 +78,17 @@ The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of th
 The [Android check](../tests/android/upgrade.ps1) needs a fresh disposable English Android 16 emulator with an empty Downloads folder, a working system picker and two debug builds signed with the same local test key. The command grants notification permission, installs both builds in order, reboots the emulator, checks the reminder before relaunch, exercises the native file picker and waits for a real scheduled notification. It leaves synthetic data on the emulator. Substitute its serial below.
 
 ```powershell
-.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.64.0-debug.apk -CurrentApk artifacts/android/Mahora-0.65.0-debug.apk
+.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.65.0-debug.apk -CurrentApk artifacts/android/Mahora-0.66.0-debug.apk
 .\tests\android\timezone.ps1 -Serial emulator-5578
 ```
 
 The time-zone check changes only the disposable emulator’s time zone, checks that the 19:37 reminder follows local time and restores the original zone. Use an emulator with automatic time zone disabled for this test.
 
-For [long-history timings](../tests/android/assets/history.js), install the current debug build on a separate empty disposable emulator and run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite History` with its serial. The test refuses a nonempty profile. Its script is packaged only in the instrumentation APK. It leaves an encrypted synthetic journal in the test profile. The test reports numeric timings and compares all saved days after a second unlock. Record the device, host load and screen dimensions when comparing results.
+The [Windows history test](../tests/windows/History.cs) uses a separate temporary profile for each language. It seeds an encrypted journal, waits for WebView2 to exit, starts a new WebView2 process and measures the time to the unlock form. It records calendar, editor and save timings through two animation frames, then relocks and verifies every saved day. This is a test host, so measure startup of the packaged executable separately with `--smoke-test`.
+
+For the [same long-history exercise](../tests/android/assets/history.js) on Android, install the current debug build on a separate empty disposable emulator and run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite History` with its serial. The test refuses a nonempty profile. The script ships only with the test harnesses and leaves synthetic records in their disposable profiles. Record the device, host load and screen dimensions when comparing results.
+
+The [vault benchmark](../tests/vault-performance.js) uses a larger synthetic journal with English and Persian text. It checks compatibility between Node, the browser’s byte conversion functions and the portable implementation. The medians exclude key derivation, persistent storage, interface rendering and the first two iterations.
 
 ## Moderated usability session
 
@@ -105,8 +112,8 @@ Use a disposable local journal. Let the participant choose English or Persian. A
 | A day between two periods was spotting. Review the change before replacing it with flow. | The saved record stays intact until confirmation. A private note on the same day survives. |
 | You already chose fatigue. Add the other symptoms from the last check-in and remove one choice. | No duplicates. The source day stays unchanged. |
 | Leave a day unanswered. On a different day record that you had no symptoms. | The two days remain distinguishable in the journal and charts. |
-| Hide the screen, return, then open a previous backup. Cancel the import. | No data changes. The participant can explain when a lock will discard work. |
-| Save a backup, cancel the picker, then retry and check the file. | The participant distinguishes cancellation, a browser download request and a verified file. The journal stays unchanged. |
+| Hide the screen, return, then open the supplied backup. Explain how a restore would affect the current period. Cancel the import. | The participant recognizes that all five days would be removed, leaves them intact and can explain when a lock will discard work. |
+| Save a backup, cancel the picker, then retry and check the file. | The participant distinguishes cancellation, a download request and a file that matches the saved journal. The journal stays unchanged. |
 | Restore the supplied backup into a fresh profile and then erase this test journal. | The expected days appear and the disposable journal can be removed. |
 | Explain the upcoming estimated start and turn estimates off. | The participant distinguishes an estimate from a recorded start and can still find the four original period starts. |
 | Prepare a visit summary of the last month without either personal note. Check the file contents and exit. | The preview includes flow, pain scores of zero and five, and neither note. No file is saved. The journal is unchanged. |

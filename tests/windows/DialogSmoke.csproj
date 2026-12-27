@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../android/assets/history.js" Link="history.js" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../windows/FileExport.cs" Link="FileExport.cs" />
     <Reference Include="Microsoft.Web.WebView2.Core">
       <HintPath>../../artifacts/windows/Microsoft.Web.WebView2.Core.dll</HintPath>

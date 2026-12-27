@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fixtures,score,tasks,checksFa} from '../tools/study-kit.js';
 import {analyze} from '../web/model.js';
+import {describeBackup} from '../web/recovery.js';
 
 test('practice tasks have valid English and Persian journals across leap day',()=>{
   assert.equal(tasks.length,11);
@@ -12,6 +13,8 @@ test('practice tasks have valid English and Persian journals across leap day',()
     assert.equal(data.symptoms.days['2024-02-29'].symptoms.length,3);
     assert.equal(data['empty-answer'].days['2024-02-29'].symptoms,undefined);
     assert.deepEqual(data.transfer.days['2024-02-29'].symptoms,[]);
+    assert.equal(describeBackup(data.transfer,data.range).comparison.affected,5);
+    assert.equal(describeBackup(data.range,data.range).comparison.state,'match');
     assert.equal(analyze(data.cycles,'2024-03-01').window.count,3);
     assert.deepEqual(Object.values(data.visit.days).map(day=>day.pain),[5,0]);
     assert.equal(new Set(Object.values(data.visit.days).map(day=>day.note)).size,2);

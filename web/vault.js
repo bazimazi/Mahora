@@ -2,12 +2,19 @@ import { validate } from './model.js';
 
 const encoder = new TextEncoder();
 const encode = (bytes) => {
+  if (typeof bytes.toBase64 === 'function') return bytes.toBase64();
   let raw = '';
   for (let i = 0; i < bytes.length; i += 8192)
     raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(raw);
 };
-const decode = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+const decode = (text) => {
+  if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(text);
+  const raw = atob(text);
+  const bytes = new Uint8Array(raw.length);
+  for (let i=0; i<raw.length; i++) bytes[i]=raw.charCodeAt(i);
+  return bytes;
+};
 
 export async function makeKey(password, salt = encode(crypto.getRandomValues(new Uint8Array(16)))) {
   const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, [

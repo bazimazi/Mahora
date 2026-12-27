@@ -180,7 +180,9 @@ function storageNotice() {
   if (!issue || !data) return old?.remove();
   if (old?.dataset.issue === issue) return;
   old?.remove();
-  const message = issue === 'cleanup'
+  const message = issue === 'cleanup' && !snapshot
+    ? 'The journal was erased, but an older copy may remain on this device. Retry cleanup before sharing it.'
+    : issue === 'cleanup'
     ? 'Your journal is saved, but an older copy may remain in app storage. Retry cleanup before sharing this device.'
     : 'Your previous journal is readable, but the storage transfer is incomplete. Make a backup, free up space and retry. Don’t clear app data.';
   $('#root main .heading')?.insertAdjacentHTML('afterend',
@@ -908,17 +910,22 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   };
   const saved = navigator.locks ? await navigator.locks.request(key, write) : await write();
   if (!saved) return;
-  if (previous?.id === 'applyRestore') {
+  if (previous?.id === 'applyRestore' || !next) {
     filters = { weeks: 8, focus: '', week: null };
     page = 'Today';
     go(today);
   }
   paused.clear();
+  let incompleteErase = false;
   if (!next) {
-    localStorage.removeItem(screenKey);
+    // A failed journal deletion must leave a working reminder and the
+    // user's settings alone. After deletion, never leave old entries visible
+    // just because a separate preference store refused a write.
+    for (const pref of [screenKey,languageKey,entryViewKey]) {
+      try { localStorage.removeItem(pref); } catch { incompleteErase = true; }
+    }
     policy = readPolicy();
-    localStorage.removeItem(languageKey);
-    localStorage.removeItem(entryViewKey);
+    alertBox.hidden = true;
     setLocale('en');
   }
   if (!nextSecret && next && (policy.away === 'lock' || policy.recover)) {
@@ -951,6 +958,15 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   const updatedHome = draft.previous?.id==='todaySetup' && page==='Today';
   if (updatedHome && $('details.quick')) $('details.quick').open=false;
   render();
+  if (!next) {
+    try { await reminders.save('',false); } catch { incompleteErase = true; }
+    syncReminderBell(true);
+    if (incompleteErase) {
+      message = 'Journal erased. Check device settings.';
+      $('main .heading')?.insertAdjacentHTML('afterend',
+        `<p class="notice eraseWarning" role="alert">${t('Some device settings or reminders could not be cleared. Check them before sharing this device.')}</p>`);
+    }
+  }
   if (updatedHome) {
     window.scrollTo(0,0);
     $('main h1')?.focus({preventScroll:true});
@@ -2067,18 +2083,31 @@ async function act(button, keyboard = false) {
         'Turn off protection',
         'disable',
       );
-    case 'erase':
-      return show(
+    case 'erase': {
+      show(
         'Erase all data',
-        `<p>This permanently removes all records and settings in this profile. Separate backups will remain. Type ERASE to continue.</p><label>Confirmation<input required name="confirm" pattern="ERASE"></label>`,
+        `<p>This permanently removes all records and settings in this profile. Separate backups will remain. Type ERASE to continue.</p>
+        ${snapshot ? `<div class="eraseOptions">
+          ${data ? btn('backupCurrent','Create encrypted backup','secondary') : ''}
+          ${btn('checkBeforeErase','Check backup','secondary')}</div>` : ''}
+        <label>Confirmation<input required name="confirm" pattern="ERASE" dir="ltr" spellcheck="false" autocapitalize="characters"></label>`,
         'Erase everything',
         'erase',
       );
+      const form = $('#erase');
+      form.oninput = () => { form.querySelector('.primary').disabled = form.elements.confirm.value !== 'ERASE'; };
+      return form.oninput();
+    }
+    case 'backupCurrent':
+      if (!data || recordsStore.read() !== snapshot) return refreshFromStorage();
+      pendingRestore = null;
+      // Leaving comparison discards its draft. Only the local journal is exported.
     case 'backup':
       $('#toast').replaceChildren();
       show('Encrypted backup',exportView(describeBackup(data),passwordField),'Save backup','backup');
       $('#backup [name=password]').setAttribute('aria-describedby','backupHint');
       return;
+    case 'checkBeforeErase':
     case 'restore':
       $('#toast').replaceChildren();
       // Start locked when opening a native file picker would lock this session.
@@ -2334,12 +2363,7 @@ async function submit(form, openDate) {
       next.usual = readLength(f.get('usual'));
       return commit(next, 'Settings saved');
     case 'erase':
-      page = 'Today';
-      go(today);
-      await reminders.save('', false);
-      syncReminderBell(true);
-      alertBox.hidden = true;
-      filters = { weeks: 8, focus: '', week: null };
+      if (f.get('confirm') !== 'ERASE') return;
       return commit(null, 'Local data erased', null);
     case 'enable':
       return commit(next, 'Protection enabled', await makeKey(password));

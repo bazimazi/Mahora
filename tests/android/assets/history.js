@@ -1,4 +1,4 @@
-// Android instrumentation only. Use a disposable emulator with an empty journal.
+// Shared by Android instrumentation and the isolated WebView2 test host.
 (async()=>{
   let step='loading packaged modules';
   try{
@@ -23,20 +23,28 @@
       return Math.round(performance.now()-start);
     }
     step='preparing a fresh native journal';
-    const before=MahoraJournal.read();
-    if(localStorage.getItem('mahora-v1'))throw Error();
+    const windows=window.historyWindows && location.hostname==='mahora.local';
+    const read=()=>windows ? localStorage.getItem('mahora-v1') : MahoraJournal.read();
+    const before=read();
+    if(!windows && localStorage.getItem('mahora-v1'))throw Error();
+    if(window.historyWindows==='fa'){data.calendar='fa';data.saturday=true;}
     for(let i=0;i<1825;i++)data.days[add(today,-i)]={
       mood:'Good',note:'Synthetic day '+i,...(i%28>=23?{flow:'Light'}:{})
     };
     if(!window.historyAfterSeed){
-      if(!['-','0'].includes(before))throw Error();
+      if(windows ? before!==null : !['-','0'].includes(before))throw Error();
       const raw=JSON.stringify(await seal(data,await makeKey(pass)));
-      if(MahoraJournal.replace(before,raw)!=='ok')throw Error();
+      if(windows) {
+        localStorage.setItem('mahora-language',window.historyWindows);
+        localStorage.setItem('mahora-v1',raw);
+      } else if(MahoraJournal.replace(before,raw)!=='ok')throw Error();
+      if(read()!==raw)throw Error();
       window.historyResult={seeded:true};
       return;
     }
     step='first unlock';
     await until('#unlock');
+    if(windows && document.documentElement.lang!==window.historyWindows)throw Error();
     function unlock(){
       q('#unlock input').value=pass;
       click('#unlock .primary');
@@ -60,7 +68,7 @@
       data.days[today].note=note;
       step='saving encrypted journal';
       metrics.save.push(await time(()=>click('#entry .end .primary'),'body > dialog:not([open])'));
-      if(q('#entry')||MahoraJournal.read().includes(note))throw Error();
+      if(q('#entry')||read().includes(note))throw Error();
     }
     step='locking and checking persisted data';
     click('header [data-do=lock]');
@@ -68,7 +76,7 @@
     if(q('#entry')||document.body.textContent.includes('Synthetic revision'))throw Error();
     unlock();
     await until('header [data-do=lock]');
-    const {data:saved}=await openVault(JSON.parse(MahoraJournal.read()),pass);
+    const {data:saved}=await openVault(JSON.parse(read()),pass);
     if(Object.keys(saved.days).length!==1825)throw Error();
     for(const [key,day] of Object.entries(data.days)){
       const actual=saved.days[key];

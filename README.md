@@ -1,4 +1,4 @@
-# Mahora 0.65.0
+# Mahora 0.66.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -184,6 +184,12 @@ Select the current tab again to return to the top without losing the selected da
 
 ## Moving records between devices
 
+**Before replacing or erasing a journal**, open the backup with its own passphrase. **Backup opened** means the file was readable. Choose **Unlock to compare** if your journal is locked. When the journal is available, Mahora tells you whether its saved entries and settings match, whether the file contains additional answers, or how many days would lose or change answers. Expand **Settings that would change** to check the affected preferences. The comparison never assumes which copy is newer.
+
+Choose **Back up this journal first** to save the current device’s journal separately. Use a different filename so you keep both copies. This leaves the comparison and discards any pending import choices. You can reopen the original file later. Choosing **Check backup** or creating a backup from the erase screen also leaves erasure. You must return and type `ERASE` to delete anything.
+
+**پیش از پاک کردن دفترچه یا بازیابی کامل**، پشتیبان را باز کنید. پیام «نسخهٔ پشتیبان باز شد» یعنی فایل خوانده شده است. برای مقایسه، قفل دفترچه را باز کنید. اگر با بازیابی کامل پاسخی تغییر می‌کند یا پاک می‌شود، ماهورا تعداد روزهای مربوط را نشان می‌دهد. برای دیدن تنظیمات متفاوت، «تنظیماتی که تغییر می‌کنند» را باز کنید. نسخهٔ پشتیبان دفترچهٔ فعلی را با نام دیگری ذخیره کنید تا هر دو فایل را داشته باشید.
+
 Each installation or browser origin has its own data. There is no automatic sync. Choose **Settings → Backups & data → Create encrypted backup** and transfer the file privately. Keep a separate backup of the receiving journal before combining or replacing records. Use files from your own journal only. Mahora cannot tell whether two backups belong to the same person.
 
 On Windows and Android, wait for the save confirmation. If you cancel or the write fails, **Try again** opens a fresh form with empty passphrase fields. On the web, check your browser’s downloads. Mahora can request a download but cannot confirm where the browser saved it. **Check backup** lets you reopen the file and verify its passphrase before relying on it. If the screen is covered, choose **Show screen** to see the result. If your journal locked, reopen it and use **Check or restore backup** in Settings.
@@ -304,7 +310,7 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.65.0 Improve keyboard access`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.66.0 Compare backups before restore`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 
@@ -338,7 +344,7 @@ Run `npm run test:pause` to measure pausing, unlocking and resuming an encrypted
 
 `npm test` runs dependency-free model and encryption tests. With the server running, provide `playwright-core` using `npm install --no-save --package-lock=false playwright-core` or set `PLAYWRIGHT_PATH` to an installed package directory. Run `npm run test:browser` and `npm run test:performance`. The default channel is Chrome. Set `BROWSER=msedge` for Edge. All tests use synthetic data and isolated contexts.
 
-For the optional bilingual layout checks, install both test tools with `npm install --no-save --package-lock=false playwright-core axe-core` and run `npm run test:layout` while the local server is running. You can also set `AXE_PATH` to a local axe script. The checks cover 40 screens at seven viewport sizes, including narrow phones in English and Persian. Only the isolated test context relaxes the content security policy to load axe.
+For the optional bilingual layout checks, install both test tools with `npm install --no-save --package-lock=false playwright-core axe-core` and run `npm run test:layout` while the local server is running. You can also set `AXE_PATH` to a local axe script. The checks cover 44 screens at seven viewport sizes, including narrow phones in English and Persian. Only the isolated test context relaxes the content security policy to load axe.
 
 Run `npm run test:vitals` for lab measurements of the first visit and an offline period edit. `npm run test:period-picker` benchmarks date corrections and flow changes with five years of synthetic history. `npm run test:endurance` repeatedly edits encrypted journals offline, checks every date and reopens the saved result in both languages. `npm run test:holdouts` exercises the retrospective estimate scorer with fixed synthetic examples. These checks do not read a personal journal.
 

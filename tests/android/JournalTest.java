@@ -752,7 +752,8 @@ public final class JournalTest extends Instrumentation {
             checkTextZoom(".monthGrid, .calendarCycle, nav", "Calendar");
             click("header [data-do=lock]");
             click("[data-do=erase]");
-            js("$('#erase [name=confirm]').value='ERASE';return true");
+            expect("$('#erase .primary:disabled')", "confirmation required before erasing");
+            js("const input=$('#erase [name=confirm]');input.value='ERASE';input.dispatchEvent(new Event('input',{bubbles:true}));return true");
             click("#erase .primary");
             expect("$('.startDates') && emptyStore() && MahoraJournal.read()==='0'", "native erasure and reset");
             result.putString("erasure", "PASS native journal cleared");

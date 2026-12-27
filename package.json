@@ -1,6 +1,6 @@
 {
   "name": "mahora",
-  "version": "0.65.0",
+  "version": "0.66.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -20,6 +20,7 @@
     "check:packages": "node tools/check-release.js",
     "test:performance": "node tests/performance.js",
     "test:endurance": "node tests/endurance.js",
+    "test:vault": "node tests/vault-performance.js",
     "test:vitals": "node tests/web-vitals.js",
     "test:search": "node tests/search-performance.js",
     "test:transfer": "node tests/transfer-performance.js",

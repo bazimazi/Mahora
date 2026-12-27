@@ -6,7 +6,8 @@
 :is(#backup,#restore,#backupReview,#applyRestore,#selectImport,#applyImport) [hidden] { display:none; }
 :is(#backup,#restore,#applyRestore) .end button { min-width:0; white-space:normal; }
 :is(#backup,#restore,#applyRestore) .end .primary { flex:1; }
-#applyRestore .primary:disabled { background:#eee8eb; color:#68575f; box-shadow:none; }
+:is(#applyRestore,#erase) .primary:disabled { background:#eee8eb; color:#68575f; box-shadow:none; }
+:is(#applyRestore,#erase) .primary { transition-property:transform; }
 .smallerImport { display:block; margin-block-start:12px; min-height:44px; }
 .fileSummary,.filePicker,.fileChoice {
   display:flex;
@@ -26,9 +27,10 @@
   color:#664387;
   background:#ede4f6;
 }
-.fileSummary.verified { background:#edf8f4; }
-.fileSummary.verified .icon { color:#186651; background:#d6f0e7; stroke-width:2.5; }
-.fileSummary strong { color:#165e4c; font-size:14px; }
+.fileSummary.matched { background:#edf8f4; }
+.fileSummary.matched .icon { color:#186651; background:#d6f0e7; stroke-width:2.5; }
+.fileSummary strong { color:#664387; font-size:14px; }
+.fileSummary.matched strong { color:#165e4c; }
 .fileSummary b { font-size:17px; }
 .fileSummary > div,.fileChoice > span,.filePicker > span {
   flex:1;
@@ -73,6 +75,16 @@
 .fileChoice:hover,.filePicker:hover { border-color:#b17789; background:#fff8fa; }
 #backupReview .body > p,#fileState { text-align:center; }
 #backupReview .secondary { width:100%; }
+.backupCoverage { padding:13px 15px; border-radius:15px; background:#f6f2f8; line-height:1.55; }
+.backupCoverage[data-state=match] { background:#edf8f4; color:#165e4c; }
+.backupCoverage:is([data-state=risk],[data-state=settings]) { background:#fff3e7; color:#74372a; }
+.backupCoverage strong { font-size:15px; }
+.backupCoverage .link,.backupSettings summary { min-height:44px; padding:10px 0; text-align:start; font-weight:600; }
+.backupCoverage .link { white-space:normal; font-size:15px; color:#87243f; text-decoration:underline; }
+.backupSettings summary { cursor:pointer; font-size:15px; }
+.backupSettings ul { margin:0; padding-inline-start:20px; font-size:14px; }
+#erase .eraseOptions { display:flex; flex-wrap:wrap; gap:8px; }
+#erase .eraseOptions button { flex:auto; padding-inline:10px; white-space:normal; min-height:44px; }
 .dateComparison { display:grid; gap:8px; }
 .dateComparison .changes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:0; background:none; }
 .dateComparison button[data-dates] {

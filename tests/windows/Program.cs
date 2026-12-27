@@ -53,6 +53,7 @@ internal static class Program
     static int Main(string[] args)
     {
         if (args.Length == 1 && args[0] == "--web-picker") return WebPicker.Run();
+        if (args.Length == 2 && args[0] == "--history") return History.Run(args[1]);
         if (args.Length != 0) return Upgrade.Run(args);
         using var timeout = new System.Threading.Timer(_ => {
             Console.Error.WriteLine("Timed out waiting for an owned system dialog");

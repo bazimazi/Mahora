@@ -1,12 +1,47 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blank } from '../web/model.js';
+import { blank, defaultTopics } from '../web/model.js';
 import { makeKey, seal } from '../web/vault.js';
 import { describeBackup, readBackup } from '../web/recovery.js';
 import { visitSummary, summaryText, summaryPreview } from '../web/summary.js';
 
 const from = '2026-01-01',
   today = '2026-01-31';
+
+test('checking a backup compares actual answers and does not infer a match from dates alone',()=>{
+  const local={...blank(),storage:'plain',days:{
+    [from]:{pain:0,symptoms:[],impact:[],note:'PRIVATE'},
+    [today]:{flow:'Spotting',symptoms:['Cramps','Fatigue']},
+  }};
+  const copy=structuredClone(local);
+  delete copy.storage;
+  copy.days[today].symptoms.reverse();
+  copy.todayTopics=[...defaultTopics];
+  const check=()=>describeBackup(copy,local).comparison;
+  assert.equal(describeBackup(copy,null).comparison,null);
+  assert.deepEqual(check(),{state:'match',affected:0,settings:[]});
+  copy.days[today].mood='Good';
+  assert.equal(check().state,'extra');
+  for(const key of ['pain','symptoms','impact','note']){
+    delete copy.days[from][key];
+    assert.deepEqual(check(),{state:'risk',affected:1,settings:[]});
+    copy.days[from][key]=local.days[from][key];
+  }
+  copy.days[from]={pain:1,note:'OTHER PRIVATE'};
+  delete copy.days[today];
+  assert.deepEqual(check(),{state:'risk',affected:2,settings:[]});
+  assert.doesNotMatch(JSON.stringify(describeBackup(copy,local)),/PRIVATE/);
+});
+
+test('backup comparison identifies journal preferences, including periods-only and week start',()=>{
+  const local={...blank(),saturday:true};
+  const incoming={...blank(),usual:28,estimates:false,calendar:'fa',monday:true,todayTopics:[]};
+  const result=describeBackup(incoming,local).comparison;
+  assert.equal(result.state,'settings');
+  assert.equal(result.affected,0);
+  assert.deepEqual(result.settings,['Usual cycle length','Period estimates','Calendar format','First day of the week','Today shortcuts']);
+  assert.equal(describeBackup(blank(),blank()).comparison.state,'match');
+});
 const journal = () => ({
   ...blank(),
   days: {

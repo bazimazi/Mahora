@@ -1,6 +1,7 @@
 import { openVault } from './vault.js';
 import { equal } from './merge.js';
 import { fmt } from './dates.js';
+import { defaultTopics } from './model.js';
 
 export async function readBackup(file, password, today) {
   if (!file?.size || file.size > 10000000) throw Error('Choose a nonempty backup up to 10 MB.');
@@ -15,8 +16,16 @@ export async function readBackup(file, password, today) {
   return result;
 }
 
-function sameEntry(a, b) {
-  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) => equal(a[key], b[key]));
+function changedPreferences(a, b) {
+  // Compare effective journal settings. Device protection, reminders and
+  // language aren't answers that can be recovered by importing a backup.
+  return [
+    a.usual !== b.usual && 'Usual cycle length',
+    a.estimates !== b.estimates && 'Period estimates',
+    a.calendar !== b.calendar && 'Calendar format',
+    (a.monday !== b.monday || a.saturday !== b.saturday) && 'First day of the week',
+    !equal(a.todayTopics ?? defaultTopics,b.todayTopics ?? defaultTopics) && 'Today shortcuts',
+  ].filter(Boolean);
 }
 
 export function describeBackup(incoming, local) {
@@ -28,14 +37,29 @@ export function describeBackup(incoming, local) {
         ? fmt(dates[0], 'day')
         : fmt(dates[0], 'day') + ' – ' + fmt(dates.at(-1), 'day');
   const changes = { add: [], replace: [], remove: [] };
+  let localDifferences = 0;
   if (local) {
     for (const date of dates) {
       const previous = local.days[date];
+      const saved = incoming.days[date];
       if (!previous) changes.add.push(date);
-      else if (!sameEntry(previous, incoming.days[date])) changes.replace.push(date);
+      else {
+        const keys = Object.keys(previous);
+        const missing = keys.some(key=>!equal(previous[key],saved[key]));
+        if (missing) localDifferences++;
+        if (missing || keys.length !== Object.keys(saved).length) changes.replace.push(date);
+      }
     }
     changes.remove = Object.keys(local.days).filter((d) => !incoming.days[d]).sort();
   }
   const counts = Object.fromEntries(Object.entries(changes).map(([key, days]) => [key,days.length]));
-  return { coverage, total: dates.length, counts: local ? counts : null, changes: local ? changes : null };
+  const settings = local ? changedPreferences(local,incoming) : [];
+  // A file can include additional answers on a day without losing any
+  // current answer. Count only days with local answers absent or different.
+  const affected = localDifferences + counts.remove;
+  const comparison = !local ? null : {
+    settings, affected,
+    state: affected ? 'risk' : settings.length ? 'settings' : counts.add || counts.replace ? 'extra' : 'match',
+  };
+  return { coverage, total: dates.length, counts: local ? counts : null, changes: local ? changes : null, comparison };
 }

@@ -1,6 +1,39 @@
-# Mahora 0.65.0 verification
+# Mahora 0.66.0 verification
 
 Tested 27 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Backup comparison, erasure and five-year performance · 0.66.0
+
+- The [backup workflow](../tests/backup-browser.js) used encrypted synthetic files offline in English and Persian. Tests distinguished a matching backup, extra answers, changes to settings and missing or different answers. They verified that the comparison hides notes, stays unavailable until unlock, and exports the current journal when opened from a restore warning. Cancelling leaves the original ciphertext untouched.
+- The erase screen offers a separate backup or check before deletion. Tests rejected a lowercase confirmation, checked that a failed journal deletion preserved the original reminder, and verified that the old journal disappeared from view with a warning when a separate preference could not be removed. The failure cases use simulated storage errors in isolated browser contexts.
+- All 251 Node tests and 51 registered Edge workflows passed during development. The [layout runner](../tests/layout-browser.js) checked 44 states at seven sizes in each language, including the erase screen, a matched backup, a differing backup and a full restore with expanded settings. All 616 checks passed. The final targeted runs included backup comparison, cancellation, erasure failures and the forced-color keyboard journey at 320 × 256 and 390 × 700 CSS pixels.
+- On a new Android 16 emulator, the [native journal test](../tests/android/JournalTest.java) passed encrypted entry, draft review, undo and redo, selective import, note preservation, estimates, calendar, 200% WebView text checks and erasure of the synthetic journal. Android System UI stalled at startup and required choosing Wait. The measured activity-to-controls time was 13.43 seconds under that load.
+- In a separate [Android upgrade test](../tests/android/upgrade.ps1), replacing 0.65.0 preserved the encrypted journal byte for byte. A new edit survived immediate process restart and reboot. The scheduled alarm was present before opening 0.66.0 after both installation and reboot. The test received a Persian notification with secret lock-screen visibility while the app was in the background.
+- After reboot, Android’s system picker passed export cancellation and retry, including a 12-second pause with the journal covered. Opening the saved encrypted file for review left the original journal unchanged.
+- The [study kit](../tools/study-kit.js) now asks participants to predict what restoring a different backup would do to five saved period days. The browser rehearsal checked the bilingual fixtures, timing, exports and scoring. No participant results were collected.
+- Web and WebView2 upgrade runs from 0.65.0 retained the encrypted journal and reminder. The Windows executable reached controls in 2.57 seconds in one fresh-profile smoke run. The native WebView2 picker handled cancellation, selection and cancellation of a replacement file. The extracted web build passed the local header and offline checks. The three packages passed the distribution check, including the development APK’s version code 67, permissions, SDK levels and signatures.
+
+### Local measurements
+
+The [WebView2 test host](../tests/windows/History.cs) measured 20 calendar visits, editor openings and encrypted saves per language with 1,825 synthetic days. Each time includes two animation frames. All days matched after relocking and reopening the journal. Numbers are milliseconds, with p95 and maximum shown together. This run used the same application code as the final build before a disabled-button color transition was removed.
+
+| Language | Start to unlock form | Unlock | Calendar p95 / max | Editor p95 / max | Save p95 / max |
+|---|---:|---:|---:|---:|---:|
+| English | 2,341 | 312 | 34 / 217 | 31 / 230 | 51 / 84 |
+| Persian | 2,280 | 740 | 100 / 400 | 30 / 263 | 67 / 86 |
+
+The [browser endurance test](../tests/endurance.js) completed 50 offline edits per language on 1,825 days. The p95 from the automated save action to editor close was 73 ms in English and 82 ms in Persian.
+
+The [Android history test](../tests/android/assets/history.js) also verified all 1,825 days after 20 edits, a lock and a fresh unlock in each run. Both runs used English on the same Android 16 virtual device with software graphics. Times are milliseconds.
+
+| Emulator configuration | Start to controls | Unlock | Calendar p95 / max | Editor p95 / max | Save p95 / max |
+|---|---:|---:|---:|---:|---:|
+| 2 GB, 2 virtual cores | 28,949 | 9,378 | 710 / 796 | 1,148 / 3,665 | 2,419 / 5,032 |
+| 4 GB, 4 virtual cores, Vulkan disabled | 8,327 | 1,298 | 342 / 1,439 | 414 / 1,695 | 946 / 1,150 |
+
+The first run followed a System UI stall. The second followed a cold boot with several configuration changes. Neither isolates the effect of memory, CPU or the app version. Even the faster run showed visible delays. Profile startup, opening the editor and saving on physical entry-level hardware before making performance claims.
+
+The [vault benchmark](../tests/vault-performance.js) processed the same 719,086-byte fictional journal in two releases on local Chrome. In the second paired run, median serialization and encryption took 14.05 ms in 0.65.0 and 4.35 ms in 0.66.0. Decryption, parsing and validation took 24.40 ms and 5.05 ms respectively. The operations used the existing keys and file format. The [standard byte conversion methods](https://tc39.es/ecma262/multipage/indexed-collections.html#sec-uint8array.frombase64) and the portable fallback read one another’s output. These results exclude persistent storage, interface work and passphrase derivation. They cannot establish field performance.
 
 ## Calendar focus, screen privacy and release checks · 0.65.0
 

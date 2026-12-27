@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { blank, add } from '../web/model.js';
 import { makeKey, seal, openVault } from '../web/vault.js';
@@ -64,6 +65,7 @@ try {
     assert.equal(await p.locator('#restore [name=file]').evaluate(el=>el.files[0]?.name),file.name);
     await verify();
     assert.ok(await p.isVisible('[data-do=compareLocked]'));
+    assert.equal(await p.locator('.backupCoverage').count(),0);
     await click('[data-do=reviewRestore]');
     assert.equal(await p.locator('[data-dates]').count(),0);
     assert.ok(await p.isDisabled('#applyRestore .primary'));
@@ -73,6 +75,8 @@ try {
     await click('#unlock .primary');
     await open();
     await verify(empty);
+    assert.equal(await p.getAttribute('.backupCoverage','data-state'),'risk');
+    assert.equal(await p.innerText('.backupCoverage bdi'),language==='en'?'18':'۱۸');
     assert.equal(await p.locator('[data-do=selectImport]').count(),0);
     await click('[data-do=reviewRestore]');
     assert.ok(await p.isDisabled('[data-dates=add]'));
@@ -81,6 +85,29 @@ try {
     await click('[data-do=backToBackup]');
     await click('#backupReview .secondary');
     assert.equal(await raw(),original);
+    for (const [state,journal] of [
+      ['match',local],
+      ['extra',{...local,days:{...local.days,'2025-03-21':{...local.days['2025-03-21'],pain:0}}}],
+      ['settings',{...local,todayTopics:[],calendar:'fa',estimates:false}]
+    ]) {
+      await open();
+      await verify({...file,buffer:Buffer.from(JSON.stringify(await seal(journal,await makeKey(filePass))))});
+      const card=p.locator('.backupCoverage');
+      assert.equal(await card.getAttribute('data-state'),state);
+      assert.equal(await card.locator('[data-do=backupCurrent]').count(),Number(state==='settings'));
+      assert.equal(await card.locator('li').count(),state==='settings'?3:0);
+      assert.doesNotMatch(await card.textContent(),/PRIVATE/);
+      if(language==='fa') assert.doesNotMatch(await card.textContent(),/[A-Za-z]/);
+      assert.equal(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+      if(state==='settings'){
+        await click('.backupSettings summary');
+        await click('[data-do=reviewRestore]');
+        assert.equal(await p.locator('#applyRestore .backupSettings li').count(),3);
+        await click('[data-do=backToBackup]');
+      }
+      await click('#backupReview .secondary');
+      assert.equal(await raw(),original);
+    }
     await open();
     assert.ok(await p.isHidden(key));
     await choose({ ...file, buffer:Buffer.alloc(0) });
@@ -94,6 +121,16 @@ try {
     assert.equal(await p.inputValue(key),'');
     await verify();
     assert.equal(await p.locator('#backupReview input,#backupReview .primary').count(),0);
+    assert.equal(await p.getAttribute('.backupCoverage','data-state'),'risk');
+    await click('[data-do=backupCurrent]');
+    await p.fill('#backup [name=password]',filePass);
+    await p.fill('#backup [name=repeat]',filePass);
+    const [download]=await Promise.all([p.waitForEvent('download'),click('#backup .primary')]);
+    const exported=JSON.parse(await readFile(await download.path(),'utf8'));
+    assert.deepEqual((await openVault(exported,filePass)).data,local);
+    assert.equal(await raw(),original);
+    await open();
+    await verify();
     assert.doesNotMatch(await p.innerText('#backupReview'),/PRIVATE/);
     await click('[data-do=selectImport]');
     await p.locator('[data-item]').first().check();
@@ -139,10 +176,51 @@ try {
     const restored = JSON.parse(await raw());
     assert.deepEqual((await openVault(restored,filePass)).data,incoming);
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('mahora-reminder-v1')).days),64);
+    const erase=async()=>{
+      await click('header [data-do=settings]');
+      await click('.dataPrefs summary');
+      await click('.dataPrefs [data-do=erase]');
+      assert.ok(await p.isDisabled('#erase .primary'));
+      await p.fill('#erase [name=confirm]','erase');
+      assert.ok(await p.isDisabled('#erase .primary'));
+      await p.fill('#erase [name=confirm]','ERASE');
+      assert.ok(await p.isEnabled('#erase .primary'));
+    };
+    await erase();
+    await click('#erase [data-do=checkBeforeErase]');
+    await verify();
+    assert.equal(await p.getAttribute('.backupCoverage','data-state'),'match');
+    await click('#backupReview .secondary');
+    await erase();
+    await click('#erase [data-do=backupCurrent]');
+    await p.waitForSelector('#backup');
+    await p.keyboard.press('Escape');
+    assert.deepEqual(JSON.parse(await raw()),restored);
+    // Inject independent storage failures in this disposable context.
+    await p.evaluate(()=>{
+      const remove=Storage.prototype.removeItem;
+      window.blockedKey='mahora-v1';
+      Storage.prototype.removeItem=function(name){
+        if(name===window.blockedKey) throw new DOMException('Unavailable','NotReadableError');
+        return remove.call(this,name);
+      };
+    });
+    await erase();
+    await click('#erase .primary');
+    await p.waitForSelector('#erase .error:not(:empty)');
+    assert.deepEqual(JSON.parse(await raw()),restored);
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mahora-reminder-v1')).days),64);
+    await p.evaluate(()=>window.blockedKey='mahora-language');
+    await click('#erase .primary');
+    await p.waitForSelector('.eraseWarning');
+    assert.equal(await raw(),null);
+    assert.equal(await p.evaluate(()=>localStorage.getItem('mahora-reminder-v1')),null);
+    assert.doesNotMatch(await p.textContent('body'),/PRIVATE/);
+    assert.equal(await p.locator('#erase,header [data-do=lock]').count(),0);
     assert.deepEqual(errors,[]);
     await p.close();
   }
-  console.log('PASS offline file changes, private verification, preserved import choices, date pages, confirmation reset and full restore');
+  console.log('PASS offline backup coverage, settings, safe export, selective and full restore, guarded erasure and storage failures');
 } finally {
   await browser.close();
 }

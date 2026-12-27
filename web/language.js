@@ -1,5 +1,16 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Backup opened': 'نسخهٔ پشتیبان باز شد',
+  'Period estimates': 'تخمین قاعدگی',
+  'Calendar format': 'قالب تقویم',
+  'The journal was erased, but an older copy may remain on this device. Retry cleanup before sharing it.': 'دفترچه پاک شد، اما شاید نسخهٔ قدیمی روی این دستگاه باقی مانده باشد. پیش از دادن دستگاه به دیگران، پاک‌سازی را دوباره امتحان کنید.',
+  'Settings that would change': 'تنظیماتی که تغییر می‌کنند',
+  'All saved entries and journal settings match.': 'همهٔ ثبت‌ها و تنظیمات دفترچه یکسان‌اند.',
+  'This backup includes your saved answers and more.': 'این نسخهٔ پشتیبان همهٔ پاسخ‌های ذخیره‌شدهٔ شما و پاسخ‌های دیگری را در بر دارد.',
+  'Your saved answers are included, but settings differ.': 'همهٔ پاسخ‌های ذخیره‌شده در این نسخه هستند، اما تنظیمات متفاوت‌اند.',
+  'Back up this journal first': 'ابتدا از این دفترچه پشتیبان بگیرید',
+  'Some device settings or reminders could not be cleared. Check them before sharing this device.': 'بعضی از تنظیمات دستگاه یا یادآورها پاک نشدند. پیش از دادن دستگاه به دیگران آن‌ها را بررسی کنید.',
+  'Journal erased. Check device settings.': 'دفترچه پاک شد. تنظیمات دستگاه را بررسی کنید.',
   'Skip to main content': 'رفتن به محتوای اصلی',
   'Back to calendar dates': 'بازگشت به روزهای تقویم',
   'Use arrow keys to change dates. Press Enter for day details.': 'با کلیدهای جهت‌نما روز را تغییر دهید. برای جزئیات روز کلید ورود را بزنید.',

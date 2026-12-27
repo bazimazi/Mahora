@@ -2,6 +2,7 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {blank,add,todayKey} from '../web/model.js';
+import {makeKey,seal} from '../web/vault.js';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
@@ -45,7 +46,8 @@ async function inspectLayout() {
     '.topicBar,.guideProgress,.reuseTarget,.reuseList,.reuseAnswer,.entryFields,.entryNav,.entryShortcuts,.editingDate,'+
     '.symptomTools,.symptomScopes,.symptomBatch,#symptoms .entryChoice,.filteredAnswers,'+
     '.periodCalendar,.periodGrid,.periodShortcuts,.periodHint,.periodDetails,.bounds,#periodLengths,.manualDates,'+
-    '.fileSummary,.fileHelp,.reviewBar,.report,#fileStatus,#toast,.dataGuide,.storageBlock,.storageTop,.journalSize,.storageHelp';
+    '.fileSummary,.fileHelp,.reviewBar,.report,#fileStatus,#toast,.dataGuide,.storageBlock,.storageTop,.journalSize,.storageHelp,'+
+    '.backupCoverage,.backupSettings,.fileChoice,.eraseOptions,.restoreWarning';
   const overflow=[base,...base.querySelectorAll(containers)]
     .filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1 && el.checkVisibility())
     .map(el=>el.className || el.id || el.tagName);
@@ -55,7 +57,8 @@ async function inspectLayout() {
     '.topicBar button,.reuseAnswer,.reuseBack,#entry.picking .entryNav button,#entry .editingDate,'+
     '#entry.picking .entryModes button,.entryShortcuts button,#entry .end button,.reviewScope button,.answerUndo,'+
     '#period button:not(.periodGrid button),#periodExit button,.manualDates summary,.amountDay button,'+
-    '#backup .end button,#preview .end button,#restore .end button,#toast button,.dataGuide summary';
+    '#backup .end button,#preview .end button,#restore .end button,#toast button,.dataGuide summary,'+
+    '.backupCoverage button,.backupSettings summary,.eraseOptions button,.fileChoice';
   const small=[...base.querySelectorAll(controls)]
     .filter(el=>el.offsetWidth && el.checkVisibility() && (el.offsetWidth<44 || el.offsetHeight<44))
     .map(el=>[el.dataset.do || el.id || el.className,el.offsetWidth,el.offsetHeight]);
@@ -105,12 +108,34 @@ try {
     await check('Export backup');
     await page.fill('#backup [name=password]',pass);
     await page.fill('#backup [name=repeat]',pass);
-    await Promise.all([page.waitForEvent('download'),tap('#backup .primary')]);
+    const [backup]=await Promise.all([page.waitForEvent('download'),tap('#backup .primary')]);
     await page.waitForSelector('#toast [data-do=restore]');
     await check('Backup download');
     await tap('#toast [data-do=restore]');
     await check('Check backup');
-    await tap('#restore .modalhead button');
+    const review=async file=>{
+      await page.setInputFiles('#restore [name=file]',file);
+      await page.fill('#restore [name=password]',pass);
+      await tap('#restore .primary');
+      await page.waitForSelector('.backupCoverage');
+    };
+    await review(await backup.path());
+    await check('Matching backup');
+    await tap('#backupReview .secondary');
+    await tap('header [data-do=settings]');
+    await tap('.dataPrefs summary');
+    await tap('.dataPrefs [data-do=erase]');
+    await check('Erase options');
+    await tap('#erase [data-do=checkBeforeErase]');
+    const other={...blank(),usual:28,todayTopics:[],estimates:false};
+    await review({name:'empty.json',mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify(await seal(other,await makeKey(pass))))});
+    await tap('.backupSettings summary');
+    await check('Missing answers and different settings');
+    await tap('[data-do=reviewRestore]');
+    await tap('#applyRestore .backupSettings summary');
+    await check('Full restore settings');
+    await tap('#applyRestore .modalhead button');
     for(const name of ['Calendar','Insights','Journal','Today']) {
       await tap('nav [value='+name+']');
       if(name!=='Today') await check(name);
