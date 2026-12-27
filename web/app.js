@@ -1,3 +1,4 @@
+import { journalStore, journalKey as key } from './journal-store.js';
 import { listenDateSwipes } from './date-swipe.js';
 import { firstUse, firstSaveView, mountFirstSave } from './first-use.js';
 import { mountToday } from './today.js';
@@ -109,7 +110,7 @@ startLocale();
 const $ = (selector) => document.querySelector(selector);
 const root = $('#root'),
   dialog = $('dialog');
-const key = 'mahora-v1';
+const recordsStore = journalStore(location.hostname === 'appassets.androidplatform.net' ? window.MahoraJournal : null);
 const paused = pausedEntry();
 let policy = readPolicy(),
   lockPending = false;
@@ -339,7 +340,7 @@ function moveDraft(editor, destination, undo = false) {
   const plan = movePlan(editor.initialEntry,readEntry(editor),data.days[destination]);
   // Storage events can arrive after a click. Never rely on the eligibility
   // check from when the user first opened the date switcher.
-  if (!plan?.answers || incoming || localStorage.getItem(key) !== snapshot ||
+  if (!plan?.answers || incoming || recordsStore.read() !== snapshot ||
       (undo && !canUndoMove(editor)))
     throw Error('This draft can no longer move. Keep editing to review your answers.');
   entry(destination,editor.simpleSection,editor.guideStep);
@@ -533,7 +534,7 @@ function expireSession() {
     if (policy.recover && !paused.pending && !incoming && !$('#resolve')) {
       try {
         const draft = captureEntry(currentEditor());
-        if (draft && localStorage.getItem(key) === snapshot) paused.keep(draft,secret.key);
+        if (draft && recordsStore.read() === snapshot) paused.keep(draft,secret.key);
       } catch {
         // A storage or capture failure must never delay the lock.
       }
@@ -555,6 +556,16 @@ function requestLock() {
   }
   expireSession();
 }
+// A full origin can still send a content-free lock request to other open tabs.
+let lockChannel;
+try {
+  if (typeof BroadcastChannel !== 'undefined') {
+    lockChannel = new BroadcastChannel(lockSignal);
+    lockChannel.onmessage = event => {
+      if (event.data === 'lock' && (secret || pendingRestore || busy)) requestLock();
+    };
+  }
+} catch { /* Storage events remain available in browsers without channels. */ }
 function lockEverywhere() {
   requestLock();
   // A short-lived, content-free signal reaches other windows on this origin.
@@ -562,7 +573,7 @@ function lockEverywhere() {
     localStorage.setItem(lockSignal, '1');
     localStorage.removeItem(lockSignal);
   } catch {
-    /* Local locking must still work with storage disabled. */
+    lockChannel?.postMessage('lock');
   }
 }
 function checkExpiry() {
@@ -729,7 +740,7 @@ function refreshFromStorage() {
   }
   let raw;
   try {
-    raw = localStorage.getItem(key);
+    raw = recordsStore.read();
   } catch {
     return reloadJournal();
   }
@@ -825,7 +836,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   const draft = resolution?.draft || { next, message, nextSecret, previous, operation, openDate };
   const stale = 'Another window has made changes. Reload before editing.';
   const write = async () => {
-    const raw = localStorage.getItem(key);
+    const raw = recordsStore.read();
     let source = data;
     // A reversal must apply to the exact snapshot the user reviewed. Never
     // merge an undo into another window's newer journal, even for disjoint days.
@@ -857,7 +868,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
       ? JSON.stringify(nextSecret ? await seal(validate(next), nextSecret) : validate(next))
       : null;
     const change = draft.operation === 'edit' ? journalChange(source, next) : undefined;
-    if (localStorage.getItem(key) !== raw) {
+    if (recordsStore.read() !== raw) {
       refreshQueued = true;
       throw Error('Another window has made changes. Reload before editing.');
     }
@@ -866,8 +877,11 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     const localDay = todayKey();
     if (change?.changes.some(item=>item.date > localDay && item.after !== undefined))
       throw Error('This date is ahead of your device date. Check the date before saving.');
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
+    // Another tab can lock this journal while a restore is waiting for the
+    // writer or encrypting. Check again immediately before the only write.
+    if (['applyImport','applyRestore','disable','change'].includes(previous?.id) &&
+        (lockPending || checkExpiry())) return false;
+    recordsStore.write(raw,value);
     // Saving an unchanged form should not lose a real, recoverable edit.
     if (draft.operation === 'reverse' && revision) revision = {...revision, redo:!revision.redo};
     else if (change || draft.operation !== 'edit' || raw !== snapshot) revision = change;
@@ -877,6 +891,11 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   };
   const saved = navigator.locks ? await navigator.locks.request(key, write) : await write();
   if (!saved) return;
+  if (previous?.id === 'applyRestore') {
+    filters = { weeks: 8, focus: '', week: null };
+    page = 'Today';
+    go(today);
+  }
   paused.clear();
   if (!next) {
     localStorage.removeItem(screenKey);
@@ -887,7 +906,14 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   }
   if (!nextSecret && next && (policy.away === 'lock' || policy.recover)) {
     policy = { away:policy.away === 'lock' ? 'cover' : policy.away, minutes:policy.minutes };
-    localStorage.setItem(screenKey, JSON.stringify(policy));
+    try {
+      localStorage.setItem(screenKey, JSON.stringify(policy));
+    } catch {
+      // The journal write has already succeeded. Do not leave an unlocked
+      // journal displaying its old protection state if preferences fail.
+      policy = screenPolicy(null);
+      try { localStorage.removeItem(screenKey); } catch { /* Apply safe defaults in memory. */ }
+    }
   }
   data = next || blank();
   const savedEditor = draft.previous?.entryDate ? draft.previous : pendingSave?.previous;
@@ -1853,7 +1879,7 @@ async function act(button) {
     case 'pauseEntry': {
       const draft = captureEntry(currentEditor());
       if (!draft || !secret) return;
-      if (incoming || localStorage.getItem(key) !== snapshot)
+      if (incoming || recordsStore.read() !== snapshot)
         throw Error('Finish reviewing the other window’s changes before pausing.');
       if (!await paused.keep(draft,secret.key)) {
         paused.clear();
@@ -2273,7 +2299,7 @@ async function submit(form, openDate) {
       let recovered, recoveryFailed = false;
       if (paused.pending) {
         try {
-          if (localStorage.getItem(key) === snapshot) recovered = await paused.take(result.secret.key);
+          if (recordsStore.read() === snapshot) recovered = await paused.take(result.secret.key);
           else paused.clear();
         } catch {
           paused.clear();
@@ -2291,6 +2317,8 @@ async function submit(form, openDate) {
     }
     case 'backup': {
       const text = JSON.stringify(await seal(data, await makeKey(password)));
+      if (lockPending || checkExpiry()) return;
+      if (text.length > 10000000) throw Error('This backup exceeds the 10 MB limit. Your journal is unchanged.');
       download(text);
       return;
     }
@@ -2308,9 +2336,6 @@ async function submit(form, openDate) {
     }
     case 'applyRestore': {
       if (!pendingRestore || !confirmed(form)) return;
-      filters = { weeks: 8, focus: '', week: null };
-      page = 'Today';
-      go(today);
       return commit(pendingRestore.data, 'Restored with the backup passphrase', pendingRestore.secret);
     }
   }
@@ -2321,11 +2346,18 @@ async function run(fn) {
   try {
     await fn();
   } catch (e) {
-    const message =
-      e instanceof DOMException ? 'Unable to save. Check storage space and permissions.' : e.message;
+    const full = e instanceof DOMException && e.name === 'QuotaExceededError';
+    const importing = full && !!$('#applyRestore, #applyImport');
+    const message = importing ? 'There isn’t enough room to import these records. Your journal is unchanged. Keep your backup and don’t clear app data.'
+      : full ? 'Unable to save. Local storage is full. Don’t clear app data. Keep a backup before removing records.'
+      : e instanceof DOMException ? 'Unable to save. Check storage space and permissions.' : e.message;
     const alert = dialog.open ? $('dialog .error') : $('#root .error');
     if (alert) {
       alert.textContent = t(message);
+      if (importing && pendingRestore?.draft.plan.length) {
+        const label = $('#applyRestore') ? 'Choose details to import' : 'Choose fewer details';
+        alert.insertAdjacentHTML('beforeend', btn('editImport', t(label), 'secondary smallerImport'));
+      }
       alert.scrollIntoView({ block: 'center' });
     } else notify(message);
   } finally {
@@ -2555,7 +2587,7 @@ document.addEventListener('visibilitychange', refreshDate);
 window.addEventListener('focus', refreshDate);
 function init() {
   try {
-    snapshot = localStorage.getItem(key);
+    snapshot = recordsStore.read();
     const stored = JSON.parse(snapshot);
     if (stored?.format === 'mahora-1') return locked();
     data = snapshot ? validate(stored) : blank();

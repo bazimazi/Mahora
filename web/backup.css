@@ -7,6 +7,7 @@
 :is(#backup,#restore,#applyRestore) .end button { min-width:0; white-space:normal; }
 :is(#backup,#restore,#applyRestore) .end .primary { flex:1; }
 #applyRestore .primary:disabled { background:#eee8eb; color:#68575f; box-shadow:none; }
+.smallerImport { display:block; margin-block-start:12px; min-height:44px; }
 .fileSummary,.filePicker,.fileChoice {
   display:flex;
   gap:13px;

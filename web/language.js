@@ -1,5 +1,9 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'There isn’t enough room to import these records. Your journal is unchanged. Keep your backup and don’t clear app data.': 'برای وارد کردن این اطلاعات فضای کافی وجود ندارد. دفترچه تغییری نکرده است. نسخهٔ پشتیبان را نگه دارید و داده‌های برنامه را پاک نکنید.',
+  'Unable to save. Local storage is full. Don’t clear app data. Keep a backup before removing records.': 'ذخیره نشد. فضای ذخیره‌سازی محلی پر است. داده‌های برنامه را پاک نکنید. پیش از حذف اطلاعات، نسخهٔ پشتیبان تهیه کنید.',
+  'Choose fewer details': 'انتخاب جزئیات کمتر',
+  'This backup exceeds the 10 MB limit. Your journal is unchanged.': 'حجم نسخهٔ پشتیبان از حد ۱۰ مگابایت بیشتر است. دفترچه تغییری نکرده است.',
   'Visit summary saved.': 'خلاصهٔ ویزیت ذخیره شد.',
   'Encrypted backup saved.': 'نسخهٔ پشتیبان رمزگذاری‌شده ذخیره شد.',
   'Save cancelled.': 'ذخیره لغو شد.',
