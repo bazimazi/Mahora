@@ -141,7 +141,77 @@ dialog:has(> #weekCheckin) { width:min(96%,560px); max-height:96dvh; }
   #weekCheckin .end .weekCount { flex-basis:100%; text-align:center; }
   #weekCheckin .end button { flex:1; }
 }
+.weekSections {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:4px;
+  background:#f7f1f3;
+  padding:4px;
+  margin:12px auto;
+  border-radius:17px;
+}
+.weekSections button { min-height:44px; font-size:14px; color:#614956; border-radius:13px; }
+.weekSections button[aria-pressed=true] { color:var(--wine); background:white; box-shadow:0 1px 5px #50223219; }
+.weekSections .icon { width:18px; height:18px; }
+.weekSymIntro { display:grid; gap:4px; }
+.weekSymIntro strong { color:#58283b; font-size:17px; }
+.weekSymIntro small { color:#694e5b; line-height:1.45; font-size:14px; }
+.symFind { display:flex; align-items:center; gap:6px; border:1px solid #e0d1db; border-radius:15px; padding-inline:12px 3px; margin-block:12px; }
+.symFind > .icon { color:#84576b; width:19px; flex:none; }
+.symFind input { border:0; background:transparent; min-width:0; flex:1; padding:9px 5px; min-height:44px; font-size:16px; }
+.symFind input::placeholder { color:#785e69; }
+.symFind input::-webkit-search-cancel-button { display:none; }
+.symFind button .icon { width:16px; }
+#weekCheckin [hidden] { display:none; }
+#weekCheckin.showGrid .body { scroll-padding-top:115px; }
+.symHeader {
+  position:sticky;
+  z-index:1;
+  top:0;
+  background:linear-gradient(180deg,#fae8efcf,#fff7f5 75%),url(dawn.jpg) center 52%/cover;
+  padding:10px 22px 7px;
+  margin-inline:-22px;
+  border-bottom:1px solid #eadfe2;
+}
+.symColumns { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+.symDate { display:grid; justify-items:center; gap:1px; color:#492237; font-size:17px; }
+.symDate small { font-size:12px; font-weight:600; color:inherit; }
+.symDate b { line-height:1.45; }
+.symDate[aria-current] b { color:var(--wine); text-decoration:underline; text-underline-offset:2px; }
+.symDate span { display:grid; place-items:center; color:#714f62; min-width:25px; padding:2px 6px; font-size:13px; font-weight:650; border-radius:12px; }
+.symDate .fixed { background:#ebe5ed; color:#544460; }
+.symDate .added { background:#983154; color:white; }
+.symLegend,.symLegend span,.symLine h3 { display:flex; align-items:center; gap:6px; }
+.symLegend { justify-content:space-between; margin-top:5px; font-size:12px; color:#714258; font-weight:550; }
+.symLegend .icon { width:14px; height:14px; }
+.symLine { padding-block:12px; border-bottom:1px solid var(--line); }
+#weekCheckin .symLine h3 { margin:0 0 7px; color:#472839; font-size:15px; line-height:1.4; }
+.symLine h3 .icon { width:19px; height:19px; color:#9a4969; }
+.symLine button { border-radius:12px; height:44px; background:#fff8f8; border:1px solid #ead9df; color:#97516c; }
+.symLine button:hover:not(:disabled) { border-color:#a14164; }
+.symLine button .icon { width:17px; height:17px; }
+.symLine button[aria-pressed=true] { background:#ac2b53; border-color:#ac2b53; color:white; }
+.symLine button[aria-pressed=true] .icon { width:21px; height:21px; stroke-width:2.5; }
+.symLine[data-symptom="No symptoms"] button[aria-pressed=true] { background:#30685a; border-color:#30685a; }
+.symLine button:disabled { background:#f4f1f6; color:#725e77; border-color:transparent; cursor:default; }
+.symLine button:disabled .icon { width:14px; height:14px; }
+.symMessage:not(:empty),.symRestore:not(:empty) { padding:9px 0 0; color:#723552; font-size:14px; line-height:1.45; }
+.weekReview span { text-align:start; line-height:1.45; }
+@media (max-width:560px) {
+  .symHeader { padding-inline:15px; margin-inline:-15px; }
+  .symColumns { gap:3px; }
+  .weekSections { margin:9px auto; }
+  .weekSections button { font-size:13px; gap:5px; }
+}
+@media (max-height:490px) {
+  .symHeader { padding-block:5px; }
+  .symDate { grid-template-columns:1fr 1fr; align-items:center; gap:0; font-size:14px; }
+  .symDate span { grid-column:1/-1; }
+  .symLegend { display:none; }
+  #weekCheckin.showGrid .body { scroll-padding-top:64px; }
+}
 @media (forced-colors:active) {
+  .symLine button[aria-pressed=true],.weekSections button[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-3px; }
   .weekQuestion button[aria-pressed=true],.weekDates button[aria-pressed=true] { outline:3px solid Highlight; outline-offset:-3px; }
   .weekDates .hasDraft i,.weekLegend i { forced-color-adjust:none; background:CanvasText; }
 }

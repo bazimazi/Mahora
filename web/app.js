@@ -1301,6 +1301,8 @@ async function act(button) {
       if (!next || next !== value || !editor.reportValidity()) return;
       return submit(editor,next);
     }
+    case 'weekSection':
+    case 'weekSymptom':
     case 'weekSelect':
     case 'weekStep':
     case 'weekAnswer':
@@ -1318,7 +1320,7 @@ async function act(button) {
           editor.querySelector('.weekBlocked').hidden=false;
           return;
         }
-        show('Mood & pain','<div class="weekPanel"></div>','Review','weekCheckin');
+        show('Log several days','<div class="weekPanel"></div>','Review','weekCheckin');
         return mountWeek($('#weekCheckin'),editor,data.days,today);
       }
       show('Use past answers',pastView(editor.entryDate),'Review draft','pastAnswers');
@@ -1762,7 +1764,7 @@ async function submit(form, openDate) {
     const next = structuredClone(data);
     applyWeek(next,form.week.rows,todayKey());
     form.inert = true;
-    try { return await saveEdit(next,'Mood and pain entries saved'); }
+    try { return await saveEdit(next,'Weekly entries saved'); }
     finally { form.inert = false; }
   }
   if (form.id === 'pastAnswers') {
