@@ -1,4 +1,5 @@
 const paths = {
+  clock: 'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M12 6v6l4 2',
   steps: 'M3 5h4v4H3zM11 7h10M3 15h4v4H3zM11 17h10',
   layers: 'M12 3 2 8l10 5 10-5ZM2 12l10 5 10-5M2 16l10 5 10-5',
   undo: 'M9 5 3 11l6 6M3 11h11a7 7 0 0 1 7 7v1',

@@ -4,7 +4,8 @@ import { visibleDates } from './month.js';
 import { firstWeekday } from './year.js';
 import { moveDate } from './periods.js';
 import { cycleAt, dayLabel } from './cycle.js';
-import { t, isFa, number, searchKey, localize } from './language.js';
+import { t, isFa, number, localize } from './language.js';
+import { pickerView, refreshSymptoms, revealSymptoms, searchSymptoms, setSymptomScope } from './symptom-picker.js';
 import { icon, face } from './icons.js';
 import { btn, esc } from './controls.js';
 import { readEntry } from './draft.js';
@@ -163,10 +164,7 @@ export function entryView(state, date, field, changeField) {
         <div class="chips entryPain">${Array.from({length:11},(_,n)=>choice(day,'pain',n)).join('')}</div>
         <div class="scaleLabels"><small>No pain</small><small>Worst imaginable</small></div>
       </section>
-      ${multi(day,'symptoms','Symptoms',symptoms,'No symptoms','none',`<div class="symptomSearch">${icon('search')}
-        <input type="search" aria-label="${t('Find a symptom')}" placeholder="${t('Find a symptom')}" autocomplete="off" spellcheck="false">
-        ${btn('clearSymptomSearch',icon('close'),'tool','aria-label="Reset search" hidden')}
-        </div><small class="symptomResult" role="status" hidden></small><small class="filteredAnswers" hidden></small>`)}
+      ${multi(day,'symptoms','Symptoms',symptoms,'No symptoms','none',pickerView())}
       ${multi(day,'impact','Daily impact',activities,'No disruption','unaffected',
         '<small>What did symptoms or bleeding disrupt? Leave blank if you’re unsure.</small>')}
       <section id="notes" aria-labelledby="heading-notes">
@@ -177,28 +175,6 @@ export function entryView(state, date, field, changeField) {
       <section id="change">${changeField(day.context)}</section>
       ${state.data.days[date] ? btn('delete',icon('trash')+t('Delete entry'),'danger',`value="${date}"`) : ''}
     </div></div>`;
-}
-
-function filterSymptoms(form) {
-  const search = form.querySelector('.symptomSearch input');
-  const query = searchKey(search.value);
-  let matches = 0;
-  for (const choice of form.querySelectorAll('[name=symptoms]')) {
-    choice.hidden = !searchKey(t(choice.value) + ' ' + choice.value).includes(query);
-    if (!choice.hidden) matches++;
-  }
-  form.querySelector('[data-do=clearSymptomSearch]').hidden = !search.value;
-  const result = form.querySelector('.symptomResult');
-  result.hidden = !query;
-  result.textContent = matches ? t('Matches') + ' · ' + number(matches) : t('No matching symptoms');
-  hiddenAnswers(form);
-}
-
-function hiddenAnswers(form) {
-  const hidden = [...form.querySelectorAll('[name=symptoms][hidden][aria-pressed=true]')];
-  const note = form.querySelector('.filteredAnswers');
-  note.hidden = !hidden.length;
-  note.textContent = hidden.length ? t('Also selected') + ' · ' + hidden.map(b=>t(b.value)).join(isFa() ? '، ' : ', ') : '';
 }
 
 function updateLabel(node, value) {
@@ -222,7 +198,7 @@ export function updateEntry(form) {
     if (total) badge.dataset.count = number(total);
     else delete badge.dataset.count;
   }
-  if (!form.querySelector('.symptomResult').hidden) hiddenAnswers(form);
+  refreshSymptoms(form);
   updateLabel(form.querySelector('.painValue'),draft.pain == null ? '' : number(draft.pain) + ' / ' + number(10));
   updateLabel(form.querySelector('.noteLength'),number(form.elements.note.value.length) + ' / ' + number(3000));
   if (form.guideStep) updateProgress(form,draft);
@@ -278,7 +254,7 @@ function showStep(form,id,focus = true) {
     // Keep the controls in place across short and long steps. On a
     // short screen the date remains available from the heading.
     const top = form.querySelector('.entryFields').getBoundingClientRect().top - body.getBoundingClientRect().top;
-    body.scrollTop = body.clientHeight < 610 || form.classList.contains('monthOpen') ? body.scrollTop + top : 0;
+    body.scrollTop = step === 'symptoms' || body.clientHeight < 610 || form.classList.contains('monthOpen') ? body.scrollTop + top : 0;
   }
   if (id === 'change') target.scrollIntoView({block:'nearest'});
 }
@@ -335,10 +311,28 @@ export function entryAction(button, state) {
     return;
   }
   if (action === 'entryJump') return jumpEntry(form,button.value);
+  if (action === 'symptomScope') {
+    setSymptomScope(form,button.value,state.data.days);
+    return revealSymptoms(form,'.symptomScopes');
+  }
+  if (action === 'removeSymptom') {
+    const target = form.querySelectorAll('[name=symptoms]')[Number(button.dataset.index)];
+    target.setAttribute('aria-pressed','false');
+    return updateEntry(form);
+  }
+  if (action === 'restoreSymptoms') {
+    if (!form.replacedSymptoms) return;
+    for (const target of form.querySelectorAll('[name=symptoms]'))
+      target.setAttribute('aria-pressed',String(form.replacedSymptoms.includes(target.value)));
+    const none = form.querySelector('[data-do=none]');
+    none.setAttribute('aria-pressed','false');
+    updateEntry(form);
+    none.focus();
+    return;
+  }
   if (action === 'clearSymptomSearch') {
     const input = form.querySelector('.symptomSearch input');
-    input.value = '';
-    filterSymptoms(form);
+    setSymptomScope(form,'all');
     input.focus();
     return;
   }
@@ -385,7 +379,7 @@ export function mountEntry(form, state, focus, blocked, guided) {
     btn('guideMove',icon('left')+t('Back'),'guideBack','value="-1" hidden')+
     btn('guideMove','<span></span>'+icon('right'),'guideNext','value="1" hidden'));
   const search = form.querySelector('.symptomSearch input');
-  search.addEventListener('input',()=>filterSymptoms(form));
+  search.addEventListener('input',()=>searchSymptoms(form));
   form.addEventListener('input',event=>{ if (event.target !== search) updateEntry(form); });
   form.addEventListener('keydown',event=>{
     if (blocked() || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;

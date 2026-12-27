@@ -24,6 +24,7 @@ import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
 import { checkinView, mountCheckin, restoreAnswer } from './checkin.js';
 import { entryView, mountEntry, updateEntry, entryAction, jumpEntry } from './entry.js';
+import { setSymptomScope } from './symptom-picker.js';
 import { readEntry, draftChanges, draftView } from './draft.js';
 import { journalChange, applyRevision, revisionView } from './undo.js';
 import {
@@ -1204,8 +1205,7 @@ async function act(button) {
     case 'editAnswer': {
       const editor = button.form.editor;
       restoreEditor(editor,'[data-do=checkEntry]');
-      if (value === 'symptoms' && editor.querySelector('.symptomSearch input').value)
-        entryAction(editor.querySelector('[data-do=clearSymptomSearch]'),state());
+        if (value === 'symptoms') setSymptomScope(editor,'all');
       return jumpEntry(editor,value);
     }
     case 'restoreAnswer':
@@ -1217,11 +1217,18 @@ async function act(button) {
     case 'entryStep':
     case 'expandDates':
     case 'entryJump':
+    case 'restoreSymptoms':
+    case 'removeSymptom':
+    case 'symptomScope':
     case 'clearSymptomSearch':
       return entryAction(button,state());
     case 'unaffected':
     case 'none': {
       const on = button.getAttribute('aria-pressed') === 'true';
+      if (action === 'none') {
+        const selected = readEntry(button.form).symptoms;
+        if (selected?.length) button.form.replacedSymptoms = selected;
+      }
       for (const b of button.closest('section').querySelectorAll('[data-do=choose]'))
         b.setAttribute('aria-pressed', 'false');
       button.setAttribute('aria-pressed', String(!on));
