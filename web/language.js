@@ -1,5 +1,18 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  Yesterday: 'دیروز',
+  'Nearby days': 'روزهای نزدیک',
+  'Jump to': 'رفتن به',
+  'Entry sections': 'بخش‌های ثبت روزانه',
+  'No pain': 'بدون درد',
+  'Worst imaginable': 'بیشترین درد قابل تصور',
+  'Find a symptom': 'جست‌وجوی علائم',
+  Matches: 'نتایج',
+  'No matching symptoms': 'علامتی پیدا نشد',
+  'Add any detail': 'یک مورد ثبت کنید',
+  'Also selected': 'موارد انتخاب‌شدهٔ دیگر',
+  Selected: 'انتخاب شده',
+  Answered: 'تکمیل شده',
   'Choose Mark period, then select the first and last days on the calendar.': '«ثبت قاعدگی» را بزنید و روز اول و آخر را در تقویم انتخاب کنید.',
   Week: 'هفته',
   'Calendar layer': 'نمایش روی تقویم',

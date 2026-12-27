@@ -1,0 +1,343 @@
+import { add, bleeding, dateOf, flows, moods, symptoms, activities } from './model.js';
+import { fmt, firstOfMonth, nextMonth, persian } from './dates.js';
+import { visibleDates } from './month.js';
+import { firstWeekday } from './year.js';
+import { moveDate } from './periods.js';
+import { cycleAt, dayLabel } from './cycle.js';
+import { t, isFa, number, searchKey, localize } from './language.js';
+import { icon, face } from './icons.js';
+import { btn, esc } from './controls.js';
+import { readEntry } from './draft.js';
+
+const minimum = '1900-01-01';
+const groups = [
+  ['flow','Flow','drop'], ['mood','Mood','heart'], ['pain','Pain','pulse'],
+  ['symptoms','Symptoms','leaf'], ['impact','Impact','Insights'], ['notes','Notes','Journal'],
+];
+const dayName = (date,today) => date === today ? t('Today') :
+  date === add(today,-1) ? t('Yesterday') : fmt(date,'weekday');
+
+// The phone strip always includes the day being edited. Near today we show
+// recent days instead of filling the row with unavailable future dates.
+export function nearbyDays(date,today) {
+  const end = add(date,3) > today ? today : add(date,3);
+  const start = add(end,-6) < minimum ? minimum : add(end,-6);
+  return Array.from({length:7},(_,i)=>add(start,i));
+}
+
+function dateKey(d, state, selected, cursor, strip, other = false) {
+  const { data, today } = state;
+  const day = data.days[d];
+  const mark = bleeding(day) ? 'flowDay' : day?.flow ? 'spotDay' : day ? 'loggedDay' : '';
+  const weekday = persian() ? ['ی','د','س','چ','پ','ج','ش'][dateOf(d).getUTCDay()] : fmt(d,'weekday');
+  const label = [strip ? weekday + ' ' + fmt(d,'number') + ' · ' + fmt(d,'month') : fmt(d,'full'),d === today && t('Today'),d === selected && t('Editing'),
+    day?.flow ? t(day.flow) : day && t('Entry')].filter(Boolean).join(' · ');
+  const style = ['entryDay', mark, d === selected && 'editingDay', other && 'outside'].filter(Boolean).join(' ');
+  return btn('entryDate',`${strip ? `<small>${weekday}</small> ` : ''}<b>${fmt(d,'number')}</b><i></i>`,style,
+    `value="${d}" aria-label="${esc(label)}" ${d === today ? 'aria-current="date"' : ''}
+     tabindex="${d === cursor ? 0 : -1}" ${d < minimum || d > today ? 'disabled' : ''}`);
+}
+
+export function dateGrid(state, selected, cursor) {
+  const { today, data } = state;
+  const { first, dates, labels, other } = visibleDates(cursor, data, false);
+  const step = (value, label, art, disabled) => btn('entryStep',icon(art),'tool',
+    `value="${value}" aria-label="${t(label)}" ${disabled ? 'disabled' : ''}`);
+  return `<div class="row"><strong aria-live="polite">${fmt(first,'month')}</strong><div class="arrows">
+      ${step(-1,'Previous month','left',first <= minimum)}${step(1,'Next month','right',nextMonth(first) > today)}
+    </div></div>
+    <div class="entryGrid grid" dir="${persian() ? 'rtl' : 'ltr'}" role="group" aria-label="${t('Choose date')}">
+      ${labels.map(label=>`<span>${label}</span>`).join('')}
+      ${dates.map(d=>dateKey(d,state,selected,cursor,false,other(d))).join('')}
+    </div>
+    <div class="entryKey"><span><i class="flowDay"></i>Period</span><span><i class="spotDay"></i>Spotting</span><span><i class="loggedDay"></i>Entry</span></div>
+    <div class="entryReturn">${btn('entryDate',icon('Today')+t('Today'),'link',`value="${today}" aria-label="${t('Go to today')}"`)}
+    ${firstOfMonth(selected) !== first ? btn('entryReturn',icon('undo')+t('Editing')+' · '+fmt(selected),'link') : ''}</div>`;
+}
+
+function when(state, d, field) {
+  const {today} = state;
+  const cycle = cycleAt(state.stats,today,d);
+  return `<div class="entryWhen" id="entryWhen">
+    <div class="entryBanner"><div><strong>${dayName(d,today)}</strong>
+      ${cycle ? `<span>${dayLabel(cycle.day)}</span>` : ''}</div>
+      ${d !== today ? btn('entryDate',t('Today'),'returnToday',`value="${today}" aria-label="${t('Go to today')}"`) : ''}
+      ${btn('expandDates',icon('Calendar')+'<span>'+t('Month')+'</span>'+icon('right'),'expandDates','aria-controls="entryMonth" aria-expanded="false"')}
+    </div>
+    <div class="entryStrip grid" role="group" aria-label="${t('Nearby days')}" dir="${persian() ? 'rtl' : 'ltr'}">
+      ${nearbyDays(d,today).map(day=>dateKey(day,state,d,d,true)).join('')}
+    </div>
+    <div id="entryMonth">${dateGrid(state,d,d)}</div>
+    <div class="entryPrecise">${field('date','Jump to date',d)}</div>
+  </div>`;
+}
+
+function drop(flow) {
+  // A consistent silhouette with a changing fill line, plus separate marks
+  // for spotting and an unspecified period. Text remains visible throughout.
+  const path = 'M18 3C15 9 7 15 7 23a11 11 0 0 0 22 0C29 15 21 9 18 3Z';
+  const i = flows.indexOf(flow);
+  const y = [0,26,21,15,7][i];
+  const fill = ['','#f08494','#ed5979','#d2375c','#b32150'][i];
+  const art = !i ? '<circle cx="11" cy="21" r="4" fill="#d55570"/><circle cx="22" cy="12" r="3" fill="#f3a1a1"/><circle cx="24" cy="26" r="5" fill="#eb788b"/>' :
+    `<path d="${path}" stroke="#b12c51" stroke-width="1.7" fill="#ffebee" />
+     ${flow === 'Period' ? '<path d="M13 24q.5 4 5 5" fill="none" stroke="#b12c51" stroke-width="2" stroke-linecap="round"/>' :
+       `<clipPath id="drop${i}"><path d="${path}"/></clipPath><path d="M5 ${y}q6-3 13 0t13 0v30H5Z" clip-path="url(#drop${i})" fill="${fill}"/>`}`;
+  return `<svg class="entryDrop" viewBox="0 0 36 38" aria-hidden="true">${art}</svg>`;
+}
+
+const symbols = {
+  Cramps: 'M6 4c2 6-4 9-1 16m13-16c-2 6 4 9 1 16M13 7l-4 6h6l-4 5',
+  Bloating: 'M6 5c-2 3-2 11 0 14m12-14c2 3 2 11 0 14M7 12h10M9 10l-2 2 2 2m6-4 2 2-2 2',
+  Headache: 'M8 21v-4a8 8 0 1 1 12-7l2 4h-3v4h-5v3M12 5l-3 5h4l-3 5',
+  Backache: 'M8 3c-3 7 4 10 0 18M14 3c-3 6 4 10 0 18M6 6h10M7 12h10m-9 5h9',
+  'Tender breasts': 'M5 4c2 6-4 7-2 13q4 5 9-1 5 6 9 1c2-6-4-7-2-13M12 16v-5',
+  Acne: 'M6 4q-5 9 3 16M12 13a3 3 0 1 1 0 .1M14 5h.2M19 18h.2M9 8h.2',
+  Fatigue: 'M3 7h15v10H3zM21 10v4M6 10v4',
+  Nausea: 'M3 9q4-5 9 0t9 0M3 15q4-5 9 0t9 0',
+  Cravings: 'M3 13h18q-1 8-9 8t-9-8M8 9q-3-3 0-5m5 5q-3-3 0-5m5 5q-3-3 0-5',
+  Insomnia: 'M12 3a9 9 0 1 0 9 12A9 9 0 0 1 12 3ZM18 3v6m-3-3h6',
+  Anxiety: 'M3 13q3-11 8-5t0 8q-5 0-2-6t8-2 4 6q0 6-7 6',
+  Irritability: 'M3 15l4-7 4 7 4-7 5 7M7 3v2m11-2-1 2M8 19v2m9-2 1 2',
+  Dizziness: 'M4 13c-6-9 15-12 17-3s-14 11-14 3 11-6 10-1q-1 3-5 1',
+  Diarrhea: 'M6 4v13m-3-3 3 3 3-3m6-8v14m-3-3 3 3 3-3m2-13v5',
+  Constipation: 'M5 5h10a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h9M5 3v4m13 8v4',
+  'Hot flashes': 'M6 20C1 15 11 12 6 6m6 12c-5-5 5-9 0-15m6 17c-5-5 5-8 0-14',
+  'Work or school': 'M3 7h18v13H3ZM8 7V4h8v3M3 12q9 4 18 0m-9 0v3',
+  Sleep: 'M3 5v15m0-4h18v4m0-4v-5h-9v5M7 9a2 2 0 1 0 .1 0',
+  Exercise: 'M2 10v4m3-8v12m14-12v12m3-8v4M5 12h14',
+  'Social plans': 'M7 5a3 3 0 1 0 .1 0M17 6a3 3 0 1 0 .1 0M2 19q0-12 10 0m1-4q8-5 9 4',
+  'Household tasks': 'M3 11l9-8 9 8m-16-2v11h14V9M10 20v-6h4v6',
+  'Caring for others': 'M12 13Q1 5 8 4q3-1 4 2 1-3 4-2 7 1-4 9ZM2 14l5 4h9l5-4m-9 4v3',
+};
+function symbol(name) {
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[name]}"/></svg>`;
+}
+
+const tick = `<i class="entryTick">${icon('check')}</i>`;
+function choice(day, name, value, art = '') {
+  const checked = Array.isArray(day[name]) ? day[name].includes(value) : day[name] === value;
+  return btn('choose',art+`<span>${name === 'pain' ? number(value) : t(value)}</span>`+tick,'entryChoice',
+    `name="${name}" value="${value}" aria-pressed="${checked}"`);
+}
+function heading(name, title, extra = '') {
+  return `<div class="entryHeading"><h3 tabindex="-1" id="heading-${name}">${t(title)}</h3>${extra}</div>`;
+}
+function multi(day, name, title, values, none, action, intro) {
+  return `<section id="${name}" aria-labelledby="heading-${name}">
+    ${heading(name,title,btn(action,icon('check')+t(none),'negativeChoice',`aria-pressed="${day[name]?.length === 0}"`))}
+    ${intro}
+    <div class="chips entryMulti">${values.map(v=>choice(day,name,v,symbol(v))).join('')}</div>
+  </section>`;
+}
+export function entryView(state, date, field, changeField) {
+  const day = state.data.days[date] || {};
+  const links = groups.map(([id,label,art])=>btn('entryJump',icon(art)+`<span>${t(label)}</span><i></i>`,'',
+    `value="${id}" aria-controls="${id}" aria-label="${t('Jump to')} · ${t(label)}"`)).join('');
+  return `${when(state,date,field)}
+    <div class="entryFields">
+    <div class="entryNav" role="group" aria-label="${t('Entry sections')}">${links}</div>
+    <div class="entryContent">
+      <section id="flow" aria-labelledby="heading-flow">
+        ${heading('flow','Flow')}
+        <div class="chips entryFlow">${flows.map(v=>choice(day,'flow',v,drop(v))).join('')}</div>
+        <small>Choose Period for unspecified flow. Spotting won’t start a cycle.</small>
+      </section>
+      <section id="mood" aria-labelledby="heading-mood">
+        ${heading('mood','Mood')}
+        <div class="moods">${moods.map((v,i)=>btn('mood',face(i,'editor')+t(v)+tick,'mood',
+          `value="${v}" aria-pressed="${day.mood === v}"`)).join('')}</div>
+      </section>
+      <section id="pain" aria-labelledby="heading-pain">
+        ${heading('pain','Pain level','<b class="painValue"></b>')}
+        <div class="chips entryPain">${Array.from({length:11},(_,n)=>choice(day,'pain',n)).join('')}</div>
+        <div class="scaleLabels"><small>No pain</small><small>Worst imaginable</small></div>
+      </section>
+      ${multi(day,'symptoms','Symptoms',symptoms,'No symptoms','none',`<div class="symptomSearch">${icon('search')}
+        <input type="search" aria-label="${t('Find a symptom')}" placeholder="${t('Find a symptom')}" autocomplete="off" spellcheck="false">
+        ${btn('clearSymptomSearch',icon('close'),'tool','aria-label="Reset search" hidden')}
+        </div><small class="symptomResult" role="status" hidden></small><small class="filteredAnswers" hidden></small>`)}
+      ${multi(day,'impact','Daily impact',activities,'No disruption','unaffected',
+        '<small>What did symptoms or bleeding disrupt? Leave blank if you’re unsure.</small>')}
+      <section id="notes" aria-labelledby="heading-notes">
+        ${heading('notes','Notes','<small class="noteLength"></small>')}
+        <textarea aria-labelledby="heading-notes" dir="auto" name="note" rows="4" maxlength="3000" spellcheck="false"
+          placeholder="Anything you’d like to remember?">${esc(day.note || '')}</textarea>
+      </section>
+      <section id="change">${changeField(day.context)}</section>
+      ${state.data.days[date] ? btn('delete',icon('trash')+t('Delete entry'),'danger',`value="${date}"`) : ''}
+    </div></div>`;
+}
+
+function filterSymptoms(form) {
+  const search = form.querySelector('.symptomSearch input');
+  const query = searchKey(search.value);
+  let matches = 0;
+  for (const choice of form.querySelectorAll('[name=symptoms]')) {
+    choice.hidden = !searchKey(t(choice.value) + ' ' + choice.value).includes(query);
+    if (!choice.hidden) matches++;
+  }
+  form.querySelector('[data-do=clearSymptomSearch]').hidden = !search.value;
+  const result = form.querySelector('.symptomResult');
+  result.hidden = !query;
+  result.textContent = matches ? t('Matches') + ' · ' + number(matches) : t('No matching symptoms');
+  hiddenAnswers(form);
+}
+
+function hiddenAnswers(form) {
+  const hidden = [...form.querySelectorAll('[name=symptoms][hidden][aria-pressed=true]')];
+  const note = form.querySelector('.filteredAnswers');
+  note.hidden = !hidden.length;
+  note.textContent = hidden.length ? t('Also selected') + ' · ' + hidden.map(b=>t(b.value)).join(isFa() ? '، ' : ', ') : '';
+}
+
+function updateLabel(node, value) {
+  if (node.textContent !== value) node.textContent = value;
+}
+
+export function updateEntry(form) {
+  const draft = readEntry(form);
+  const count = Object.values(draft).filter(v=>v != null).length;
+  const text = isFa() ? number(count) + ' بخش تکمیل شده' : count + (count === 1 ? ' section filled' : ' sections filled');
+  updateLabel(form.querySelector('.entryCount'), count ? text : t('Add any detail'));
+  for (const [id] of groups) {
+    const link = form.querySelector(`[data-do=entryJump][value=${id}]`);
+    const filled = draft[id === 'notes' ? 'note' : id] != null;
+    link.classList.toggle('filled',filled);
+    const value = draft[id];
+    const total = Array.isArray(value) ? value.length : 0;
+    if (filled) link.setAttribute('aria-description',total ? t('Selected') + ' · ' + number(total) : t('Answered'));
+    else link.removeAttribute('aria-description');
+    const badge = link.querySelector('i');
+    if (total) badge.dataset.count = number(total);
+    else delete badge.dataset.count;
+  }
+  if (!form.querySelector('.symptomResult').hidden) hiddenAnswers(form);
+  updateLabel(form.querySelector('.painValue'),draft.pain == null ? '' : number(draft.pain) + ' / ' + number(10));
+  updateLabel(form.querySelector('.noteLength'),number(form.elements.note.value.length) + ' / ' + number(3000));
+}
+
+function highlight(form,id) {
+  for (const link of form.querySelectorAll('[data-do=entryJump]')) {
+    if (link.value === id) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+export function jumpEntry(form,id) {
+  const section = form.querySelector('#'+id);
+  const destination = section.querySelector('textarea, h3, select');
+  (id === 'notes' ? form.elements.note : destination).focus({preventScroll:true});
+  section.scrollIntoView({block:'start'});
+  highlight(form,id);
+}
+
+// Keep browsing separate from editing. Only activating a date requests a switch.
+function browse(form, state, cursor, focus) {
+  form.cursor = cursor;
+  const calendar = form.querySelector('#entryMonth');
+  calendar.innerHTML = dateGrid(state,form.entryDate,cursor);
+  localize(calendar);
+  const target = focus && calendar.querySelector(focus);
+  (target && !target.disabled ? target : calendar.querySelector('[tabindex="0"]')).focus();
+}
+
+export function entryAction(button, state) {
+  const form = button.form;
+  const action = button.dataset.do;
+  if (action === 'entryJump') return jumpEntry(form,button.value);
+  if (action === 'clearSymptomSearch') {
+    const input = form.querySelector('.symptomSearch input');
+    input.value = '';
+    filterSymptoms(form);
+    input.focus();
+    return;
+  }
+  if (action === 'expandDates') {
+    const expanded = form.classList.toggle('monthOpen');
+    button.setAttribute('aria-expanded',String(expanded));
+    button.querySelector('span').textContent = t(expanded ? 'Week' : 'Month');
+    return;
+  }
+  if (action === 'entryReturn') return browse(form,state,form.entryDate);
+  if (action === 'entryStep') {
+    const cursor = moveDate(form.cursor,button.value === '1' ? 'PageDown' : 'PageUp',
+      state.today,firstWeekday(state.data),persian());
+    return browse(form,state,cursor,`[data-do=entryStep][value="${button.value}"]`);
+  }
+  const input = form.elements.date;
+  if (form.entryDate === button.value) {
+    input.value = form.entryDate;
+    if (form.classList.contains('monthOpen')) entryAction(form.querySelector('.expandDates'),state);
+    return;
+  }
+  input.value = button.value;
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+}
+
+export function mountEntry(form, state, focus, blocked) {
+  form.cursor = form.entryDate;
+  const title = form.querySelector('#title');
+  title.insertAdjacentHTML('afterend',`<a class="editingDate" href="#entryWhen" aria-label="${t('Jump to date')} · ${fmt(form.entryDate,'day')}">
+    ${icon('Calendar')}<bdi>${fmt(form.entryDate,'day')}</bdi></a>`);
+  form.querySelector('.editingDate').addEventListener('click',event=>{
+    event.preventDefault();
+    if (blocked()) return;
+    if (!form.classList.contains('monthOpen') && matchMedia('(max-width:780px)').matches)
+      entryAction(form.querySelector('.expandDates'), state);
+    form.querySelector('.body').scrollTop = 0;
+    form.querySelector('.entryWhen').scrollTop = 0;
+    browse(form,state,form.entryDate);
+  });
+  form.querySelector('.end').insertAdjacentHTML('afterbegin','<span class="entryCount" role="status"></span>');
+  const search = form.querySelector('.symptomSearch input');
+  search.addEventListener('input',()=>filterSymptoms(form));
+  form.addEventListener('input',event=>{ if (event.target !== search) updateEntry(form); });
+  form.addEventListener('keydown',event=>{
+    if (blocked() || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (event.target === search && event.key === 'Enter') {
+      event.preventDefault();
+      form.querySelector('[name=symptoms]:not([hidden])')?.focus();
+      return;
+    }
+    if (!event.target.matches('.entryDay')) return;
+    const next = moveDate(event.target.value,event.key,state.today,firstWeekday(state.data),persian());
+    if (!next) return;
+    event.preventDefault();
+    if (event.target.closest('.entryStrip')) {
+      const target = form.querySelector(`.entryStrip [value="${next}"]`);
+      if (target) {
+        event.target.tabIndex = -1;
+        target.tabIndex = 0;
+        target.focus();
+        return;
+      }
+      entryAction(form.querySelector('.expandDates'), state);
+    }
+    browse(form,state,next);
+  });
+  const fields = form.querySelector('.entryContent');
+  const body = form.querySelector('.body');
+  const nav = form.querySelector('.entryNav');
+  const sections = [...fields.querySelectorAll('section')];
+  let scheduled = false;
+  const track = () => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(()=>{
+      scheduled = false;
+      if (!form.isConnected) return;
+      const edge = nav.getBoundingClientRect().bottom + 45;
+      const active = sections.filter(s=>s.getBoundingClientRect().top <= edge).at(-1);
+      const scroller = getComputedStyle(fields).overflowY === 'auto' ? fields : body;
+      const bottom = scroller.scrollTop > 0 && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop < 2;
+      highlight(form,bottom ? 'notes' : active?.id || 'flow');
+    });
+  };
+  fields.addEventListener('scroll',track,{passive:true});
+  body.addEventListener('scroll',track,{passive:true});
+  updateEntry(form);
+  highlight(form,'flow');
+  if (focus) jumpEntry(form,focus);
+}

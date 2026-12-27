@@ -3,11 +3,8 @@ import {
   analyze,
   blank,
   contexts,
-  flows,
   isUsual,
   setDay,
-  symptoms,
-  activities,
   todayKey,
   valid,
   validate,
@@ -25,6 +22,7 @@ import {
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
+import { entryView, mountEntry, updateEntry, entryAction } from './entry.js';
 import { readEntry, draftChanges, draftView } from './draft.js';
 import { journalChange, applyRevision, revisionView } from './undo.js';
 import {
@@ -63,7 +61,6 @@ import {
   esc,
   fmt,
   method,
-  moodRow,
   tool,
   view,
   patternView,
@@ -166,7 +163,11 @@ const render = (reuseStats = false) => {
 };
 function show(title, contents, save = '', id = '') {
   const editor = $('#entry');
-  if (editor) editor.returnTop = editor.querySelector('.body').scrollTop;
+  if (editor) {
+    editor.returnTop = editor.querySelector('.body').scrollTop;
+    editor.fieldTop = editor.querySelector('.entryContent').scrollTop;
+    editor.dateTop = editor.querySelector('.entryWhen').scrollTop;
+  }
   if ($('#toast [data-do=revision]')) $('#toast').replaceChildren();
   dialog.innerHTML = `<form id="${id}" autocomplete="off">
     <div class="row modalhead"><h2 id="title">${title}</h2>${tool('close', 'close', 'Close')}</div>
@@ -231,43 +232,7 @@ const pass = (newPass = false, label = 'Passphrase') =>
     : '');
 
 function entry(d, focus) {
-  const day = data.days[d] || {};
-  const choices = (name, values) =>
-    `<div class="chips">${values
-      .map((v) =>
-        btn(
-          'choose',
-          v,
-          'chip',
-          `name="${name}" value="${v}" aria-pressed="${Array.isArray(day[name]) ? day[name].includes(v) : day[name] === v}"`,
-        ),
-      )
-      .join('')}</div>`;
-  show(
-    day === data.days[d] ? 'Edit entry' : 'Log entry',
-    `
-    ${field('date', 'Date', d)}
-    <section id="flow"><h3>Flow</h3>${choices('flow', flows)}<small>Choose Period for unspecified flow. Spotting won’t start a cycle.</small></section>
-    <section id="mood"><h3>Mood</h3>${moodRow(day.mood)}</section>
-    <section id="symptoms"><h3>Symptoms</h3>${btn('none', 'No symptoms', 'chip', `aria-pressed="${day.symptoms?.length === 0}"`)}${choices('symptoms', symptoms)}</section>
-    <section id="pain"><h3>Pain level</h3>${choices(
-      'pain',
-      Array.from({ length: 11 }, (_, i) => i),
-    )}<small>0 is no pain. 10 is the worst imaginable.</small></section>
-    <section id="impact"><h3>Daily impact</h3>
-      <small>What did symptoms or bleeding disrupt? Leave blank if you’re unsure.</small>
-      ${btn('unaffected', 'No disruption', 'chip', `aria-pressed="${day.impact?.length === 0}"`)}
-      ${choices('impact', activities)}</section>
-    <label id="notes">Notes<textarea dir="auto" name="note" rows="3" maxlength="3000" spellcheck="false" placeholder="Anything you’d like to remember?">${esc(day.note || '')}</textarea></label>
-    <section id="change">${changeField(day.context)}</section>
-    ${data.days[d] ? btn('delete', icon('trash') + 'Delete entry', 'danger', `value="${d}"`) : ''}`,
-    'Save entry',
-    'entry',
-  );
-  if (focus) {
-    $('#' + focus).scrollIntoView({ block: 'center' });
-    if (focus === 'notes') $('textarea').focus();
-  }
+  show(data.days[d] ? 'Edit entry' : 'Log entry', entryView(state(),d,field,changeField),'Save entry','entry');
   const form = $('#entry');
   form.entryDate = d;
   form.initialEntry = readEntry(form);
@@ -276,8 +241,7 @@ function entry(d, focus) {
     if (event.target.closest('.body') && !event.target.closest('.picker'))
       form.lastInput = event.target;
   });
-  if (form.contains(document.activeElement) && document.activeElement.matches('textarea'))
-    form.lastInput = document.activeElement;
+  mountEntry(form, state(), focus, () => busy || cover.active);
   const input = form.elements.date;
   input.onchange = () => {
     if (!input.validity.valid) return;
@@ -305,6 +269,8 @@ function restoreEditor(editor, focus) {
   if (incoming) showUpdateNotice();
   const body = editor.querySelector('.body');
   body.scrollTop = editor.returnTop || 0;
+  editor.querySelector('.entryContent').scrollTop = editor.fieldTop || 0;
+  editor.querySelector('.entryWhen').scrollTop = editor.dateTop || 0;
   const target = (focus ? editor.querySelector(focus) : editor.lastInput) || editor.querySelector('.end .primary');
   target.focus({ preventScroll: true });
   if (body.contains(target)) target.scrollIntoView({ block: 'nearest' });
@@ -1063,6 +1029,7 @@ function toggle(button) {
     group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   }
   button.setAttribute('aria-pressed', String(!on));
+  if (button.form?.id === 'entry') updateEntry(button.form);
 }
 
 function changeJournal(patch, focus) {
@@ -1215,13 +1182,20 @@ async function act(button) {
       if (data) return entry(todayKey());
       $('#unlock input')?.focus();
       return;
+    case 'entryDate':
+    case 'entryReturn':
+    case 'entryStep':
+    case 'expandDates':
+    case 'entryJump':
+    case 'clearSymptomSearch':
+      return entryAction(button,state());
     case 'unaffected':
     case 'none': {
       const on = button.getAttribute('aria-pressed') === 'true';
       for (const b of button.closest('section').querySelectorAll('[data-do=choose]'))
         b.setAttribute('aria-pressed', 'false');
       button.setAttribute('aria-pressed', String(!on));
-      return;
+      return updateEntry(button.form);
     }
     case 'compareDay': {
       const metric = filters.comparison?.metric;
