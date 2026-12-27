@@ -2565,6 +2565,171 @@ input[type='checkbox'] {
 .reviewMethod p + p {
   margin-top: 10px;
 }
+.cycleTitle {
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  border-radius: 10px;
+}
+.cycleTitle .icon {
+  width: 0.62em;
+  height: 0.62em;
+  color: #942645;
+  border-radius: 50%;
+  background: #fff9;
+  padding: 3px;
+}
+.cycleTitle:hover .icon {
+  background: white;
+}
+.calendarCycle {
+  min-height: 36px;
+}
+.periodHistory [data-do='cycleView'] {
+  gap: 2px;
+  min-height: 30px;
+}
+#cycleView .body {
+  display: block;
+}
+.cyclePanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.cycleHeading {
+  text-align: center;
+  gap: 6px;
+}
+.cycleHeading b, .cycleHeading span {
+  display: block;
+}
+.cycleHeading span, .cycleKey, .cyclePanel > small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.cycleHeading .tool {
+  color: var(--wine);
+  background: var(--pink);
+  flex: none;
+}
+.cyclePanel button:disabled {
+  color: #998f94;
+  background: var(--paper);
+}
+.cycleOptions {
+  font-size: 15px;
+}
+#cycleMeasure {
+  width: auto;
+  max-width: 62%;
+  padding: 8px 10px;
+  font-size: 15px;
+}
+.cyclePaging {
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.cyclePaging button {
+  min-height: 36px;
+  color: var(--wine);
+}
+.cycleGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.cycleCell {
+  min-height: 50px;
+  flex-direction: column;
+  border-radius: 12px;
+  background: #f7f4f4;
+  color: var(--ink);
+  gap: 1px;
+  font-size: 14px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.cycleCell .cycleMark {
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 16px;
+  display: flex;
+  align-items: center;
+}
+.cycleCell.bleed, .cycleCell.spot {
+  background: #fbe0e6;
+}
+.cycleCell.spot {
+  background: #fdf0eb;
+}
+.cycleCell.bleed span, .cycleCell.spot span, .cycleKey .icon {
+  color: var(--wine);
+}
+.cycleCell .icon, .cycleKey .icon {
+  fill: currentColor;
+  width: 15px;
+  height: 15px;
+}
+.cycleCell.zero {
+  background: #f0eef6;
+}
+.cycleCell.recorded {
+  background: #e6dff5;
+}
+.cycleCell:is(.zero,.recorded) span {
+  color: #614193;
+}
+.cycleCell[aria-pressed=true] {
+  box-shadow: inset 0 0 0 2px var(--wine);
+  background: white;
+}
+.cycleCell:focus-visible {
+  outline-offset: 0;
+  outline-width: 2px;
+}
+.cycleKey, .cycleKey span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.cycleKey span {
+  gap: 3px;
+}
+.cycleDetail {
+  background: var(--paper);
+  padding: 14px 16px 8px;
+  border-radius: 16px;
+}
+.cycleDetail > span {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--wine);
+}
+#cycleView .cycleDetail h3 {
+  margin: 3px 0;
+}
+.cycleDetail .link {
+  min-height: 40px;
+}
+:root[lang='fa'] :is(.cycleTitle,.cycleHeading .tool) .icon {
+  transform: scaleX(-1);
+}
+@media (max-width: 400px) {
+  .cycleGrid {
+    gap: 4px;
+  }
+  .cycleCell {
+    min-height: 46px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .cycleCell .longDay {
+    font-size: clamp(10px, 3.1vw, 12px);
+    letter-spacing: -0.5px;
+  }
+}
 .periodHistory {
   max-height: 270px;
   overflow: auto;

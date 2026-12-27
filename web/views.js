@@ -4,6 +4,7 @@ import { fmt, range, firstOfMonth, monthInfo, persian, calendarNames } from './d
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
 import { compareCycles } from './comparison.js';
+import { cycleAt, dayLabel } from './cycle.js';
 import { yearView } from './year.js';
 import { icon, face } from './icons.js';
 import { t, isFa, number, languageButton } from './language.js';
@@ -62,6 +63,11 @@ function calendar({ month, today, data, stats, selected, page }) {
   </section>`;
 }
 
+function cycleLink(date, label, style = 'link', start = date) {
+  const name = [label, t('View cycle'), t('Start') + ' ' + fmt(start, 'dated')].join(' · ');
+  return btn('cycleView', `<span>${label}</span>` + icon('right'), style,
+    `value="${date}" aria-haspopup="dialog" title="${t('View cycle')}" aria-label="${esc(name)}"`);
+}
 function hero({ stats, today, data }) {
   const { day, last, window: w, reason } = stats;
   let title = 'Track your cycle';
@@ -70,7 +76,7 @@ function hero({ stats, today, data }) {
     title = stats.paused ? 'Estimates paused' : 'A fresh start';
     copy = reason;
   } else if (last) {
-    title = isFa() ? `روز ${number(day)} چرخه` : `Cycle day ${day}`;
+    title = cycleLink(today, dayLabel(day), 'cycleTitle', last.start);
     copy = w
       ? isFa()
         ? `شروع احتمالی قاعدگی بعدی <strong>${range(w.from, w.to)}</strong><br>${w.count ? 'بر اساس ' + number(w.count) + ' چرخه اخیر' : 'بر اساس طول معمول چرخه شما'}`
@@ -158,7 +164,9 @@ function calendarView(state) {
   const day = data.days[d];
   const w = stats.window;
   const period = stats.periods.find((p) => p.start <= d && p.end >= d);
+  const cycle = cycleAt(stats, today, d);
   return mode + `<div class="split">${calendar(state)}<section class="card detail"><h2>${fmt(d, 'day')}</h2>
+    ${cycle ? cycleLink(d, dayLabel(cycle.day), 'link calendarCycle', cycle.start) : ''}
     ${w && d >= w.from && d <= w.to ? '<p>Estimated period start window</p>' : ''}
     ${day ? `<p>${summary(day)}</p><p class="note">${esc(day.note || '')}</p>` : '<p>' + (d > today ? 'You can log this day once it arrives.' : 'No entry for this day.') + '</p>'}
     ${
@@ -340,7 +348,7 @@ function insights(state) {
         ? `<div class="periodHistory"><table><thead><tr><th>Start</th><th>Flow logged</th><th>Cycle</th></tr></thead><tbody>${s.periods
             .map(
               (p, i) =>
-                `<tr><td>${btn('pastPeriod', fmt(p.start, 'dated'), 'link', `value="${p.start}"`)}</td><td>${count(p.length)}</td><td>${s.cycles[i] ? count(s.cycles[i]) : i === s.periods.length - 1 && s.day ? 'Current' : 'Excluded'}</td></tr>`,
+                `<tr><td>${btn('pastPeriod', fmt(p.start, 'dated'), 'link', `value="${p.start}"`)}</td><td>${count(p.length)}</td><td>${s.cycles[i] ? cycleLink(p.start, count(s.cycles[i])) : i === s.periods.length - 1 && s.day ? cycleLink(state.today, t('Current'), 'link', p.start) : 'Excluded'}</td></tr>`,
             )
             .reverse()
             .join('')}</tbody></table></div>`

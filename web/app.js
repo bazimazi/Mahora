@@ -40,6 +40,7 @@ import {
 } from './history.js';
 import { firstWeekday } from './year.js';
 import { impactView } from './impact.js';
+import { mountCycle } from './cycle.js';
 import { estimateView, reviewHistory } from './estimates.js';
 import {
   startLocale,
@@ -1246,6 +1247,9 @@ async function act(button) {
     case 'periodDays':
       show('Edit period days', '', 'Review changes', 'periodDays');
       return mountDays($('#periodDays'), state(), () => busy || cover.active);
+    case 'cycleView':
+      show('Cycle details', '<div class="cyclePanel"></div>', '', 'cycleView');
+      return mountCycle($('#cycleView'), state(), value, () => busy || cover.active);
     case 'estimateReview':
       return show('Estimate review', estimateView(state()), '', 'estimateReview');
     case 'reviewDate':

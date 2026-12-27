@@ -1,5 +1,23 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'View cycle': 'مشاهدهٔ چرخه',
+  'Cycle details': 'جزئیات چرخه',
+  'Cycle days': 'روزهای چرخه',
+  'Current cycle': 'چرخهٔ جاری',
+  'Completed cycle': 'چرخهٔ کامل‌شده',
+  'Previous cycle': 'چرخهٔ قبلی',
+  'Next cycle': 'چرخهٔ بعدی',
+  'Earlier days': 'روزهای قبل',
+  'Later days': 'روزهای بعد',
+  'Show on cycle days': 'نمایش در روزهای چرخه',
+  'Pain score out of 10': 'شدت درد از ۱۰',
+  'Number of symptoms': 'تعداد علائم',
+  'Number of affected activities': 'تعداد فعالیت‌های مختل‌شده',
+  'No flow, mood, pain, symptoms or daily impact recorded.':
+    'خون‌ریزی، حال روحی، درد، علائم یا تأثیر روزانه ثبت نشده است.',
+  'Open in Calendar': 'نمایش در تقویم',
+  'Day 1 is the first logged period day. Missing entries can change the cycle count.':
+    'روز ۱ نخستین روز ثبت‌شدهٔ قاعدگی است. ثبت نکردن بعضی روزها می‌تواند شمارش روزهای چرخه را تغییر دهد.',
   'Summary format': 'نوع خلاصه',
   'Daily entries': 'ثبت‌های روزانه',
   Overview: 'نمای کلی',
