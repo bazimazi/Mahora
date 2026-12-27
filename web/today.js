@@ -1,4 +1,5 @@
-import { moods } from './model.js';
+import { moods, defaultTopics, todayTopics } from './model.js';
+import { topicInfo } from './shortcuts.js';
 import { btn, esc } from './controls.js';
 import { icon, face } from './icons.js';
 import { t, number, isFa } from './language.js';
@@ -27,18 +28,30 @@ function symptomLabel(value) {
   return value.length + (value.length === 1 ? ' symptom' : ' symptoms');
 }
 
-export function todayCheckin(day, starting) {
-  const symptoms = symptomLabel(day.symptoms);
-  const pain = day.pain == null ? t('Add pain') :
-    `${t('Pain')} <bdi dir="ltr">${number(day.pain)}/${number(10)}</bdi>`;
+export function todayCheckin(day, starting, topics=defaultTopics) {
+  if (!topics.length) return '';
+  const mood=topics.includes('mood');
+  const links=topics.filter(key=>key!=='mood').map(key=>{
+    const [label,art]=topicInfo[key];
+    const text=shortcutText(day,key) || t(label);
+    return btn(key,icon(art)+`<span>${text}</span>`,'todayLink','aria-haspopup="dialog"');
+  }).join('');
   return `<section class="card checkin">
-    ${moodPicker(day.mood)}
-    ${starting ? `<div class="symptoms">${btn('symptoms',icon('leaf') + symptoms + icon('right'),'link')}</div>` :
-    `<div class="checkinLinks">
-      ${btn('symptoms',icon('leaf') + `<span>${symptoms}</span>`,'todayLink','aria-haspopup="dialog"')}
-      ${btn('pain',icon('pulse') + `<span>${pain}</span>`,'todayLink','aria-haspopup="dialog"')}
-    </div>`}
+    ${mood ? moodPicker(day.mood) : '<h2>'+t('Daily check-in')+'</h2>'}
+    ${links ? `<div class="checkinLinks">${links}</div>` : ''}
   </section>`;
+}
+
+function shortcutText(day,key) {
+  switch (key) {
+    case 'mood': return day.mood ? t(day.mood) : '';
+    case 'flow': return flowLabel(day.flow);
+    case 'symptoms': return symptomLabel(day.symptoms);
+    case 'pain': return day.pain == null ? t('Add pain') :
+      `${t('Pain')} <bdi dir="ltr">${number(day.pain)}/${number(10)}</bdi>`;
+    case 'impact': return day.impact ? t(day.impact.length ? 'Impact logged' : 'No disruption') : '';
+    case 'notes': return day.note ? t('Edit note') : day.context ? t('Cycle change') : '';
+  }
 }
 
 function flowLabel(flow) {
@@ -49,25 +62,27 @@ function flowLabel(flow) {
 
 // Preview saved answers without copying notes, cycle-change reasons, symptom
 // names or the activities affected onto the home screen.
-export function quickLog(day, starting) {
-  const impact = day.impact ? (day.impact.length ? 'Impact logged' : 'No disruption') : '';
-  const preview = [
-    flowLabel(day.flow),
-    impact && t(impact),
-    day.note && t('Note saved'),
-    day.context && t('Cycle change'),
+export function quickLog(day, starting, topics) {
+  const other=todayTopics.filter(key=>!(topics ?? defaultTopics).includes(key));
+  const edit=btn('todaySetup',icon('settings')+t('Edit shortcuts'),'link editShortcuts','aria-haspopup="dialog"');
+  if (!other.length) return `<div class="card quick onlyEdit">${edit}</div>`;
+  // A custom layout also removes unchosen answers from the collapsed preview.
+  const preview=topics || starting ? '' : [
+    flowLabel(day.flow), shortcutText(day,'impact'),
+    day.note && t('Note saved'), day.context && t('Cycle change'),
   ].filter(Boolean).join(' · ');
-  const rows = [
-    ['drop','Flow', day.flow],
-    ...(starting ? [['pulse','Pain','']] : []),
-    ['heart','Impact',impact],
-    ['pen','Notes',day.note ? 'Edit note' : day.context ? 'Cycle change' : ''],
-  ];
+  const rows=other.map(key=>{
+    const [label,art]=topicInfo[key];
+    const text=key==='flow' ? t(day.flow || '') :
+      key==='pain' ? (day.pain==null ? '' : `<bdi dir="ltr">${number(day.pain)}/${number(10)}</bdi>`) :
+      key==='symptoms' && day.symptoms==null ? '' : shortcutText(day,key);
+    return btn(key==='mood'?'openMood':key,
+      `<span class="badge">${icon(art)}</span>${t(label)}<small>${text}</small>${icon('right')}`,
+      'quickrow','aria-haspopup="dialog"');
+  });
   return `<details class="card quick">
     <summary>${icon('pen')}<span>${t('Quick log')}${preview ? `<small>${esc(preview)}</small>` : ''}</span>${icon('right')}</summary>
-    ${rows.map(([art,label,value]) => btn(label.toLowerCase(),
-      `<span class="badge">${icon(art)}</span>${t(label)}<small>${esc(t(value || ''))}</small>${icon('right')}`,
-      'quickrow','aria-haspopup="dialog"')).join('')}
+    ${rows.join('')}${edit}
   </details>`;
 }
 

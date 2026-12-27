@@ -15,6 +15,7 @@ import { journal, summary } from './journal.js';
 import { btn, esc } from './controls.js';
 import { firstUse, startCard } from './first-use.js';
 import { todayCheckin, quickLog } from './today.js';
+import { topicNames } from './shortcuts.js';
 import { estimateLink, estimateSource } from './estimates.js';
 export { btn, esc, summary };
 
@@ -99,9 +100,9 @@ function dashboard(state) {
   const starting = firstUse(state);
   return `<div class="dashboard${starting ? '' : ' returning'}">
     ${starting ? startCard(state.today) : hero(state)}
-    ${todayCheckin(day, starting)}
+    ${todayCheckin(day, starting, state.data.todayTopics)}
     ${calendar(state)}
-    ${quickLog(day, starting)}
+    ${quickLog(day, starting, state.data.todayTopics)}
   </div>`;
 }
 export function conflictView(conflicts) {
@@ -116,6 +117,7 @@ export function conflictView(conflicts) {
     entry: 'Entry',
     usual: 'Usual cycle length',
     weekStart: 'First day of the week',
+    todayTopics: 'Today shortcuts',
     calendar: 'Calendar & date labels',
   };
   function valueText(field, value) {
@@ -129,6 +131,7 @@ export function conflictView(conflicts) {
     if (field === 'pain') return number(value) + ' / ' + number(10);
     if (field === 'usual') return count(value);
     if (field === 'calendar') return t(calendarNames[value]);
+    if (field === 'todayTopics') return topicNames(value ? value.split(',') : []);
     return t(value);
   }
   return (

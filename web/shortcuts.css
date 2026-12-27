@@ -1,0 +1,88 @@
+/* One set of topic colors for the chooser and the daily links. */
+.shortcutTile,.dashboard .todayLink { --tone:#a42d52; --wash:#fcebf0; }
+.shortcutTile[data-topic=mood] { --tone:#8d5117; --wash:#fff2db; }
+.shortcutTile[data-topic=symptoms],.todayLink[data-do=symptoms] { --tone:#225e50; --wash:#e9f5ef; }
+.shortcutTile[data-topic=pain],.todayLink[data-do=pain] { --tone:#684694; --wash:#f3eefb; }
+.shortcutTile[data-topic=impact],.todayLink[data-do=impact] { --tone:#3b5a90; --wash:#e9f0ff; }
+.shortcutTile[data-topic=notes],.todayLink[data-do=notes] { --tone:#853c35; --wash:#fcece5; }
+.dashboard .todayLink { background:var(--wash); color:var(--tone); }
+.dashboard .checkinLinks .todayLink:last-child:nth-child(odd) { grid-column:1/-1; }
+.dashboard .checkin > h2 + .checkinLinks { margin-top:16px; }
+.dashboard:not(.returning) .checkin { gap:0; }
+.dashboard:not(.returning) .checkin .moods { margin-block:12px 16px; }
+.dashboard .quickrow { line-height:1.45; }
+.dashboard .quickrow .badge { flex:none; }
+.dashboard .quickrow small { min-width:0; text-align:end; }
+.dashboard .editShortcuts {
+  width:100%; min-height:48px; gap:9px; font-size:14px; justify-content:start;
+}
+.dashboard .editShortcuts .icon { width:19px; }
+.dashboard details .editShortcuts { border-top:1px solid var(--line); margin-top:4px; }
+.dashboard .onlyEdit { display:flex; align-items:center; }
+.dashboard:not(:has(.checkin)) .hero { grid-column:1/-1; }
+.dashboard:not(:has(.checkin)) .hero p { max-width:32em; }
+#settings .shortcutRow > .icon:first-child { color:#6c4a8f; background:#f3edf9; }
+
+dialog:has(> #todaySetup) { width:min(96%,510px); }
+#todaySetup .body { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+#todaySetup .body > p { margin:0; color:var(--muted); line-height:1.55; }
+#todaySetup .error:empty { display:none; }
+.shortcutTiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.shortcutTile {
+  position:relative; cursor:pointer; display:grid; gap:8px; align-content:center; justify-items:start;
+  padding:12px 14px; border-radius:18px; border:1px solid #e6dce0;
+  color:var(--ink); font-size:15px; font-weight:600; line-height:1.4;
+}
+.shortcutTile > .icon { background:var(--wash); color:var(--tone); width:36px; height:36px; padding:8px; border-radius:13px; }
+.shortcutTile input { position:absolute; inset:0; margin:0; width:100%; height:100%; cursor:pointer; opacity:0; }
+.shortcutTile i {
+  position:absolute; top:14px; inset-inline-end:14px; border-radius:50%;
+  display:grid; place-items:center; width:22px; height:22px; color:transparent; border:1.5px solid #a48d97;
+}
+.shortcutTile i .icon { width:16px; height:16px; stroke-width:2.7; }
+.shortcutTile:has(:checked) { background:var(--wash); color:var(--tone); border-color:var(--tone); }
+.shortcutTile:has(:checked) > .icon { background:#ffffffb8; }
+.shortcutTile input:checked ~ i { background:var(--tone); border-color:var(--tone); color:white; }
+.shortcutTile:has(:focus-visible) { outline:3px solid #7353a8; outline-offset:2px; }
+.shortcutPresets { display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:wrap; }
+.shortcutPresets .link { min-height:44px; font-size:14px; padding-inline:2px; }
+.shortcutPresets .link:disabled { color:#756571; }
+.shortcutPresets .icon { width:17px; }
+.shortcutStatus {
+  display:flex; align-items:center; gap:10px; padding:12px 16px; border-radius:14px;
+  font-size:14px; color:#783350; background:#fbf0f3; font-weight:600;
+}
+#todaySetup .primary { flex:1; transition-property:box-shadow,transform; }
+#todaySetup .primary:disabled { color:#6f5c66; background:#f2ebef; box-shadow:none; }
+@media(hover:hover) {
+  .shortcutTile:hover { border-color:var(--tone); }
+  .editShortcuts:hover { text-decoration:underline; }
+}
+@media(min-width:851px) {
+  .dashboard .checkin:not(:has(.moods)) { min-height:0; }
+  .dashboard .checkin:not(:has(.moods)) .todayLink { min-height:62px; }
+}
+@media(max-width:520px) {
+  dialog:has(> #todaySetup) { width:100%; max-height:100dvh; border-radius:0; }
+  #todaySetup { height:100dvh; }
+  #todaySetup .body { flex:1; align-content:start; padding:16px; gap:12px; }
+  #todaySetup .modalhead,#todaySetup .end { padding:10px 16px; }
+  #todaySetup .end { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+  #todaySetup .end button { font-size:15px; padding-inline:14px; min-height:46px; }
+  .dashboard .checkin { padding-inline:16px; }
+  .dashboard .todayLink { min-height:48px; font-size:14px; }
+  .dashboard .quickrow { gap:8px; font-size:14px; }
+  .dashboard .quickrow small { font-size:13px; }
+}
+@media(max-width:355px),(max-height:680px) {
+  .shortcutTile { padding:9px 11px; gap:4px; font-size:14px; }
+  #todaySetup .body { padding:12px; gap:9px; }
+  .shortcutTile > .icon { width:32px; height:32px; padding:6px; }
+  .shortcutTile i { top:10px; inset-inline-end:10px; }
+  .shortcutPresets .link,.dashboard .todayLink { font-size:13px; }
+}
+@media (forced-colors:active) {
+  .shortcutTile:has(:checked) { outline:2px solid Highlight; outline-offset:-4px; }
+  .shortcutTile i { display:none; }
+  .shortcutTile input { opacity:1; inset:auto; top:10px; inset-inline-end:10px; width:20px; height:20px; }
+}

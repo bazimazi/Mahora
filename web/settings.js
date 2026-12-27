@@ -53,6 +53,7 @@ export function settingsView({data,stats,policy,encrypted,version}, lengthField)
           <small>Saved files use Gregorian dates.</small>
         </div>
       </details>
+      ${btn('todaySetup',row('Today','Today shortcuts',t('Choose your daily check-ins')),'shortcutRow preference','aria-haspopup="dialog"')}
       <details class="dataPrefs">
         <summary class="preference">${row('backup','Backups & data',t('Create, check or restore a backup'))}</summary>
         <div class="settingOptions">

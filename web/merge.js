@@ -1,4 +1,4 @@
-import { setDay, validate } from './model.js';
+import { setDay, validate, defaultTopics } from './model.js';
 
 export const fields = ['flow', 'mood', 'symptoms', 'impact', 'pain', 'note', 'context'];
 export function equal(a, b) {
@@ -68,6 +68,10 @@ export function mergeEdits(base, draft, saved, { deleteEntry = false, choices = 
   const calendar = preference('calendar', (item) => item.calendar || 'us');
   if (calendar === 'us') delete merged.calendar;
   else merged.calendar = calendar;
+  // Compare the entire layout as one preference. An empty set is period-only.
+  const topics = preference('todayTopics',item=>(item.todayTopics ?? defaultTopics).join(','));
+  if (topics===defaultTopics.join(',')) delete merged.todayTopics;
+  else merged.todayTopics = topics ? topics.split(',') : [];
   return {
     merged: validate(merged),
     conflicts,

@@ -1,6 +1,7 @@
 import { listenDateSwipes } from './date-swipe.js';
 import { firstUse, firstSaveView, mountFirstSave } from './first-use.js';
 import { mountToday } from './today.js';
+import { shortcutsView, mountShortcuts } from './shortcuts.js';
 import { mountWeek, weekAction, weekBack, reviewWeek, applyWeek } from './week-checkin.js';
 import {
   add,
@@ -642,6 +643,7 @@ let incoming = false,
   refreshQueued = false;
 const editors = new Set([
   'settings',
+  'todaySetup',
   'entry',
   'entryReview',
   'checkEntry',
@@ -728,7 +730,8 @@ function refreshFromStorage() {
     }
     // Read-only panels can pick up the latest snapshot on close. Keep the
     // current filter draft or update status while another window saves.
-    if ($('#appStorage') || $('#journalFilters') || $('#monthBrowser') || dialog.querySelector('form')?.previousSettings) {
+    if ($('#appStorage') || $('#journalFilters') || $('#monthBrowser') ||
+        (!$('#todaySetup') && dialog.querySelector('form')?.previousSettings)) {
       incoming = true;
       return;
     }
@@ -873,7 +876,13 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   const previousRow = document.activeElement?.closest('.journal .entryrow');
   const rowIndex = previousRow ? [...document.querySelectorAll('.entryrow')].indexOf(previousRow) : -1;
   dialog.innerHTML = '';
+  const updatedHome = draft.previous?.id==='todaySetup' && page==='Today';
+  if (updatedHome && $('details.quick')) $('details.quick').open=false;
   render();
+  if (updatedHome) {
+    window.scrollTo(0,0);
+    $('main h1')?.focus({preventScroll:true});
+  }
   if (rowIndex >= 0 && page === 'Journal') {
     const rows = document.querySelectorAll('.entryrow');
     const target = $(`.entryrow[value="${previousRow.value}"]`) ||
@@ -887,7 +896,9 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
   const savedLabel = savedDate && savedEditor.openedOn !== todayKey() && !draft.openDate
     ? t(message) + ' · ' + fmt(savedDate,'dated') : message;
-  notify(savedLabel, !!draft.operation);
+  // A shortcut edit preserves the prior journal undo. Do not offer that
+  // unrelated reversal inside the confirmation for a layout change.
+  notify(savedLabel, !!draft.operation && draft.previous?.id!=='todaySetup');
   if (draft.openDate && draft.openDate <= todayKey() && !lockPending) {
     entry(draft.openDate, savedEditor?.simpleSection, savedEditor?.guideStep);
     if (savedDate) $('#entry .modalhead').insertAdjacentHTML('afterend',
@@ -905,6 +916,7 @@ function closeDialog() {
   if (prefs && settingsChanged(prefs)) return confirmSettingsExit();
   if ($('#settingsExit')) return resumeSettings($('#settingsExit'),'.cyclePrefs summary');
   if ($('#screen')?.previousSettings) return resumeSettings($('#screen'),'.screenRow');
+  if ($('#todaySetup')?.previousSettings) return resumeSettings($('#todaySetup'),'.shortcutRow');
   const week = $('#weekCheckin');
   if (week) {
     const editor = weekBack(week);
@@ -1197,7 +1209,7 @@ async function act(button) {
   if (changedDay && dialog.open && !button.isConnected) return;
   if (incoming && $('#settings') && !['close', 'language', 'storage','resetSettings'].includes(action))
     throw Error('Save or close Settings to load the latest journal first.');
-  if (button.form?.id==='settings' && ['backup','restore','erase','enable','change','disable'].includes(action) &&
+  if (button.form?.id==='settings' && ['backup','restore','erase','enable','change','disable','todaySetup'].includes(action) &&
       settingsChanged(button.form)) return confirmSettingsExit(button);
   switch (action) {
     case 'resetSettings':
@@ -1571,6 +1583,8 @@ async function act(button) {
       return entry(current() > today ? today : current());
     case 'entry':
       return entry(current());
+    case 'openMood':
+      return entry(today,'mood');
     case 'symptoms':
     case 'impact':
     case 'pain':
@@ -1651,6 +1665,16 @@ async function act(button) {
         ${care}</div>`);
     case 'settings':
       return settings();
+    case 'todaySetup': {
+      const parent=$('#settings');
+      show('Today shortcuts',shortcutsView(data),'Save shortcuts','todaySetup');
+      const form=$('#todaySetup');
+      if (parent) form.previousSettings=parent;
+      mountShortcuts(form,data);
+      return;
+    }
+    case 'topicPreset':
+      return button.form.usePreset(value);
     case 'storage':
       return openStorage();
     case 'more': {
@@ -2043,6 +2067,9 @@ async function submit(form, openDate) {
       if (page === 'Calendar') go(a);
       return saveEdit(next, 'Period saved');
     }
+    case 'todaySetup':
+      if (!form.applyTo(next)) return;
+      return saveEdit(next,'Shortcuts saved');
     case 'settings':
       if (!settingsChanged(form)) return dialog.close();
       next.estimates = f.has('estimates');

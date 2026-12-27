@@ -389,10 +389,22 @@ function highlight(form,id) {
   }
 }
 
+// Change DOM order as well as visual order for keyboard and screen reader users.
+// The guided sequence and the saved answers are independent of this preference.
+function orderTopics(form,simple) {
+  const chosen=form.calendarState.data.todayTopics;
+  if (!chosen?.length) return;
+  const keys=groups.map(([id])=>id);
+  const order=simple ? [...chosen,...keys.filter(key=>!chosen.includes(key))] : keys;
+  const nav=form.querySelector('.entryNav');
+  for (const id of order) nav.append(nav.querySelector('[value="'+id+'"]'));
+}
+
 // Simple, full and guided views share the same inputs and the same draft.
 // Only an explicit change of view updates the device preference.
 function simpleSection(form,id,focus=true) {
   const section=id==='change'?'notes':id;
+  if (!form.classList.contains('simpleEntry')) orderTopics(form,true);
   form.classList.add('simpleEntry');
   form.classList.toggle('picking',!section);
   form.simpleSection=section;
@@ -527,6 +539,7 @@ export function entryAction(button, state) {
     try { localStorage.setItem(entryViewKey,button.value); } catch { /* Keep this view for the open editor. */ }
     const step = form.guideStep || form.querySelector('.entryNav [aria-current]')?.value || 'flow';
     if (form.classList.contains('simpleEntry')) {
+      orderTopics(form,false);
       form.querySelector('.entryNav [value=notes] span').textContent=t('Notes');
       form.querySelector('.entryNav').before(form.querySelector('.entryModes'));
       form.simpleSection=undefined;

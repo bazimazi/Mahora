@@ -696,6 +696,18 @@ const labels = {
   'No symptoms': 'بدون علامت',
   'No symptom check-in yet': 'هنوز علائمی ثبت نکرده‌اید',
   'Quick log': 'ثبت سریع',
+  'Today shortcuts': 'میان‌برهای امروز',
+  'Choose your daily check-ins': 'انتخاب موارد ثبت روزانه',
+  'Edit shortcuts': 'ویرایش میان‌برها',
+  'Choose what to show on Today. Other topics stay in Quick log.':
+    'مواردی را که می‌خواهید در صفحهٔ امروز ببینید انتخاب کنید. بقیه در بخش ثبت سریع می‌مانند.',
+  'Chosen topics appear first in Simple view. Your period card and saved entries stay in place.':
+    'در نمای ساده، موارد انتخابی اول نمایش داده می‌شوند. کارت قاعدگی و اطلاعات ثبت‌شده تغییری نمی‌کنند.',
+  'Periods only': 'فقط قاعدگی',
+  'Restore defaults': 'بازگشت به پیش‌فرض',
+  'Save shortcuts': 'ذخیرهٔ میان‌برها',
+  'Shortcuts saved': 'میان‌برها ذخیره شدند',
+  'Daily check-in': 'ثبت روزانه',
   Flow: 'خون‌ریزی',
   Pain: 'درد',
   Notes: 'یادداشت',

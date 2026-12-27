@@ -15,6 +15,14 @@ export const valid = (key) =>
   Number.isFinite(+dateOf(key)) &&
   add(key, 0) === key;
 export const moods = ['Great', 'Good', 'Okay', 'Low', 'Awful'];
+export const todayTopics = ['mood','symptoms','pain','flow','impact','notes'];
+export const defaultTopics = todayTopics.slice(0,3);
+function validTopics(list) {
+  if (!Array.isArray(list) || list.length>todayTopics.length) return false;
+  // Only a unique subset in display order is a valid layout.
+  const ordered=todayTopics.filter(key=>list.includes(key));
+  return ordered.length===list.length && ordered.every((key,index)=>key===list[index]);
+}
 export const resume = 'Restart estimates';
 export const contexts = [
   'Pregnancy',
@@ -59,11 +67,12 @@ export function validate(data) {
     data?.version !== 1 ||
     Object.keys(data).some(
       (name) =>
-        !['version', 'days', 'usual', 'estimates', 'monday', 'storage', 'calendar', 'saturday'].includes(
+        !['version', 'days', 'usual', 'estimates', 'monday', 'storage', 'calendar', 'saturday', 'todayTopics'].includes(
           name,
         ),
     ) ||
     (Object.hasOwn(data, 'storage') && data.storage !== 'plain') ||
+    (Object.hasOwn(data,'todayTopics') && !validTopics(data.todayTopics)) ||
     (Object.hasOwn(data, 'calendar') && !['solar', 'fa', 'gb'].includes(data.calendar)) ||
     (Object.hasOwn(data, 'saturday') && (data.saturday !== true || data.monday)) ||
     !isUsual(data.usual) ||
