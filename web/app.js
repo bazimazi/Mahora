@@ -174,8 +174,18 @@ function changeDate(d) {
     }
   };
 }
+function passwordField(name, label, creating = false) {
+  // Some Android WebViews expose the visible label as separate text but omit
+  // the native field's name. A matching localized hint keeps it identifiable.
+  const hint = location.hostname === 'appassets.androidplatform.net' ? `placeholder="${label}"` : '';
+  return `<label>${label}<input name="${name}" type="password" required ${hint} autocomplete="${creating ? 'new' : 'current'}-password" ${creating && name === 'password' ? 'minlength="12"' : ''}></label>`;
+}
 const pass = (newPass = false, label = 'Passphrase') =>
-  `<label>${label}<input name="password" type="password" required autocomplete="${newPass ? 'new' : 'current'}-password" ${newPass ? 'minlength="12"' : ''}></label>${newPass ? '<label>Repeat passphrase<input name="repeat" type="password" required autocomplete="new-password"></label><p>Use at least 12 characters. Keep it safe. There is no recovery if you forget it.</p>' : ''}`;
+  passwordField('password', label, newPass) +
+  (newPass
+    ? passwordField('repeat', 'Repeat passphrase', true) +
+      '<p>Use at least 12 characters. Keep it safe. There is no recovery if you forget it.</p>'
+    : '');
 
 function entry(d, focus) {
   const day = data.days[d] || {};
@@ -726,8 +736,7 @@ function updatePresets() {
     );
 }
 
-const currentPass =
-  '<label>Current passphrase<input name="current" type="password" required autocomplete="current-password"></label>';
+const currentPass = passwordField('current', 'Current passphrase');
 function toggle(button) {
   const on = button.getAttribute('aria-pressed') === 'true';
   if (button.name === 'symptoms') {
