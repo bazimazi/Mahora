@@ -3,6 +3,7 @@ import { equal } from './merge.js';
 import { fmt, firstOfMonth } from './dates.js';
 import { esc } from './controls.js';
 import { number, t, isFa, localize } from './language.js';
+import { icon } from './icons.js';
 
 const fields = {
   flow: 'Flow', mood: 'Mood', symptoms: 'Symptoms', impact: 'Daily impact',
@@ -51,9 +52,9 @@ function detail(field, value) {
 }
 
 function row({ id, date, field, value, before, replace }, checked, review) {
-  const body = `<span class="importField"><strong>${t(fields[field])}</strong>
+  const body = `<span class="importField ${replace ? 'conflictValue' : 'missingValue'}"><strong>${t(fields[field])}</strong>
     ${replace ? `<span class="was"><small>This device</small>${detail(field, before)}</span>` : ''}
-    <span class="proposed"><small>${t(replace ? 'From backup' : 'Add from backup')}</small>${detail(field, value)}</span>
+    <span class="proposed">${replace ? `<small>${t('From backup')}</small>` : ''}${detail(field, value)}</span>
     </span>`;
   if (review) return `<div class="importRow">${body}</div>`;
   return `<label class="importRow"><input type="checkbox" data-item="${id}" ${checked ? 'checked' : ''}
@@ -61,7 +62,8 @@ function row({ id, date, field, value, before, replace }, checked, review) {
 }
 
 export function selectionIntro() {
-  return `<p>Choose what to bring over. Unchecked details stay as they are on this device.</p>
+  return `<details class="importOptions">
+    <summary>${icon('filter')}<b>Filters</b><span></span>${icon('right')}</summary>
     <div class="importTools">
       <select aria-label="Month" id="importMonth"></select>
       <select aria-label="Show details" id="importKind">
@@ -69,8 +71,10 @@ export function selectionIntro() {
         <option value="add">Missing here</option>
         <option value="replace">Different values</option>
       </select>
-      <div class="row"><button type="button" class="link" data-pick="missing">Select all missing</button>
-        <button type="button" class="link" data-pick="clear">Clear selection</button></div>
+    </div></details>
+    <div class="bulkImport">
+      <button type="button" class="link" data-pick="missing">Select all missing</button>
+      <button type="button" class="link" data-pick="clear">Clear selection</button>
       <small>Select all missing covers the chosen month or all months. Check for details you previously deleted.</small>
     </div>`;
 }
@@ -103,16 +107,22 @@ export function mountTransfer(form, draft, review, blocked) {
     month.add(new Option(t('All months'), ''));
     for (const key of byMonth.keys()) month.add(new Option(fmt(key, 'month'), key));
     month.value = draft.month || '';
+    const options = find('.importOptions');
+    options.open = !!draft.filtersOpen;
+    options.ontoggle = () => { draft.filtersOpen = options.open; };
   }
   const scope = () => byMonth.get(month?.value) || items;
   function update() {
     if (review) return;
+    find('.importOptions summary span').textContent =
+      month.selectedOptions[0].textContent + ' · ' + kind.selectedOptions[0].textContent;
     status.textContent = isFa() ? number(selected.size) + ' مورد انتخاب شد' :
       selected.size + (selected.size === 1 ? ' detail selected' : ' details selected');
     apply.disabled = !selected.size;
-    find('[data-pick=clear]').disabled = !selected.size;
+    find('[data-pick=clear]').hidden = !selected.size;
     find('[data-pick=missing]').disabled = kind.value === 'replace' ||
       !scope().some((item) => !item.replace && !selected.has(item.id));
+    find('.bulkImport small').hidden = kind.value === 'replace' || !scope().some(item => !item.replace);
   }
   function draw() {
     const visible = !kind || kind.value === 'all' ? scope() :
@@ -127,11 +137,12 @@ export function mountTransfer(form, draft, review, blocked) {
       return heading + row(item, selected.has(item.id), review);
     }).join('');
     const page = isFa() ? `صفحه ${number(index + 1)} از ${number(pages)}` : `Page ${index + 1} of ${pages}`;
-    list.innerHTML = (pages > 1 ? `<div class="row importPages">
+    const pagesView = (announce) => pages > 1 ? `<div class="row importPages">
       <button type="button" class="link" data-pick="prev" ${index ? '' : 'disabled'}>Previous</button>
-      <span aria-live="polite">${page}</span>
+      <span ${announce ? 'aria-live="polite"' : ''}>${page}</span>
       <button type="button" class="link" data-pick="next" ${index + 1 < pages ? '' : 'disabled'}>Next</button>
-      </div>` : '') + (html || '<p>No details in this group.</p>');
+      </div>` : '';
+    list.innerHTML = pagesView(true) + (html || '<p>No details in this group.</p>') + pagesView(false);
     localize(list);
     update();
   }

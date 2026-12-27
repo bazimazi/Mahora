@@ -62,19 +62,6 @@
   font: 28px var(--display);
   color: var(--ink);
 }
-.importOffer {
-  padding: 18px;
-  border-radius: 18px;
-  background: #fff4f3;
-  border: 1px solid #f3dadd;
-}
-.importOffer button {
-  margin-top: 14px;
-  width: 100%;
-}
-#applyRestore > .body > h3 {
-  margin-bottom: -7px;
-}
 #selectImport .body, #applyImport .body {
   gap: 14px;
 }

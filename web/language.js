@@ -1,5 +1,26 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'What’s in the file?': 'داخل فایل چیست؟',
+  'All saved entries, including notes, and your cycle and calendar settings. Reminders and unsaved drafts stay on this device.':
+    'همهٔ ثبت‌ها، از جمله یادداشت‌ها، و تنظیمات چرخه و تقویم. یادآورها و پیش‌نویس‌های ذخیره‌نشده روی همین دستگاه می‌مانند.',
+  'Backup passphrase': 'عبارت عبور نسخهٔ پشتیبان',
+  'Choose backup file': 'انتخاب فایل پشتیبان',
+  'Mahora JSON · 10 MB max': 'فایل JSON ماهورا · حداکثر ۱۰ مگابایت',
+  'Checking a file won’t change your journal.': 'بررسی فایل، دفترچهٔ شما را تغییر نمی‌دهد.',
+  'Change file': 'تغییر فایل',
+  'Backup verified': 'نسخهٔ پشتیبان تأیید شد',
+  'Use this device’s passphrase to compare entries.': 'برای مقایسهٔ ثبت‌ها، عبارت عبور این دستگاه را وارد کنید.',
+  'Keep your journal and pick individual answers.': 'دفترچهٔ خود را نگه دارید و پاسخ‌های دلخواه را انتخاب کنید.',
+  'Your local records haven’t changed.': 'ثبت‌های این دستگاه تغییری نکرده‌اند.',
+  'Review full restore': 'بررسی بازیابی کامل',
+  'Replace all entries and cycle settings on this device.': 'جایگزینی همهٔ ثبت‌ها و تنظیمات چرخه در این دستگاه.',
+  'Bring over the complete journal and its settings.': 'انتقال کل دفترچه و تنظیمات آن.',
+  Done: 'پایان',
+  'Daily entries match. Settings or passphrases may still differ.': 'ثبت‌های روزانه یکسان‌اند. تنظیمات یا عبارت‌های عبور ممکن است متفاوت باشند.',
+  'Choose a count to see the dates.': 'برای دیدن تاریخ‌ها، یک عدد را انتخاب کنید.',
+  'This replaces all entries and cycle settings on this device.': 'همهٔ ثبت‌ها و تنظیمات چرخه در این دستگاه جایگزین می‌شوند.',
+  'The backup passphrase becomes your app lock. This device’s reminder stays unchanged.':
+    'عبارت عبور نسخهٔ پشتیبان، قفل جدید برنامه خواهد بود. یادآور این دستگاه تغییر نمی‌کند.',
   'Check-in reminder': 'یادآور ثبت روزانه',
   'Reminder enabled': 'یادآور روشن است',
   'Reminder saved': 'یادآور ذخیره شد',

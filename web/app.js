@@ -88,6 +88,7 @@ import { reminderView, mountReminder } from './reminder-view.js';
 import { icon } from './icons.js';
 import { visitSummary, summaryPreview, summaryText } from './summary.js';
 import { readBackup, describeBackup } from './recovery.js';
+import { exportView, openFileView, mountFilePicker, verifiedView, restoreView, mountRestore, confirmed } from './backup-view.js';
 import {
   importPlan, importDetails, selectedChanges, selectionIntro, reviewIntro, mountTransfer,
 } from './transfer.js';
@@ -518,7 +519,7 @@ function expireSession() {
     }
     return locked();
   }
-  if (pendingRestore) {
+  if (pendingRestore || $('#restore')) {
     pendingRestore = null;
     dialog.close();
     dialog.innerHTML = '';
@@ -975,40 +976,26 @@ function download(text, isReport = false) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-function reviewBackup(result) {
-  const { coverage, total, counts } = describeBackup(result.data, data);
+function reviewBackup(result, returning = false) {
   pendingRestore = result;
   const canUnlock = !data && !!$('#unlock');
-  const plan = data && total ? importPlan(data, result.data) : [];
-  result.draft = { plan, selected: new Set(), kind: 'all', index: 0 };
-  const selective = canUnlock ? btn('compareLocked', icon('lock') + 'Unlock to compare', 'secondary')
-    : plan.length ? btn('selectImport', icon('plus') + 'Choose details to import', 'secondary')
-    : '<p>No new or different details to import.</p>';
+  if (!returning) {
+    result.info = describeBackup(result.data, data);
+    const plan = data && result.info.total ? importPlan(data, result.data) : [];
+    result.draft = { plan, selected:new Set(), kind:'all', index:0 };
+  }
   restartTimer();
-  show(
-    'Review backup',
-    `<div class="privacyIntro">${icon('check')}<p>Backup verified. Your local records haven’t changed.</p></div>
-    <section><h3>${total} logged ${total === 1 ? 'day' : 'days'}</h3><p>${coverage}</p></section>
-    ${total && (canUnlock || data) ? `<section class="importOffer"><h3>Combine journals</h3>
-      ${plan.length || canUnlock ? '<p>Keep your journal and choose individual details from this backup.</p>' : ''}
-      ${selective}</section>` : ''}
-    <h3>Full restore</h3>
-    ${
-      counts
-        ? `<div class="changes">${[
-            ['Added', counts.add],
-            ['Changed', counts.replace],
-            ['Removed', counts.remove],
-          ]
-            .map(([name, n]) => `<div><b>${n}</b>${name}</div>`)
-            .join('')}</div>`
-        : '<p>Current records are locked or unreadable. A comparison is unavailable.</p>'
-    }
-    <p>Restoring replaces <strong>all records and cycle settings</strong>. The backup passphrase becomes your app lock. This device’s reminder stays unchanged.</p>
-    ${snapshot ? '<label>Type REPLACE to continue<input required name="confirmation" pattern="REPLACE" spellcheck="false"></label>' : '<label class="option"><input type="checkbox" required>Use this backup on this device</label>'}`,
-    'Restore backup',
-    'applyRestore',
-  );
+  show('Review backup',verifiedView(result.info,canUnlock,result.draft.plan.length,!!snapshot),'','backupReview');
+}
+
+function confirmRestore() {
+  const { info } = pendingRestore;
+  show('Full restore',restoreView(info,!!snapshot),'Restore backup','applyRestore');
+  const form = $('#applyRestore');
+  const back = form.querySelector('.end .secondary');
+  back.dataset.do = 'backToBackup';
+  back.textContent = t('Back');
+  mountRestore(form,info.changes);
 }
 
 function showImport(review = false) {
@@ -1805,24 +1792,16 @@ async function act(button) {
         'erase',
       );
     case 'backup':
-      return show(
-        'Encrypted backup',
-        '<p>Choose a passphrase for this backup. You’ll need it to restore the file on any device.</p>' +
-          pass(true),
-        'Save backup',
-        'backup',
-      );
+      show('Encrypted backup',exportView(describeBackup(data),passwordField),'Save backup','backup');
+      $('#backup [name=password]').setAttribute('aria-describedby','backupHint');
+      return;
     case 'restore':
-      // Strict mode may lock when the native file picker takes focus.
-      // Start from the locked state so the selected file still reaches the form.
+      // Start locked when opening a native file picker would lock this session.
       if (secret && policy.away === 'lock') locked();
-      return show(
-        'Check or restore backup',
-        `<p>Verify your file and review the dates before deciding whether to restore it.</p>
-      <label>Mahora backup<input type="file" name="file" required></label>${pass()}`,
-        'Check backup',
-        'restore',
-      );
+      show('Check or restore backup',openFileView(pass),'Check backup','restore');
+      return mountFilePicker($('#restore'));
+    case 'reviewRestore':
+      return confirmRestore();
     case 'compareLocked':
       return show('Unlock to compare',
         '<p>Enter the app passphrase for this device to unlock your journal.</p>' +
@@ -1831,7 +1810,7 @@ async function act(button) {
     case 'editImport':
       return showImport();
     case 'backToBackup':
-      return reviewBackup(pendingRestore);
+      return reviewBackup(pendingRestore,true);
   }
   render();
 }
@@ -2101,12 +2080,19 @@ async function submit(form, openDate) {
       return;
     }
     case 'restore': {
-      const result = await readBackup(f.get('file'), password, today);
-      // A restored journal starts a new session even if this same file was restored before.
-      result.secret = await makeKey(password);
-      return reviewBackup(result);
+      form.inert = true;
+      try {
+        const result = await readBackup(f.get('file'), password, today);
+        // A restored journal starts a new session even if this same file was restored before.
+        result.secret = await makeKey(password);
+        if (!lockPending) reviewBackup(result);
+      } finally {
+        form.inert = false;
+      }
+      return;
     }
     case 'applyRestore': {
+      if (!pendingRestore || !confirmed(form)) return;
       filters = { weeks: 8, focus: '', week: null };
       page = 'Today';
       go(today);

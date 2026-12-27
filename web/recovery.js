@@ -1,6 +1,6 @@
 import { openVault } from './vault.js';
 import { equal } from './merge.js';
-import { fmt } from './views.js';
+import { fmt } from './dates.js';
 
 export async function readBackup(file, password, today) {
   if (!file?.size || file.size > 10000000) throw Error('Choose a nonempty backup up to 10 MB.');
@@ -27,14 +27,15 @@ export function describeBackup(incoming, local) {
       : dates.length === 1
         ? fmt(dates[0], 'day')
         : fmt(dates[0], 'day') + ' – ' + fmt(dates.at(-1), 'day');
-  const counts = { add: 0, replace: 0, remove: 0 };
+  const changes = { add: [], replace: [], remove: [] };
   if (local) {
     for (const date of dates) {
       const previous = local.days[date];
-      if (!previous) counts.add++;
-      else if (!sameEntry(previous, incoming.days[date])) counts.replace++;
+      if (!previous) changes.add.push(date);
+      else if (!sameEntry(previous, incoming.days[date])) changes.replace.push(date);
     }
-    counts.remove = Object.keys(local.days).filter((d) => !incoming.days[d]).length;
+    changes.remove = Object.keys(local.days).filter((d) => !incoming.days[d]).sort();
   }
-  return { coverage, total: dates.length, counts: local ? counts : null };
+  const counts = Object.fromEntries(Object.entries(changes).map(([key, days]) => [key,days.length]));
+  return { coverage, total: dates.length, counts: local ? counts : null, changes: local ? changes : null };
 }
