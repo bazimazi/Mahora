@@ -1,4 +1,4 @@
-# Mahora 0.64.0
+# Mahora 0.65.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -58,7 +58,9 @@ Select the current tab again to return to the top without losing the selected da
 - در **تقویم ← ثبت قاعدگی**، پس از انتخاب روز اول و آخر، با زدن روزی دیگر نزدیک‌ترین تاریخ شروع یا پایان تغییر می‌کند. برای تغییر دقیق، **روز اول** یا **آخرین روز ثبت‌شده** را بزنید و تاریخ جدید را انتخاب کنید. از **مقدار خون‌ریزی روزانه** برای وارد کردن مقدار هر روز استفاده کنید. با **اعمال مقدارها** پیش‌نمایش را در تقویم می‌بینید. پس از **مرور تغییرات**، **ذخیره تغییرات** را بزنید.
 - **Week** shows a seven-day strip with an agenda. **Month** shows connected period days in pink. The bars under a date indicate flow from light to very heavy. A drop represents unspecified flow, an open pink circle shows spotting, and a dashed band shows the estimated start window. A face shows mood and a purple dot indicates another check-in. Select a day, then a detail such as pain to edit that field.
 - In **Overview**, select **Mood**, **Pain**, **Symptoms**, **Daily impact** or a specific symptom. The numbers show the pain score or the count of selected symptoms or disrupted activities. For a single symptom, a check means it was selected. An open circle means there was a symptom check-in without that selection. A blank date gives no answer for that measure.
-- Swipe across the dates or use the arrow buttons to change weeks or months. Select the heading to jump to a date. **Today**, **Last period** and **Estimated start** go straight to those dates when available. With a date focused, use the arrow keys to browse, Home and End for the edges of a week, Page Up and Page Down to move a month, and Enter or Space to mark an endpoint.
+- Swipe or use the arrows to change weeks or months. Select the heading to jump to a date. **Today**, **Last period** and **Estimated start** go straight to those dates when available.
+- The first Tab reveals **Skip to main content**. In Calendar, use arrows to browse days, Home and End for week boundaries, and Page Up and Page Down to move a month. Press Enter or Space on a date to focus its details. Tab moves through the day’s actions. Shift+Tab from the date heading reveals **Back to calendar dates**. In **Mark period**, Enter or Space sets a boundary and keeps the grid available for the other date.
+- در تقویم با کلیدهای جهت‌نما روز را انتخاب کنید. با زدن کلید ورود یا فاصله به جزئیات روز بروید. روی عنوان روز، با Shift+Tab دکمهٔ **بازگشت به روزهای تقویم** را پیدا کنید. در حالت **ثبت قاعدگی**، کلید ورود یا فاصله ابتدا و انتهای بازه را تعیین می‌کند.
 - در نمای **هفته** یا **ماه**، از منوی **نمای کلی** درد، حال روحی یا یک علامت خاص را انتخاب کنید. تیک یعنی علامت ثبت شده و دایرهٔ توخالی یعنی در آن روز علائم ثبت شده‌اند ولی این مورد انتخاب نشده است. خانهٔ خالی یعنی اطلاعاتی دربارهٔ آن مورد نداریم.
 - Select **Pick dates** on your first visit or **Log period** later. Tap the first day and save it alone, choose the last observed day, or select **Through today**. Swipe the dates to change months. Arrow keys move by day or week, Page Up and Page Down change months, and Enter selects a day.
 - If you know the duration, select a past first day and tap the day count beside the title. Choose one to seven days, counting the first day. Future dates are unavailable. For longer periods, choose the last day on the calendar. **Manual dates & cycle length** contains the date fields and optional usual cycle length.
@@ -300,6 +302,10 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 ### Verification
 
+Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
+
+After committing a release with a title starting with its version, such as `v0.65.0 Improve keyboard access`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 
 For the Android journal test, use an empty disposable emulator with the debug app installed. Run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite Journal` with its serial number. This test saves an encrypted synthetic entry, filters, locks and selectively restores a missing pain score while keeping daily impact and a newer note. It adds two earlier dates and opens the logged start from Estimate review. Use a fresh emulator for the passphrase privacy test. Its empty-profile check rejects synthetic entries.
@@ -332,7 +338,7 @@ Run `npm run test:pause` to measure pausing, unlocking and resuming an encrypted
 
 `npm test` runs dependency-free model and encryption tests. With the server running, provide `playwright-core` using `npm install --no-save --package-lock=false playwright-core` or set `PLAYWRIGHT_PATH` to an installed package directory. Run `npm run test:browser` and `npm run test:performance`. The default channel is Chrome. Set `BROWSER=msedge` for Edge. All tests use synthetic data and isolated contexts.
 
-For the optional bilingual layout checks, install both test tools with `npm install --no-save --package-lock=false playwright-core axe-core` and run `npm run test:layout` while the local server is running. You can also set `AXE_PATH` to a local axe script. The checks cover 34 screens at seven viewport sizes, including narrow phones in English and Persian. Only the isolated test context relaxes the content security policy to load axe.
+For the optional bilingual layout checks, install both test tools with `npm install --no-save --package-lock=false playwright-core axe-core` and run `npm run test:layout` while the local server is running. You can also set `AXE_PATH` to a local axe script. The checks cover 40 screens at seven viewport sizes, including narrow phones in English and Persian. Only the isolated test context relaxes the content security policy to load axe.
 
 Run `npm run test:vitals` for lab measurements of the first visit and an offline period edit. `npm run test:period-picker` benchmarks date corrections and flow changes with five years of synthetic history. `npm run test:endurance` repeatedly edits encrypted journals offline, checks every date and reopens the saved result in both languages. `npm run test:holdouts` exercises the retrospective estimate scorer with fixed synthetic examples. These checks do not read a personal journal.
 

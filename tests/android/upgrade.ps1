@@ -21,18 +21,23 @@ function Invoke-InstalledStage([string]$Stage) {
     }
 }
 function Wait-Reminder {
-    for ($i=0; $i -lt 60; $i++) {
+    # A cold Play image can still have BOOT_COMPLETED queued for this
+    # receiver well after sys.boot_completed. Do not start the app to help it.
+    $alarmDeadline = (Get-Date).AddMinutes(5)
+    do {
         $alarm = Invoke-EmulatorCommand shell dumpsys alarm
         if ($alarm -match 'tag=\*walarm\*:app\.mahora\.tracker\.DAILY') {
             Write-Output 'Native wakeup alarm present before activity launch'
             return
         }
         Start-Sleep -Seconds 2
-    }
+    } while ((Get-Date) -lt $alarmDeadline)
     throw 'No scheduled reminder found'
 }
 if ((Invoke-EmulatorCommand shell getprop ro.kernel.qemu) -ne '1') {throw 'Use a disposable emulator'}
 if (Invoke-EmulatorCommand shell pm list packages app.mahora.tracker) {throw 'Use a fresh emulator without Mahora'}
+# On the first boot Android can report completion before it creates Downloads.
+Invoke-EmulatorCommand shell mkdir -p /sdcard/Download
 if (Invoke-EmulatorCommand shell ls /sdcard/Download/) {throw 'Use a disposable emulator with an empty Downloads folder'}
 $previous = (Get-Item -LiteralPath $PreviousApk).FullName
 $current = (Get-Item -LiteralPath $CurrentApk).FullName

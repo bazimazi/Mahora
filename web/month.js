@@ -104,6 +104,7 @@ function grid(state, visible, layer, matches) {
     const marks = pending ? flowMark(pending) + (day?.flow === 'Spotting' ? flowMark('Spotting') : '') : marker(day, layer, d);
     return btn('date', `<b>${fmt(d, 'number')}</b><em aria-hidden="true">${marks}</em>`,
       cls, `value="${d}" aria-label="${esc(label)}" tabindex="${active ? 0 : -1}"
+      ${active && !marking ? 'aria-describedby="dateHelp"' : ''}
       aria-pressed="${marking ? band === 'previewBand' : active}" ${d === today ? 'aria-current="date"' : ''} ${disabled ? 'disabled' : ''}`);
   });
   return `<div class="grid monthGrid" dir="${persian() ? 'rtl' : 'ltr'}" role="group" aria-label="${t('Calendar')}">
@@ -179,9 +180,10 @@ function dayPanel(state, cycleLink, trail) {
       <p class="note" dir="auto">${esc(day.note)}</p></div>`,
   ].filter(Boolean).join('') : `<p>${t(future ? 'You can log this day once it arrives.' : 'No entry for this day.')}</p>`;
   const quick = [['flow','drop','Flow'], ['mood','heart','Mood'], ['pain','pulse','Pain'], ['symptoms','leaf','Symptoms']];
-  return `<section class="card dayPanel detail">
+  return `<section class="card dayPanel detail" aria-labelledby="recordDate">
     ${trail?.linked ? entryNavigation(trail) : ''}
-    <div class="dayHead"><div><h2 id="recordDate">${fmt(d,'day')}</h2>
+    ${btn('backToDates','Back to calendar dates','focusJump')}
+    <div class="dayHead"><div><h2 id="recordDate" tabindex="-1" aria-label="${esc(fmt(d,'full'))}">${fmt(d,'day')}</h2>
       ${cycle ? cycleLink(d,dayLabel(cycle.day),'link calendarCycle',cycle.start) : ''}</div>
       ${d === today ? '<b>Today</b>' : ''}</div>
     ${future ? '' : `<div class="dayActions">
@@ -246,6 +248,7 @@ export function monthView(state, mode, cycleLink) {
         ${step('next','right',week ? 'Next week' : 'Next month',week ? dates.at(-1) >= max : nextMonth(visible.first) > max)}</div>
       </div>
       ${grid(state,visible,layer,trail?.matches)}
+      ${marking ? '' : '<span id="dateHelp" hidden>Use arrow keys to change dates. Press Enter for day details.</span>'}
       ${marking ? rangeEditor(marking,data.days,today) : keyView(layer,!!stats.window,trail?.matches)}
     </section>
     ${marking ? '' : `${week ? agenda(state, dates) : ''}${periodLinks(state)}`}

@@ -9,6 +9,9 @@ try {
   const errors = [];
   profile.on('page', (p) => p.on('pageerror', (e) => errors.push(e.message)));
   const page = await profile.newPage();
+  const ax = await profile.newCDPSession(page);
+  const draftExposed = async () => (await ax.send('Accessibility.getFullAXTree')).nodes
+    .some(node=>!node.ignored && [node.name,node.description,node.value].some(field=>String(field?.value).includes('Sensitive draft')));
   const $ = (s) => page.locator(s);
   const tap = (s) => $(s).click();
   const pass = 'Synthetic privacy check';
@@ -31,6 +34,7 @@ try {
     assert.ok(await $('#root').isHidden());
     assert.ok(await $('body > dialog:not(#screenCover)').isHidden());
     assert.doesNotMatch(await $('body').innerText(), /Sensitive draft/);
+    assert.equal(await draftExposed(),false);
   };
   await page.goto(url);
   await page.keyboard.press('Escape');
@@ -41,6 +45,7 @@ try {
   await tap('[data-do=log]');
   await tap('.entryModes [value=all]');
   await page.fill('textarea', 'Sensitive draft');
+  assert.equal(await draftExposed(),true);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));

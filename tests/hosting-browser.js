@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {createMahoraServer} from '../tools/serve.js';
 import {webFiles} from '../tools/release.js';
 import {readFile} from 'node:fs/promises';
+import {checkHost} from '../tools/check-host.js';
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const root=resolve(process.argv[2]||'web');
@@ -16,6 +17,7 @@ await once(server,'listening');
 const url='http://127.0.0.1:'+server.address().port+'/';
 let browser;
 try {
+  console.log('PASS release headers and bytes for root plus',await checkHost(url),'assets');
   browser=await chromium.launch({channel:process.env.BROWSER || 'chrome'});
   const context=await browser.newContext();
   context.setDefaultTimeout(20000);

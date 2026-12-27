@@ -1,5 +1,8 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Skip to main content': 'رفتن به محتوای اصلی',
+  'Back to calendar dates': 'بازگشت به روزهای تقویم',
+  'Use arrow keys to change dates. Press Enter for day details.': 'با کلیدهای جهت‌نما روز را تغییر دهید. برای جزئیات روز کلید ورود را بزنید.',
   'Your previous journal is readable, but the storage transfer is incomplete. Make a backup, free up space and retry. Don’t clear app data.': 'دفترچهٔ قبلی شما قابل خواندن است، اما انتقال کامل نشده است. پشتیبان بگیرید، فضا آزاد کنید و دوباره تلاش کنید. داده‌های برنامه را پاک نکنید.',
   'Your journal is saved, but an older copy may remain in app storage. Retry cleanup before sharing this device.': 'دفترچه ذخیره شده است، اما ممکن است نسخه‌ای قدیمی در حافظهٔ برنامه مانده باشد. پیش از دادن دستگاه به دیگران، دوباره برای پاک‌سازی تلاش کنید.',
   'Storage still needs attention. Keep your backup.': 'مشکل ذخیره‌سازی هنوز برطرف نشده است. پشتیبان را نگه دارید.',

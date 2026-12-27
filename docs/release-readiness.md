@@ -1,4 +1,4 @@
-# Mahora 0.64.0 release checklist
+# Mahora 0.65.0 release checklist
 
 **Decision for this build** — Ready for evaluation with synthetic data. Public release remains on hold.
 
@@ -20,9 +20,9 @@ The [four original tasks](research.md#what-this-release-should-help-someone-do) 
 | Area | Evidence from this build | Evidence still needed |
 |---|---|---|
 | Period and symptom logging | Encrypted offline workflows, correction review, cancellation, date boundaries and undo in English and Persian | First-time participants and a native-speaker review |
-| Accessibility | Keyboard-only flow with forced colors in English and Persian, touch, automated layouts, earlier checks of 200% Windows and Android WebView zoom, Android password masking and field labels | Manual Narrator and TalkBack sessions through the complete journey, large system fonts, magnification and physical touch targets |
+| Accessibility | Keyboard flows at two viewport sizes, forced colors, browser accessibility tree checks in English and Persian, touch, automated layouts, earlier checks of 200% Windows and Android WebView zoom, Android password masking and field labels | Manual Narrator and TalkBack sessions through the complete journey, large system fonts, magnification and physical touch targets |
 | Performance | Fresh-profile browser measurements, five-year period benchmark, 50 consecutive encrypted offline edits per language, 20 measured edits on Android with 1,825 saved days | Field measurements, entry-level Android and lower-end Windows hardware, battery and sustained device use |
-| Reliability | Offline web, WebView2 and Android emulator upgrades from 0.63.0, encrypted Windows → web → Android → web transfer, actual Android and WebView2 picker cancellation, verified Windows replacement, earlier storage recovery tests | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
+| Reliability | Offline web, WebView2 and Android emulator upgrades from 0.64.0, verified Windows replacement, earlier encrypted Windows → web → Android → web transfer, native picker cancellation and storage recovery tests | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
 | Estimate quality | Deterministic time-ordered scorer and synthetic holdouts | Independent clinical review and a consented, de-identified longitudinal evaluation |
 | Privacy and distribution | Approved web assets, blocked embedding, local package comparison, APK metadata and permission verification, synthetic passphrase inspection | Review the deployed HTTP headers, independent security and privacy assessment, regional and age review, production signing identities and a trusted update channel |
 
@@ -49,6 +49,12 @@ Run `.\tests\android\export.ps1` for provider read failures, short reads and con
 
 For web deployment, apply [the HTTP headers](../tools/headers.json) at the host. `node tests/hosting-browser.js artifacts/current-web` serves the extracted client temporarily on loopback with those headers. Confirm them again on the final dedicated HTTPS origin before release. Check both direct and offline navigation and attempts to embed the app in another page.
 
+### Hosting and source archives
+
+Run `npm run check:host -- https://your-dedicated-origin.example` against the actual evaluation origin from a clean checkout of the intended release. The [checker](../tools/check-host.js) requests the root and all listed assets, including the service worker. It compares decoded responses with local files and checks the configured header values, MIME types, redirects and unexpected cookies. It accepts a dedicated HTTPS origin or an HTTP loopback address. It deliberately rejects even equivalent header policies that differ from this configuration. Review differences at the host. This check does not exercise a real browser cache, check the host’s logs or authenticate the publisher.
+
+Once the versioned commit is complete, run `npm run release:source`. The [archiver](../tools/source-archive.js) checks the clean tree, version title, file paths and offline hashes, then archives the committed files. It refuses to overwrite a different archive for that version. Keep its commit ID and SHA-256 digest alongside the release records. Review tracked files for secrets before sharing any source archive.
+
 ### Upgrade rehearsals
 
 After publishing the Windows development build locally, use `dotnet run --project tests/windows -c Release` to exercise Save As and Open against a disposable directory. Use `dotnet run --project tests/windows -c Release -- --web-picker` for the [actual WebView2 picker](../tests/windows/WebPicker.cs). The harness opens the packaged client under a temporary profile, cancels, selects a synthetic encrypted file, cancels a replacement and verifies the retained file without importing it. It addresses only the dialog belonging to its own WebView2 instance. The app’s `--smoke-test` checks 200% zoom, partial writes, locked files and the privacy response to simulated Windows power and session events. Manually check third-party providers, real sleep and user switching on target hardware.
@@ -58,8 +64,8 @@ For [cross-platform transfer](../tests/portability.ps1), run `.\tests\portabilit
 Keep the previous version’s tested archives. The [web check](../tests/archive-upgrade.js) uses two extracted builds on a temporary loopback origin. It creates a synthetic encrypted record, exports the previous version’s backup, switches versions, applies the update offline and checks journal and reminder preservation.
 
 ```powershell
-Expand-Archive artifacts/Mahora-web-0.63.0.zip artifacts/previous-web
-Expand-Archive artifacts/Mahora-web-0.64.0.zip artifacts/current-web
+Expand-Archive artifacts/Mahora-web-0.64.0.zip artifacts/previous-web
+Expand-Archive artifacts/Mahora-web-0.65.0.zip artifacts/current-web
 node tests/archive-upgrade.js artifacts/previous-web artifacts/current-web
 dotnet run --project tests/windows -c Release -- --upgrade artifacts/previous-web artifacts/current-web
 ```
@@ -69,7 +75,7 @@ The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of th
 The [Android check](../tests/android/upgrade.ps1) needs a fresh disposable English Android 16 emulator with an empty Downloads folder, a working system picker and two debug builds signed with the same local test key. The command grants notification permission, installs both builds in order, reboots the emulator, checks the reminder before relaunch, exercises the native file picker and waits for a real scheduled notification. It leaves synthetic data on the emulator. Substitute its serial below.
 
 ```powershell
-.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.63.0-debug.apk -CurrentApk artifacts/android/Mahora-0.64.0-debug.apk
+.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.64.0-debug.apk -CurrentApk artifacts/android/Mahora-0.65.0-debug.apk
 .\tests\android\timezone.ps1 -Serial emulator-5578
 ```
 

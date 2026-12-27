@@ -945,6 +945,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   dialog.close();
   const previousRow = document.activeElement?.closest('.journal .entryrow');
   const dayControl = document.activeElement?.closest('.dayPanel button');
+  const opener = document.activeElement?.closest('header button, .entryActions button, .checkin button, .quick button');
   const rowIndex = previousRow ? [...document.querySelectorAll('.entryrow')].indexOf(previousRow) : -1;
   dialog.innerHTML = '';
   const updatedHome = draft.previous?.id==='todaySetup' && page==='Today';
@@ -972,6 +973,15 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   if (savedDays) $('.batchOpen')?.focus({ preventScroll: true });
   if (cover.active && !lockPending) cover.show(!!secret);
   if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
+  // Rendering replaces the control that dialog.close() returned focus to.
+  // Use only an action and a fixed option value, never text or a note.
+  if (!cover.active && !lockPending && !draft.openDate && document.activeElement === document.body) {
+    const target = opener && [...root.querySelectorAll('header button, .entryActions button, .checkin button, .quick button')]
+      .find(el=>el.dataset.do === opener.dataset.do && el.value === opener.value && !el.disabled && el.getClientRects().length);
+    const focus = target || $('main h1');
+    focus?.focus({preventScroll:true});
+    if (focus?.matches(':focus-visible')) focus.scrollIntoView({block:'nearest'});
+  }
   const savedLabel = savedDate && savedEditor.openedOn !== todayKey() && !draft.openDate
     ? t(message) + ' · ' + fmt(savedDate,'dated') : message;
   // A shortcut edit preserves the prior journal undo. Do not offer that
@@ -1375,7 +1385,7 @@ function navigateTo(destination) {
   $('main h1')?.focus({preventScroll:true});
 }
 
-async function act(button) {
+async function act(button, keyboard = false) {
   const action = button.dataset.do,
     value = button.value;
   const changedDay = syncLocalDay();
@@ -1390,6 +1400,17 @@ async function act(button) {
   if (button.form?.id==='settings' && ['backup','restore','erase','enable','change','disable','todaySetup'].includes(action) &&
       settingsChanged(button.form)) return confirmSettingsExit(button);
   switch (action) {
+    case 'skipMain':
+      window.scrollTo(0,0);
+      return $('main h1')?.focus({preventScroll:true});
+    case 'backToDates': {
+      const cell = $('.monthGrid .selected');
+      cell?.focus({preventScroll:true});
+      // Some engines return a promise while scrolling. Let the next key
+      // activate its target immediately instead of blocking the action loop.
+      cell?.scrollIntoView({block:'center'});
+      return;
+    }
     case 'retryStorage': {
       if (!data || !recordsStore.issue) return;
       if (recordsStore.read() !== snapshot) return refreshFromStorage();
@@ -1692,6 +1713,12 @@ async function act(button) {
       if (page === 'Calendar') {
         go(value);
         drawCalendar();
+        if (keyboard && !filters.marking) {
+          const heading = $('#recordDate');
+          heading.focus({preventScroll:true});
+          heading.scrollIntoView({block:'start'});
+          return;
+        }
         if (filters.marking) {
           // Leave the grid in reach for the second tap. A keyboard user
           // must also be able to see the cell that keeps focus.
@@ -2339,6 +2366,7 @@ async function submit(form, openDate) {
       restartTimer();
       render();
       if (recovered) entry(recovered.date,undefined,recovered.step,recovered);
+      else if (!cover.active) $('main h1')?.focus();
       if (recoveryFailed) notify('The draft could not be recovered. Saved records are unchanged.');
       if (cover.active && !lockPending) cover.show(true);
       return;
@@ -2411,7 +2439,7 @@ listenDateSwipes(root,'.monthGrid',()=>cover.active || busy || dialog.open,(_,di
 });
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-do]');
-  if (target && !cover.active) run(() => act(target));
+  if (target && !cover.active) run(() => act(target, e.detail === 0));
 });
 document.addEventListener('submit', (e) => {
   e.preventDefault();

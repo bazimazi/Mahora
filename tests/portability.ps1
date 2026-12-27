@@ -10,6 +10,7 @@ function Invoke-TransferDevice {
 }
 if ((Invoke-TransferDevice shell getprop ro.kernel.qemu) -ne '1') {throw 'Use a disposable emulator'}
 if (Invoke-TransferDevice shell pm list packages app.mahora.tracker) {throw 'Use a fresh emulator without Mahora'}
+Invoke-TransferDevice shell mkdir -p /sdcard/Download
 if (Invoke-TransferDevice shell ls /sdcard/Download/) {throw 'Use an empty emulator Downloads folder'}
 $folder=New-Item -ItemType Directory -Path "$root\artifacts\transfer-$([guid]::NewGuid())"
 $log=Join-Path $folder.FullName 'smoke.log'

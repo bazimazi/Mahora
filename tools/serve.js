@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import headers from './headers.json' with {type:'json'};
 import inventory from './web-assets.json' with {type:'json'};
 
-const types = {
+export const types = {
   woff2: 'font/woff2',
   txt: 'text/plain',
   html: 'text/html',

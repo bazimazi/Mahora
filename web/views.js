@@ -419,7 +419,7 @@ export function view(state) {
       ),
     )
     .join('');
-  return `<header><div class="wrap">${brand}<nav aria-label="Main">${nav}</nav>
+  return `${btn('skipMain','Skip to main content','focusJump')}<header><div class="wrap">${brand}<nav aria-label="Main">${nav}</nav>
     <div class="actions">${starting ? languageButton() : ''}${tool('hide', 'hide', 'Hide screen')}${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('reminder', 'bell', 'Check-in reminder')}${tool('settings', 'settings', 'Settings')}</div></div></header>
     <main class="wrap"><div class="heading row"><div><h1 tabindex="-1">${page}</h1>${page === 'Today' ?
       `<span><time datetime="${today}" aria-label="${fmt(today,'full')}"><bdi>${fmt(today,'full')}</bdi><bdi>${fmt(today,'day')}</bdi></time></span>` : ''}</div>
