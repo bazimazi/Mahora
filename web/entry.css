@@ -115,6 +115,42 @@ dialog:has(> #entry) {
 .entryPrecise .dateParts label:nth-child(2) { grid-row: 2; grid-column: 1/-1; }
 .entryPrecise .picker .row { flex-wrap: wrap; }
 .entryFields { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.entryModes {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  flex: none;
+  margin: 12px 24px 0;
+  padding: 4px;
+  border-radius: 16px;
+  background: #f7f2f3;
+}
+.entryModes button {
+  min-height: 38px;
+  font-size: 14px;
+  font-weight: 550;
+  border-radius: 12px;
+  color: #705562;
+}
+.entryModes button[aria-current] {
+  color: var(--wine);
+  background: white;
+  box-shadow: 0 1px 5px #5a1c351a;
+  font-weight: 650;
+}
+.entryModes .icon, #entry [data-do=guideMove] .icon { width: 17px; height: 17px; }
+.guideProgress {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  color: var(--wine);
+  font-weight: 650;
+  margin-top: 24px;
+  font-size: 14px;
+}
+.guideProgress i { display: flex; gap: 4px; flex: 1; }
+.guideProgress b { height: 5px; background: #f4e6eb; flex: 1; border-radius: 8px; }
+.guideProgress .reached { background: var(--berry); }
+.guideProgress small { font-size: 13px; font-weight: 500; color: #705562; }
 .entryNav {
   flex: none;
   display: grid;
@@ -414,7 +450,70 @@ dialog:has(> #entry) {
   #entry .entryNav button { min-height: 34px; }
   #entry .entryNav .icon { display: none; }
 }
+#entry .guideBack {
+  border: 1px solid #e7d6da;
+  color: var(--wine);
+  min-height: 45px;
+  padding: 9px 16px;
+  font-size: 15px;
+  border-radius: 28px;
+}
+#entry .guideNext {
+  border-radius: 28px;
+  background: var(--berry);
+  color: white;
+  min-height: 45px;
+  min-width: 112px;
+  padding: 9px 18px;
+  font-size: 15px;
+}
+#entry .guideNext:hover { background: var(--wine); }
+[dir=rtl] #entry [data-do=guideMove] .icon { transform: scaleX(-1); }
+#entry.guided .entryContent section:not(#change) { border: 0; padding-block: 20px; }
+#entry.guided .entryHeading { flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+#entry.guided .entryHeading h3 { font: 500 31px/1.2 var(--display); letter-spacing: -.5px; }
+:root[lang=fa] #entry.guided .entryHeading h3 { font-family: inherit; font-size: 23px; font-weight: 650; line-height: 1.5; letter-spacing: normal; }
+#entry.guided .entryFlow { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+#entry.guided .entryFlow button { flex-direction: column; padding: 15px 3px; gap: 9px; font-size: 15px; }
+#entry.guided .entryDrop { width: 42px; height: 45px; }
+#entry.guided .mood { padding-block: 18px; }
+#entry.guided .face { width: min(58px,11vw); height: auto; }
+#entry.guided .entryPain button { min-height: 58px; }
+#entry.guided textarea { min-height: 148px; }
+#entry.guided .entryMulti .entryChoice { min-height: 50px; }
+@media (max-width:780px) {
+  .entryModes { margin: 0 14px 6px; }
+  #entry.guided .entryFields { min-height: 100%; }
+  .entryModes button { font-size: 13px; gap: 6px; }
+  #entry.guided .entryHeading h3 { font-size: 26px; }
+  #entry.guided .painValue:empty { display: none; }
+  #entry.guided .entryFlow button { font-size: 14px; padding-block: 11px; }
+  #entry.guided .entryDrop { width: 34px; height: 36px; }
+  #entry.guided .entryPain { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 7px; }
+  #entry.guided .entryPain button { min-height: 50px; }
+  #entry.guided .entryPain button:first-child { grid-column: span 2; }
+  #entry.guided .guideProgress { margin-top: 16px; }
+  #entry .guideNext { min-width: 94px; }
+}
+@media (max-width:365px) {
+  #entry.guided .entryFlow button { font-size: 13px; }
+  #entry .end [data-do=guideMove] { padding-inline: 10px; gap: 4px; }
+  #entry .guideNext { min-width: 82px; }
+}
+@media (max-height:500px) {
+  #entry .entryModes { margin-block: 4px; padding: 2px; }
+  #entry .entryModes button { min-height: 32px; }
+  #entry .entryNav button { min-height: 44px; padding-bottom: 0; padding-top: 12px; }
+  #entry .entryNav .filled i { inset-inline-start: calc(50% - 4px); top: 4px; }
+  #entry .entryNav .filled i[data-count] { inset-inline-start: calc(50% - 8px); top: 0; }
+  #entry.guided .guideProgress { margin-top: 8px; }
+  #entry.guided .entryContent section:not(#change) { padding-top: 9px; }
+  #entry.guided .entryHeading { margin-bottom: 10px; }
+  #entry.guided .entryHeading h3 { font-size: 22px; }
+}
 @media (forced-colors:active) {
+  .entryModes [aria-current] { outline: 2px solid Highlight; }
+  .guideProgress .reached { background: Highlight; }
   #entry [aria-pressed=true], #entry .editingDay, #entry .entryNav [aria-current] { outline: 2px solid Highlight; outline-offset: -3px; }
   #entry .entryChoice, #entry .mood { border: 1px solid ButtonText; }
   #entry .filled i, #entry .loggedDay i, #entry .flowDay i { background: ButtonText; }

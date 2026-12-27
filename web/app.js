@@ -232,7 +232,7 @@ const pass = (newPass = false, label = 'Passphrase') =>
       '<p>Use at least 12 characters. Keep it safe. There is no recovery if you forget it.</p>'
     : '');
 
-function entry(d, focus) {
+function entry(d, focus, guided = false) {
   show(data.days[d] ? 'Edit entry' : 'Log entry', entryView(state(),d,field,changeField),'Save entry','entry');
   const form = $('#entry');
   form.entryDate = d;
@@ -242,7 +242,7 @@ function entry(d, focus) {
     if (event.target.closest('.body') && !event.target.closest('.picker'))
       form.lastInput = event.target;
   });
-  mountEntry(form, state(), focus, () => busy || cover.active);
+  mountEntry(form, state(), focus, () => busy || cover.active, guided);
   const input = form.elements.date;
   input.onchange = () => {
     if (!input.validity.valid) return;
@@ -250,7 +250,7 @@ function entry(d, focus) {
     if (next === d || !valid(next) || next > today) return;
     input.value = d;
     syncDates();
-    if (!reviewDraft(form, next)) entry(next);
+    if (!reviewDraft(form, next)) entry(next, undefined, !!form.guideStep);
   };
 }
 
@@ -272,7 +272,8 @@ function restoreEditor(editor, focus) {
   body.scrollTop = editor.returnTop || 0;
   editor.querySelector('.entryContent').scrollTop = editor.fieldTop || 0;
   editor.querySelector('.entryWhen').scrollTop = editor.dateTop || 0;
-  const target = (focus ? editor.querySelector(focus) : editor.lastInput) || editor.querySelector('.end .primary');
+  const previous = focus ? editor.querySelector(focus) : editor.lastInput;
+  const target = previous && !previous.closest('[hidden]') ? previous : editor.querySelector('.end .primary:not([hidden]),.guideNext:not([hidden])');
   target.focus({ preventScroll: true });
   if (body.contains(target)) target.scrollIntoView({ block: 'nearest' });
 }
@@ -784,7 +785,8 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     localStorage.setItem(screenKey, JSON.stringify(policy));
   }
   data = next || blank();
-  const savedDate = draft.previous?.entryDate || pendingSave?.previous?.entryDate;
+  const savedEditor = draft.previous?.entryDate ? draft.previous : pendingSave?.previous;
+  const savedDate = savedEditor?.entryDate;
   const savedRange = draft.previous?.periodDraft?.calendarRange || pendingSave?.previous?.periodDraft?.calendarRange;
   if (savedRange) delete filters.marking;
   const savedDays = draft.previous?.id === 'periodDays' || pendingSave?.previous?.id === 'periodDays';
@@ -809,7 +811,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
   notify(message, !!draft.operation);
   if (draft.openDate && !lockPending) {
-    entry(draft.openDate);
+    entry(draft.openDate, undefined, !!savedEditor?.guideStep);
     if (savedDate) $('#entry .modalhead').insertAdjacentHTML('afterend',
       `<div class="priorEntrySaved" role="status">${icon('check')}${t(message)} · ${fmt(savedDate,'dated')}</div>`);
   }
@@ -1208,6 +1210,8 @@ async function act(button) {
     }
     case 'restoreAnswer':
       return restoreAnswer(button.form,value);
+    case 'entryMode':
+    case 'guideMove':
     case 'entryDate':
     case 'entryReturn':
     case 'entryStep':
@@ -1418,8 +1422,8 @@ async function act(button) {
       return submit(editor, destination);
     }
     case 'discardDraft': {
-      const { destination } = $('#entryReview');
-      if (destination) return entry(destination);
+      const { destination, editor } = $('#entryReview');
+      if (destination) return entry(destination, undefined, !!editor.guideStep);
       return dialog.close();
     }
     case 'plain':

@@ -11,8 +11,12 @@ import { readEntry } from './draft.js';
 
 const minimum = '1900-01-01';
 const groups = [
-  ['flow','Flow','drop'], ['mood','Mood','heart'], ['pain','Pain','pulse'],
-  ['symptoms','Symptoms','leaf'], ['impact','Impact','Insights'], ['notes','Notes','Journal'],
+  ['flow','Flow','drop','How was your flow?'],
+  ['mood','Mood','heart','How did you feel?'],
+  ['pain','Pain','pulse','How much pain did you feel?'],
+  ['symptoms','Symptoms','leaf','What did you notice?'],
+  ['impact','Impact','Insights','Which activities were affected?'],
+  ['notes','Notes','Journal','Anything to remember?'],
 ];
 const dayName = (date,today) => date === today ? t('Today') :
   date === add(today,-1) ? t('Yesterday') : fmt(date,'weekday');
@@ -137,8 +141,13 @@ export function entryView(state, date, field, changeField) {
     `value="${id}" aria-controls="${id}" aria-label="${t('Jump to')} · ${t(label)}"`)).join('');
   return `${when(state,date,field)}
     <div class="entryFields">
+    <div class="entryModes" role="group" aria-label="${t('Entry view')}">
+      ${btn('entryMode',icon('layers')+t('All sections'),'','value="all" aria-current="true"')}
+      ${btn('entryMode',icon('steps')+t('Step by step'),'','value="steps"')}
+    </div>
     <div class="entryNav" role="group" aria-label="${t('Entry sections')}">${links}</div>
     <div class="entryContent">
+      <div class="guideProgress" hidden><span></span><i></i><small></small></div>
       <section id="flow" aria-labelledby="heading-flow">
         ${heading('flow','Flow')}
         <div class="chips entryFlow">${flows.map(v=>choice(day,'flow',v,drop(v))).join('')}</div>
@@ -216,9 +225,66 @@ export function updateEntry(form) {
   if (!form.querySelector('.symptomResult').hidden) hiddenAnswers(form);
   updateLabel(form.querySelector('.painValue'),draft.pain == null ? '' : number(draft.pain) + ' / ' + number(10));
   updateLabel(form.querySelector('.noteLength'),number(form.elements.note.value.length) + ' / ' + number(3000));
+  if (form.guideStep) updateProgress(form,draft);
+}
+
+// Keep a single set of controls for both layouts. Hidden answers remain in
+// the same draft, including explicitly recorded zero and empty lists.
+function updateProgress(form,draft) {
+  const step = form.guideStep;
+  const answered = step === 'notes' ? !!(draft.note || draft.context) : draft[step] != null;
+  updateLabel(form.querySelector('.guideProgress small'),t(answered ? 'Answered' : 'Optional'));
+  updateLabel(form.querySelector('.guideNext span'),t(answered ? 'Next' : 'Skip'));
+}
+
+function showStep(form,id,focus = true) {
+  const step = id === 'change' ? 'notes' : id;
+  const index = groups.findIndex(([key])=>key === step);
+  const last = index === groups.length - 1;
+  form.guideStep = step;
+  form.classList.toggle('guided',!!step);
+  for (const mode of form.querySelectorAll('.entryModes button')) {
+    if (mode.value === (step ? 'steps' : 'all')) mode.setAttribute('aria-current','true');
+    else mode.removeAttribute('aria-current');
+  }
+  for (const [key,,,question] of groups) {
+    const section = form.querySelector('#'+key);
+    section.hidden = !!step && step !== key;
+    const title = section.querySelector('h3');
+    title.dataset.original ??= title.textContent;
+    title.textContent = step ? t(question) : title.dataset.original;
+  }
+  form.querySelector('#change').hidden = !!step && !last;
+  const remove = form.querySelector('[data-do=delete]');
+  if (remove) remove.hidden = !!step && !last;
+  const progress = form.querySelector('.guideProgress');
+  progress.hidden = !step;
+  form.querySelector('.end [data-do=close]').hidden = index > 0;
+  form.querySelector('.guideBack').hidden = index <= 0;
+  form.querySelector('.guideNext').hidden = !step || last;
+  form.querySelector('.end .primary').hidden = !!step && !last;
+  if (!step) return;
+  progress.querySelector('span').textContent = isFa() ? `مرحلهٔ ${number(index+1)} از ${number(groups.length)}` :
+    `Step ${index+1} of ${groups.length}`;
+  progress.querySelector('i').innerHTML = groups.map((_,n)=>n <= index ? '<b class="reached"></b>' : '<b></b>').join('');
+  highlight(form,step);
+  updateProgress(form,readEntry(form));
+  form.querySelector('.entryContent').scrollTop = 0;
+  if (!focus) return;
+  const target = id === 'change' ? form.elements.context : form.querySelector('#heading-'+step);
+  target.focus({preventScroll:true});
+  const body = form.querySelector('.body');
+  if (matchMedia('(max-width:780px)').matches) {
+    // Keep the controls in place across short and long steps. On a
+    // short screen the date remains available from the heading.
+    const top = form.querySelector('.entryFields').getBoundingClientRect().top - body.getBoundingClientRect().top;
+    body.scrollTop = body.clientHeight < 610 || form.classList.contains('monthOpen') ? body.scrollTop + top : 0;
+  }
+  if (id === 'change') target.scrollIntoView({block:'nearest'});
 }
 
 function highlight(form,id) {
+  if (id === 'change') id = 'notes';
   for (const link of form.querySelectorAll('[data-do=entryJump]')) {
     if (link.value === id) link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
@@ -226,6 +292,11 @@ function highlight(form,id) {
 }
 
 export function jumpEntry(form,id) {
+  if (form.guideStep) {
+    showStep(form,id);
+    if (id === 'notes') form.elements.note.focus();
+    return;
+  }
   const section = form.querySelector('#'+id);
   const destination = section.querySelector('textarea, h3, select');
   (id === 'notes' ? form.elements.note : destination).focus({preventScroll:true});
@@ -246,6 +317,23 @@ function browse(form, state, cursor, focus) {
 export function entryAction(button, state) {
   const form = button.form;
   const action = button.dataset.do;
+  if (action === 'entryMode') {
+    if (button.hasAttribute('aria-current')) return;
+    if (button.value === 'steps') return showStep(form,form.querySelector('.entryNav [aria-current]').value);
+    const step = form.guideStep;
+    showStep(form,null);
+    if (step === 'flow') {
+      form.querySelector('.entryContent').scrollTop = 0;
+      return;
+    }
+    return jumpEntry(form,step);
+  }
+  if (action === 'guideMove') {
+    const index = groups.findIndex(([id])=>id === form.guideStep);
+    const target = groups[index+Number(button.value)];
+    if (index >= 0 && target) showStep(form,target[0]);
+    return;
+  }
   if (action === 'entryJump') return jumpEntry(form,button.value);
   if (action === 'clearSymptomSearch') {
     const input = form.querySelector('.symptomSearch input');
@@ -276,7 +364,7 @@ export function entryAction(button, state) {
   input.dispatchEvent(new Event('change',{bubbles:true}));
 }
 
-export function mountEntry(form, state, focus, blocked) {
+export function mountEntry(form, state, focus, blocked, guided) {
   form.cursor = form.entryDate;
   const title = form.querySelector('#title');
   title.insertAdjacentHTML('afterend',`<a class="editingDate" href="#entryWhen" aria-label="${t('Jump to date')} · ${fmt(form.entryDate,'day')}">
@@ -293,6 +381,9 @@ export function mountEntry(form, state, focus, blocked) {
   form.querySelector('.end').insertAdjacentHTML('afterbegin',btn('checkEntry',
     `<span>${t('Review')}${icon('right')}</span><small class="entryCount" role="status"></small>`,
     'reviewEntryButton','aria-haspopup="dialog"'));
+  form.querySelector('.end .primary').insertAdjacentHTML('beforebegin',
+    btn('guideMove',icon('left')+t('Back'),'guideBack','value="-1" hidden')+
+    btn('guideMove','<span></span>'+icon('right'),'guideNext','value="1" hidden'));
   const search = form.querySelector('.symptomSearch input');
   search.addEventListener('input',()=>filterSymptoms(form));
   form.addEventListener('input',event=>{ if (event.target !== search) updateEntry(form); });
@@ -329,7 +420,7 @@ export function mountEntry(form, state, focus, blocked) {
     scheduled = true;
     requestAnimationFrame(()=>{
       scheduled = false;
-      if (!form.isConnected) return;
+      if (!form.isConnected || form.guideStep) return;
       const edge = nav.getBoundingClientRect().bottom + 45;
       const active = sections.filter(s=>s.getBoundingClientRect().top <= edge).at(-1);
       const scroller = getComputedStyle(fields).overflowY === 'auto' ? fields : body;
@@ -341,5 +432,6 @@ export function mountEntry(form, state, focus, blocked) {
   body.addEventListener('scroll',track,{passive:true});
   updateEntry(form);
   highlight(form,'flow');
+  if (guided) showStep(form,'flow',false);
   if (focus) jumpEntry(form,focus);
 }
