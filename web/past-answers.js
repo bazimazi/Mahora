@@ -3,8 +3,8 @@ import { fmt, persian } from './dates.js';
 import { t, number } from './language.js';
 import { esc, btn } from './controls.js';
 import { icon } from './icons.js';
-import { readEntry } from './draft.js';
-import { answerText, sections, setAnswer } from './checkin.js';
+import { readEntry, setAnswer } from './draft.js';
+import { answerText, sections } from './checkin.js';
 import { updateEntry } from './entry.js';
 
 // Only these observations can be offered. Never transfer journal text,

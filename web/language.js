@@ -1,5 +1,9 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'All topics': 'همهٔ موضوع‌ها',
+  'Remove change': 'حذف تغییر',
+  'To delete this entry, go to All topics and choose Delete entry.': 'برای حذف این ثبت، به «همهٔ موضوع‌ها» بروید و «حذف ثبت روزانه» را بزنید.',
+  'Other topics': 'موضوع‌های دیگر',
   'Notes and cycle changes': 'یادداشت و تغییرات چرخه',
   'View month': 'نمایش ماه',
   'Explore charts': 'مشاهدهٔ نمودارها',

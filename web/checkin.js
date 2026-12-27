@@ -3,7 +3,7 @@ import { fmt } from './dates.js';
 import { t, number, isFa } from './language.js';
 import { esc, btn } from './controls.js';
 import { icon, face } from './icons.js';
-import { readEntry, changedFields } from './draft.js';
+import { readEntry, changedFields, hasSavableAnswers, setAnswer } from './draft.js';
 import { updateEntry } from './entry.js';
 
 // This is the optional, explicitly opened review. The generic dismissal
@@ -79,9 +79,7 @@ function refreshReview(form, feedback) {
   const draft = readEntry(editor);
   const pause = form.querySelector('.pauseEntry');
   if (pause) pause.hidden = !changedFields(editor.initialEntry,draft).length;
-  const hasAnswers = Object.values(draft).some(value => value != null);
-  const canSave = hasAnswers || (editor.initialEntry.context &&
-    Object.values(editor.initialEntry).filter(value=>value != null).length === 1);
+  const canSave = hasSavableAnswers(editor.initialEntry,draft);
   form.querySelector('.checkinRows').innerHTML = checkinRows(editor.initialEntry,draft,redoFields);
   form.querySelector('.checkinStatus').textContent = canSave ? feedback || t('Select any row to edit it.')
     : t('Add a detail to save, or delete an existing entry.');
@@ -97,23 +95,6 @@ export function mountCheckin(form, editor) {
   if (next) form.querySelector('.end').prepend(next);
   refreshReview(form);
   form.querySelector('.answerLink').focus({preventScroll:true});
-}
-
-export function setAnswer(editor, field, value) {
-  if (field === 'context') {
-    editor.elements.context.value = value || '';
-    return;
-  }
-  const selector = field === 'mood' ? '.mood' : `[name="${field}"]`;
-  for (const control of editor.querySelectorAll(selector)) {
-    const on = Array.isArray(value) ? value.includes(control.value) :
-      value != null && control.value === String(value);
-    control.setAttribute('aria-pressed',String(on));
-  }
-  if (field === 'symptoms' || field === 'impact') {
-    const none = editor.querySelector(field === 'symptoms' ? '[data-do=none]' : '[data-do=unaffected]');
-    none.setAttribute('aria-pressed',String(value?.length === 0));
-  }
 }
 
 export function restoreAnswer(form, field) {

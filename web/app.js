@@ -24,13 +24,13 @@ import {
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
-import { checkinView, mountCheckin, restoreAnswer, updateReviewDay, setAnswer } from './checkin.js';
+import { checkinView, mountCheckin, restoreAnswer, updateReviewDay } from './checkin.js';
 import { captureEntry, pauseButton, pausedEntry } from './paused.js';
 import { offerPastAnswers, pastView, mountPastAnswers, applyPastAnswers } from './past-answers.js';
-import { entryView, entryViewKey, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay } from './entry.js';
+import { entryView, entryViewKey, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay, updateSaveButton } from './entry.js';
 import { advanceDate } from './entry-readings.js';
 import { setSymptomScope } from './symptom-picker.js';
-import { readEntry, draftChanges, draftView, movePlan, canUndoMove } from './draft.js';
+import { readEntry, draftChanges, draftView, movePlan, canUndoMove, setAnswer } from './draft.js';
 import { journalChange, applyRevision, revisionView } from './undo.js';
 import {
   version,
@@ -1338,6 +1338,7 @@ async function act(button) {
     }
     case 'restoreAnswer':
       return restoreAnswer(button.form,value);
+    case 'reverseChoice':
     case 'entryMode':
     case 'guideMove':
     case 'entryDate':
@@ -2171,7 +2172,7 @@ function updateDayNotice(form, editor) {
   const date = editor.entryDate;
   const future = date > today;
   if (form.id === 'entry') {
-    form.querySelector('.end .primary').disabled = future;
+    updateSaveButton(editor);
     const undoMove = form.querySelector('[data-do=undoMove]');
     if (undoMove) undoMove.disabled = future || editor.moveOrigin.date > today;
     form.querySelector('[data-do=checkEntry]').disabled = future;

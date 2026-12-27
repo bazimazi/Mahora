@@ -300,6 +300,7 @@ dialog:has(> #entry) {
 #entry .mood:nth-child(5) { background: #f7f3ff; }
 #entry .mood { box-shadow: none; }
 #entry .entryPain { grid-template-columns: repeat(11,minmax(0,1fr)); gap: 5px; }
+.noPainLabel { display:none; }
 #entry .entryPain .entryChoice {
   color: #523443;
   border-radius: 11px;

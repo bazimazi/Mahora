@@ -10,7 +10,7 @@ import { t, isFa, number, localize } from './language.js';
 import { pickerView, refreshSymptoms, revealSymptoms, searchSymptoms, setSymptomScope } from './symptom-picker.js';
 import { icon, face } from './icons.js';
 import { btn, esc } from './controls.js';
-import { canUndoMove, changedFields, readEntry } from './draft.js';
+import { canUndoMove, changedFields, readEntry, hasSavableAnswers, trackChoices, reverseChoice, setAnswer } from './draft.js';
 import { drop, paintReadings, updateAdvance } from './entry-readings.js';
 
 const minimum = '1900-01-01';
@@ -148,7 +148,8 @@ export function updateEntryDay(form,state) {
 const tick = `<i class="entryTick">${icon('check')}</i>`;
 function choice(day, name, value, art = '') {
   const checked = Array.isArray(day[name]) ? day[name].includes(value) : day[name] === value;
-  return btn('choose',art+`<span>${name === 'pain' ? number(value) : t(value)}</span>`+tick,'entryChoice',
+  const noPain=name==='pain' && value===0 ? `<span class="noPainLabel">${t('No pain')}</span>` : '';
+  return btn('choose',art+`<span>${name === 'pain' ? number(value) : t(value)}</span>`+noPain+tick,'entryChoice',
     `name="${name}" value="${value}" aria-pressed="${checked}"`);
 }
 function heading(name, title, extra = '') {
@@ -168,7 +169,11 @@ export function entryView(state, date, field, changeField) {
   return `${when(state,date,field)}
     <div class="entryFields">
     <h3 class="pickTitle" tabindex="-1">${t('What would you like to log?')}</h3>
-    ${btn('entryMode',icon('left')+t('Choose another section'),'pickAgain','value="topics"')}
+    <div class="topicBar">
+      ${btn('entryMode',icon('left')+t('All topics'),'pickAgain','value="topics"')}
+      ${btn('reverseChoice','','topicUndo','hidden')}
+      <span class="topicFeedback" role="status"></span>
+    </div>
     <div class="entryModes" role="group" aria-label="${t('Entry view')}">
       ${btn('entryMode',icon('Today')+t('Simple'),'','value="simple"')}
       ${btn('entryMode',icon('layers')+t('All sections'),'','value="all" aria-current="true"')}
@@ -202,7 +207,17 @@ export function entryView(state, date, field, changeField) {
         <textarea aria-labelledby="heading-notes" dir="auto" name="note" rows="4" maxlength="3000" spellcheck="false"
           placeholder="Anything you’d like to remember?">${esc(day.note || '')}</textarea>
       </section>
-      <section id="change">${changeField(day.context)}</section>
+      <section id="change">
+        <details class="cycleOptions" open>
+          <summary>${icon('refresh')}${t('Cycle change')}<small></small>${icon('right')}</summary>
+          ${changeField(day.context)}
+        </details>
+      </section>
+      <p class="emptyEntryHint" role="status" hidden>${t('To delete this entry, go to All topics and choose Delete entry.')}</p>
+      <div class="nextTopics" hidden>
+        <h4>${t('Other topics')}</h4>
+        <div role="group" aria-label="${t('Other topics')}"></div>
+      </div>
       ${state.data.days[date] ? btn('delete',icon('trash')+t('Delete entry'),'danger',`value="${date}"`) : ''}
     </div></div>`;
 }
@@ -211,11 +226,53 @@ function updateLabel(node, value) {
   if (node.textContent !== value) node.textContent = value;
 }
 
+export function updateSaveButton(form) {
+  const simple=form.classList.contains('simpleEntry');
+  const validEdit=form.classList.contains('hasEdits') && form.canSaveAnswers;
+  form.querySelector('.end .primary').disabled=form.entryDate>form.calendarState.today || (simple && !validEdit);
+}
+
+const answeredTopic=(draft,id)=>id==='notes' ? !!(draft.note || draft.context) : draft[id]!=null;
+
+function updateTopic(form,draft) {
+  const id=form.simpleSection;
+  form.querySelector('.emptyEntryHint').hidden=!id || !form.classList.contains('hasEdits') || form.canSaveAnswers;
+  updateLabel(form.querySelector('.cycleOptions summary small'),t(draft.context?'Answered':'Optional'));
+  const rest=form.querySelector('.nextTopics');
+  const chosen=answeredTopic(draft,id);
+  rest.hidden=!id || !chosen;
+  if (!id) return;
+  const undo=form.querySelector('.topicUndo');
+  const action=form.choiceHistory.get(id)?.action;
+  undo.hidden=!action;
+  if (action) {
+    const label=t(action==='undo'?'Undo':'Redo');
+    const title=t(groups.find(([key])=>key===id)[1]);
+    undo.setAttribute('aria-label',label+' · '+title);
+    if (undo.dataset.action!==action) {
+      undo.dataset.action=action;
+      undo.innerHTML=icon(action)+label;
+    }
+  }
+  if (!chosen) return;
+  for (const link of rest.querySelectorAll('button')) {
+    const answered=answeredTopic(draft,link.value);
+    link.classList.toggle('answered',answered);
+    if (answered) link.setAttribute('aria-description',t('Answered'));
+    else link.removeAttribute('aria-description');
+  }
+}
+
 export function updateEntry(form) {
   const draft = readEntry(form);
   const week = form.querySelector('.weekOpen');
   const changed = changedFields(form.initialEntry,draft).length>0;
   form.classList.toggle('hasEdits',changed);
+  form.canSaveAnswers=hasSavableAnswers(form.initialEntry,draft);
+  updateSaveButton(form);
+  trackChoices(form.choiceHistory,draft);
+  form.querySelector('.topicFeedback').textContent='';
+  updateTopic(form,draft);
   if (changed) week.setAttribute('aria-describedby','weekBlocked');
   else {
     week.removeAttribute('aria-describedby');
@@ -226,12 +283,13 @@ export function updateEntry(form) {
     delete form.moveOrigin;
     form.querySelector('.moveNotice')?.remove();
   }
-  const count = Object.values(draft).filter(v=>v != null).length;
+  const count = groups.filter(([id])=>answeredTopic(draft,id)).length;
   const text = isFa() ? number(count) + ' بخش تکمیل شده' : count + (count === 1 ? ' section filled' : ' sections filled');
-  updateLabel(form.querySelector('.entryCount'), count ? text : t('Add any detail'));
+  const empty = form.canSaveAnswers ? t('Remove change') : t('Add any detail');
+  updateLabel(form.querySelector('.entryCount'), count ? text : empty);
   for (const [id] of groups) {
     const link = form.querySelector(`[data-do=entryJump][value=${id}]`);
-    const filled = id==='notes' ? !!(draft.note || draft.context) : draft[id]!=null;
+    const filled = answeredTopic(draft,id);
     link.classList.toggle('filled',filled);
     const value = draft[id];
     const total = Array.isArray(value) ? value.length : 0;
@@ -256,9 +314,17 @@ export function updateEntry(form) {
 function updateProgress(form,draft) {
   const step = form.guideStep;
   updateAdvance(form,draft);
-  const answered = step === 'notes' ? !!(draft.note || draft.context) : draft[step] != null;
+  const answered = answeredTopic(draft,step);
   updateLabel(form.querySelector('.guideProgress small'),t(answered ? 'Answered' : 'Optional'));
   updateLabel(form.querySelector('.guideNext span'),t(answered ? 'Next' : 'Skip'));
+}
+
+function setHeadings(form,questions) {
+  for (const [key,,,question] of groups) {
+    const title=form.querySelector('#heading-'+key);
+    title.dataset.original ??= title.textContent;
+    title.textContent=questions ? t(question) : title.dataset.original;
+  }
 }
 
 function showStep(form,id,focus = true) {
@@ -266,6 +332,7 @@ function showStep(form,id,focus = true) {
   const index = groups.findIndex(([key])=>key === step);
   const last = index === groups.length - 1;
   form.guideStep = step;
+  form.querySelector('.cycleOptions').open=true;
   form.classList.toggle('guided',!!step);
   paintReadings(form);
   const advance = form.querySelector('.advanceDay');
@@ -275,12 +342,10 @@ function showStep(form,id,focus = true) {
     if (mode.value === (step ? 'steps' : 'all')) mode.setAttribute('aria-current','true');
     else mode.removeAttribute('aria-current');
   }
-  for (const [key,,,question] of groups) {
+  setHeadings(form,!!step);
+  for (const [key] of groups) {
     const section = form.querySelector('#'+key);
     section.hidden = !!step && step !== key;
-    const title = section.querySelector('h3');
-    title.dataset.original ??= title.textContent;
-    title.textContent = step ? t(question) : title.dataset.original;
   }
   form.querySelector('#change').hidden = !!step && !last;
   const remove = form.querySelector('[data-do=delete]');
@@ -326,6 +391,14 @@ function simpleSection(form,id,focus=true) {
   form.classList.add('simpleEntry');
   form.classList.toggle('picking',!section);
   form.simpleSection=section;
+  if (section==='notes') form.querySelector('.cycleOptions').open=id==='change' || !!form.elements.context.value;
+  setHeadings(form,true);
+  form.querySelector('.topicFeedback').textContent='';
+  form.querySelector('.nextTopics > div').innerHTML=section ?
+    groups.filter(([key])=>key!==section).map(([key,label,art])=>
+      btn('entryJump',icon(art)+t(label)+icon('check'),'',`value="${key}" aria-controls="${key}"`)).join('') : '';
+  updateTopic(form,readEntry(form));
+  updateSaveButton(form);
   const nav=form.querySelector('.entryNav');
   nav.querySelector('[value=notes] span').textContent=t('Notes and cycle changes');
   const modes=form.querySelector('.entryModes');
@@ -431,6 +504,15 @@ function pageMonth(form,state,dir,swipe = false) {
 export function entryAction(button, state) {
   const form = button.form;
   const action = button.dataset.do;
+  if (action==='reverseChoice') {
+    const field=form.simpleSection;
+    const next=reverseChoice(form.choiceHistory,field);
+    if (!next) return;
+    setAnswer(form,field,next.value);
+    updateEntry(form);
+    form.querySelector('.topicFeedback').textContent=t(next.action==='redo'?'Change undone':'Change redone');
+    return;
+  }
   if (action === 'entryMode') {
     if (button.hasAttribute('aria-current')) return;
     if (button.value==='topics') return simpleSection(form);
@@ -444,6 +526,7 @@ export function entryAction(button, state) {
       form.querySelector('.body').scrollTop=0;
     }
     form.classList.remove('simpleEntry','picking');
+    updateSaveButton(form);
     if (button.value === 'steps') return showStep(form,step);
     showStep(form,null);
     if (button.value==='simple') return simpleSection(form);
@@ -506,6 +589,7 @@ export function entryAction(button, state) {
 }
 
 export function mountEntry(form, state, focus, blocked, step) {
+  form.choiceHistory=new Map();
   form.openedOn = state.today;
   form.calendarState = state;
   form.cursor = form.entryDate;

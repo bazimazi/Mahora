@@ -26,8 +26,50 @@ export function readEntry(form) {
   return values;
 }
 
+export function setAnswer(editor, field, value) {
+  if (field === 'context') {
+    editor.elements.context.value = value || '';
+    return;
+  }
+  const selector = field === 'mood' ? '.mood' : `[name="${field}"]`;
+  for (const control of editor.querySelectorAll(selector)) {
+    const on = Array.isArray(value) ? value.includes(control.value) :
+      value != null && control.value === String(value);
+    control.setAttribute('aria-pressed',String(on));
+  }
+  if (field === 'symptoms' || field === 'impact') {
+    const none = editor.querySelector(field === 'symptoms' ? '[data-do=none]' : '[data-do=unaffected]');
+    none.setAttribute('aria-pressed',String(value?.length === 0));
+  }
+}
+
 export function changedFields(original, draft) {
   return fields.filter(field => !equal(original[field], draft[field]));
+}
+
+export function hasSavableAnswers(original,draft) {
+  return Object.values(draft).some(value=>value!=null) ||
+    (original.context!=null && Object.values(original).filter(value=>value!=null).length===1);
+}
+
+// Each editor owns one reversible change per structured topic. Never copy
+// free text or cycle context into this history, including on draft recovery.
+const reversible=['flow','mood','pain','symptoms','impact'];
+export function trackChoices(history,draft) {
+  for (const field of reversible) {
+    const last=history.get(field);
+    const value=draft[field];
+    if (last && equal(last.value,value)) continue;
+    history.set(field,last ? {value,previous:last.value,action:'undo'} : {value});
+  }
+}
+
+export function reverseChoice(history,field) {
+  const last=history.get(field);
+  if (!last?.action) return;
+  const next={value:last.previous,previous:last.value,action:last.action==='undo'?'redo':'undo'};
+  history.set(field,next);
+  return next;
 }
 
 export function draftChanges(form) {
