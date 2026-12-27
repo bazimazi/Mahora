@@ -22,8 +22,8 @@ import {
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
-import { checkinView, mountCheckin, restoreAnswer } from './checkin.js';
-import { entryView, mountEntry, updateEntry, entryAction, jumpEntry } from './entry.js';
+import { checkinView, mountCheckin, restoreAnswer, updateReviewDay } from './checkin.js';
+import { entryView, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay } from './entry.js';
 import { setSymptomScope } from './symptom-picker.js';
 import { readEntry, draftChanges, draftView } from './draft.js';
 import { journalChange, applyRevision, revisionView } from './undo.js';
@@ -234,6 +234,7 @@ const pass = (newPass = false, label = 'Passphrase') =>
     : '');
 
 function entry(d, focus, guided = false) {
+  if (d > today) throw Error('Choose a date through today.');
   show(data.days[d] ? 'Edit entry' : 'Log entry', entryView(state(),d,field,changeField),'Save entry','entry');
   const form = $('#entry');
   form.entryDate = d;
@@ -262,6 +263,7 @@ function reviewDraft(editor, destination) {
   const review = $('#entryReview');
   review.editor = editor;
   review.destination = destination;
+  updateDayNotice(review,editor);
   review.querySelector('.secondary').focus({ preventScroll: true });
   return true;
 }
@@ -764,6 +766,11 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
       refreshQueued = true;
       throw Error('Another window has made changes. Reload before editing.');
     }
+    // The local date can move backwards during a storage prompt or an
+    // asynchronous save. Existing later records must remain untouched.
+    const localDay = todayKey();
+    if (change?.changes.some(item=>item.date > localDay && item.after !== undefined))
+      throw Error('This date is ahead of your device date. Check the date before saving.');
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
     // Saving an unchanged form should not lose a real, recoverable edit.
@@ -810,8 +817,10 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   if (savedDays) $('.batchOpen')?.focus({ preventScroll: true });
   if (cover.active && !lockPending) cover.show(!!secret);
   if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
-  notify(message, !!draft.operation);
-  if (draft.openDate && !lockPending) {
+  const savedLabel = savedDate && savedEditor.openedOn !== todayKey() && !draft.openDate
+    ? t(message) + ' · ' + fmt(savedDate,'dated') : message;
+  notify(savedLabel, !!draft.operation);
+  if (draft.openDate && draft.openDate <= todayKey() && !lockPending) {
     entry(draft.openDate, undefined, !!savedEditor?.guideStep);
     if (savedDate) $('#entry .modalhead').insertAdjacentHTML('afterend',
       `<div class="priorEntrySaved" role="status">${icon('check')}${t(message)} · ${fmt(savedDate,'dated')}</div>`);
@@ -1111,6 +1120,13 @@ function drawCalendar(target = '.monthGrid .selected') {
 async function act(button) {
   const action = button.dataset.do,
     value = button.value;
+  const changedDay = syncLocalDay();
+  if (changedDay && action === 'mood' && !dialog.open) {
+    $('.checkin .mood[value="'+value+'"]')?.focus({preventScroll:true});
+    return notify('The date changed. Check today’s mood and tap again to save.');
+  }
+  // Date controls may have been replaced while resuming a suspended window.
+  if (changedDay && dialog.open && !button.isConnected) return;
   if (incoming && $('#settings') && !['close', 'language', 'storage'].includes(action))
     throw Error('Save or close Settings to load the latest journal first.');
   switch (action) {
@@ -1194,18 +1210,24 @@ async function act(button) {
       if (data) return entry(todayKey());
       $('#unlock input')?.focus();
       return;
+    case 'openToday': {
+      const editor = button.form;
+      if (!reviewDraft(editor,today)) entry(today,undefined,!!editor.guideStep);
+      return;
+    }
     case 'checkEntry': {
       const editor = button.form;
       if (editor.querySelector('.picker:not([hidden])')) throw Error('Choose “Use date” or close the date picker first.');
       if (!editor.reportValidity()) return;
       if (editor.elements.date.value !== editor.entryDate) throw Error('Check the entry date.');
       show('Review entry',checkinView(editor.entryDate,today,data),'Save entry','checkEntry');
-      return mountCheckin($('#checkEntry'),editor);
+      mountCheckin($('#checkEntry'),editor);
+      return updateDayNotice($('#checkEntry'),editor);
     }
     case 'editAnswer': {
       const editor = button.form.editor;
       restoreEditor(editor,'[data-do=checkEntry]');
-        if (value === 'symptoms') setSymptomScope(editor,'all');
+      if (value === 'symptoms') setSymptomScope(editor,'all');
       return jumpEntry(editor,value);
     }
     case 'restoreAnswer':
@@ -1423,6 +1445,7 @@ async function act(button) {
       return closeDialog();
     case 'saveDraft': {
       const { editor, destination } = $('#entryReview');
+      if (destination > today) throw Error('Choose a date through today.');
       restoreEditor(editor, '.end .primary');
       editor.elements.date.value = editor.entryDate;
       syncDates();
@@ -1564,6 +1587,7 @@ async function act(button) {
 }
 
 async function submit(form, openDate) {
+  syncLocalDay();
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
@@ -1801,6 +1825,7 @@ async function run(fn) {
       refreshQueued = false;
       refreshFromStorage();
     }
+    if (!cover.active) syncLocalDay();
     updateDraftWarning();
   }
 }
@@ -1925,6 +1950,7 @@ dialog.addEventListener('close', () => {
     pendingSave = pendingRestore = report = null;
     dialog.innerHTML = '';
     refreshFromStorage();
+    refreshDate();
   }
 });
 window.addEventListener('storage', (e) => {
@@ -1937,16 +1963,63 @@ window.addEventListener('storage', (e) => {
   if (e.key === reminderKey && !e.newValue) alertBox.hidden = true;
   if (e.key === key || e.key === null) refreshFromStorage();
 });
-function refreshDate() {
-  checkExpiry();
-  if (today !== todayKey() && !busy && !dialog.open) {
-    today = todayKey();
-    go(today);
-    if (data) render();
+function updateDayNotice(form, editor) {
+  form.querySelector('.dayChange')?.remove();
+  const date = editor.entryDate;
+  const future = date > today;
+  if (form.id === 'entry') {
+    form.querySelector('.end .primary').disabled = future;
+    form.querySelector('[data-do=checkEntry]').disabled = future;
+  } else if (form.id === 'entryReview') {
+    form.querySelector('[data-do=saveDraft]').disabled = future || form.destination > today;
+    form.querySelector('[data-do=discardDraft]').disabled = form.destination > today;
   }
+  if (editor.openedOn === today && !future && !(form.destination > today)) return;
+  const status = future || form.destination > today
+    ? t('This date is ahead of your device date. Check the date before saving.')
+    : isFa() ? `امروز ${fmt(today,'dated')} است. تاریخ این ثبت ${fmt(date,'dated')} می‌ماند.`
+      : `Today is ${fmt(today,'dated')}. This entry stays on ${fmt(date,'dated')}.`;
+  const shortcut = form.id === 'entry' && date !== today ?
+    btn('openToday',t('Open today')+icon('right'),'link') : '';
+  form.querySelector('.modalhead').insertAdjacentHTML('afterend',
+    `<div class="dayChange">${icon('Calendar')}<span role="status">${esc(status)}</span>${shortcut}</div>`);
 }
-setInterval(refreshDate, 30000);
+
+function syncLocalDay() {
+  const now = todayKey();
+  if (today === now) return false;
+  const panel = dialog.open && dialog.querySelector('#entry, #entryReview, #checkEntry');
+  // Other dialogs have their own date ranges. Refresh them on returning
+  // to the main view without replacing a partially filled form.
+  if (dialog.open && !panel) return false;
+  if (page !== 'Calendar' && selected === today) go(now);
+  today = now;
+  if (!data) return true;
+  render();
+  if (panel) {
+    const editor = panel.editor || panel;
+    updateEntryDay(editor,state());
+    updateDayNotice(editor,editor);
+    if (panel.id === 'checkEntry') updateReviewDay(panel,today,data);
+    if (panel !== editor) updateDayNotice(panel,editor);
+  }
+  return true;
+}
+
+function refreshDate() {
+  if (!checkExpiry() && !busy && !cover.active) syncLocalDay();
+}
+function scheduleDateCheck() {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  setTimeout(()=>{
+    refreshDate();
+    scheduleDateCheck();
+  },Math.min(30000,Math.max(1,midnight-now)));
+}
+scheduleDateCheck();
 document.addEventListener('visibilitychange', refreshDate);
+window.addEventListener('focus', refreshDate);
 function init() {
   try {
     snapshot = localStorage.getItem(key);

@@ -712,6 +712,43 @@ dialog:has(> #checkEntry) { width: min(96%, 548px); max-height: 94dvh; }
   font-weight: 550;
 }
 .priorEntrySaved .icon { width: 16px; height: 16px; }
+.dayChange {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 20px;
+  color: #543c70;
+  background: #f5f0fb;
+  border-bottom: 1px solid #e8def1;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.dayChange > .icon { width: 18px; height: 18px; }
+#entry:has(.dayChange) .returnToday { display: none; }
+.dayChange .link {
+  flex: none;
+  min-height: 40px;
+  margin-inline-start: auto;
+  padding-inline: 12px 7px;
+  color: #5c397d;
+  background: white;
+  border: 1px solid #e0d1ea;
+  border-radius: 20px;
+  font-size: 14px;
+  gap: 3px;
+}
+.dayChange .link .icon { width: 16px; }
+#entry .end button:disabled, #entryReview .draftActions button:disabled {
+  background: #eee7ed;
+  color: #675766;
+  cursor: default;
+}
+@media (max-width:590px), (max-height:540px) {
+  .dayChange { padding: 6px 13px; font-size: 13px; gap: 6px; }
+  .dayChange .link { font-size: 13px; padding-inline: 9px 5px; }
+  .dayChange > .icon { display: none; }
+}
 #checkEntry .end { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #checkEntry .end .nextCheckin { grid-column: 1 / -1; margin: 0; }
 #checkEntry .primary:disabled { background: #e8dde1; color: #70535d; box-shadow: none; }

@@ -52,14 +52,26 @@ export function checkinRows(original, draft, redo) {
   }).join('');
 }
 
-export function checkinView(date, today, data) {
+function nextOption(date, today, data) {
   const next = date < today ? add(date,1) : null;
   const title = next && (isFa() ? `پس از ذخیره، ${fmt(next,'dated')} را باز کن` : `Open ${fmt(next,'dated')} after saving`);
+  return next ? `<label class="nextCheckin"><input type="checkbox" name="continueEntry" value="${next}">
+      <span>${title}<small>${t(data.days[next] ? 'The next day has an entry. Its answers stay separate.' : 'No answers will be copied to the next day.')}</small></span></label>` : '';
+}
+
+export function checkinView(date, today, data) {
   return `<div class="checkinDate">${icon('Calendar')}<h3>${fmt(date,'full')}</h3></div>
     <div class="checkinRows"></div>
     <small class="checkinStatus" role="status"></small>
-    ${next ? `<label class="nextCheckin"><input type="checkbox" name="continueEntry" value="${next}">
-      <span>${title}<small>${t(data.days[next] ? 'The next day has an entry. Its answers stay separate.' : 'No answers will be copied to the next day.')}</small></span></label>` : ''}`;
+    ${nextOption(date,today,data)}`;
+}
+
+export function updateReviewDay(form,today,data) {
+  const date = form.editor.entryDate;
+  const next = form.querySelector('.nextCheckin');
+  if (date >= today) next?.remove();
+  else if (!next) form.querySelector('.end').insertAdjacentHTML('afterbegin',nextOption(date,today,data));
+  form.querySelector('.end .primary').disabled = date > today || !form.canSave;
 }
 
 function refreshReview(form, feedback) {
@@ -71,7 +83,8 @@ function refreshReview(form, feedback) {
   form.querySelector('.checkinRows').innerHTML = checkinRows(editor.initialEntry,draft,redoFields);
   form.querySelector('.checkinStatus').textContent = canSave ? feedback || t('Select any row to edit it.')
     : t('Add a detail to save, or delete an existing entry.');
-  form.querySelector('.end .primary').disabled = !canSave;
+  form.canSave = canSave;
+  form.querySelector('.end .primary').disabled = !canSave || editor.entryDate > editor.calendarState.today;
 }
 
 export function mountCheckin(form, editor) {

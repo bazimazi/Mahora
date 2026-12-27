@@ -66,7 +66,7 @@ function when(state, d, field) {
   return `<div class="entryWhen" id="entryWhen">
     <div class="entryBanner"><div><strong>${dayName(d,today)}</strong>
       ${cycle ? `<span>${dayLabel(cycle.day)}</span>` : ''}</div>
-      ${d !== today ? btn('entryDate',t('Today'),'returnToday',`value="${today}" aria-label="${t('Go to today')}"`) : ''}
+      ${btn('entryDate',t('Today'),'returnToday',`value="${today}" aria-label="${t('Go to today')}" ${d===today?'hidden':''}`)}
       ${btn('expandDates',icon('Calendar')+'<span>'+t('Month')+'</span>'+icon('right'),'expandDates','aria-controls="entryMonth" aria-expanded="false"')}
     </div>
     <div class="entryStrip grid" role="group" aria-label="${t('Nearby days')}" dir="${persian() ? 'rtl' : 'ltr'}">
@@ -75,6 +75,42 @@ function when(state, d, field) {
     <div id="entryMonth">${dateGrid(state,d,d)}</div>
     <div class="entryPrecise">${field('date','Jump to date',d)}</div>
   </div>`;
+}
+
+// Update only the date controls. The answer buttons, keyboard focus in
+// a note, symptom search and partially edited date input all stay intact.
+export function updateEntryDay(form,state) {
+  const {today} = state;
+  const date = form.entryDate;
+  const cursor = form.cursor > today ? today : form.cursor;
+  const strip = form.querySelector('.entryStrip');
+  const calendar = form.querySelector('#entryMonth');
+  const focused = document.activeElement;
+  const oldPanel = strip.contains(focused) ? strip : calendar.contains(focused) ? calendar : null;
+  Object.assign(form.calendarState,state);
+  form.cursor = cursor;
+  const banner = form.querySelector('.entryBanner');
+  const cycle = cycleAt(state.stats,today,date);
+  banner.querySelector('div').innerHTML = `<strong>${dayName(date,today)}</strong>` +
+    (cycle ? `<span>${dayLabel(cycle.day)}</span>` : '');
+  const reset = banner.querySelector('.returnToday');
+  reset.value = today;
+  reset.hidden = date===today;
+  if (form.elements.date.type==='date') form.elements.date.max = today;
+  const active = date > today ? today : date;
+  strip.innerHTML = nearbyDays(active,today).map(day=>dateKey(day,state,date,active,true)).join('');
+  calendar.innerHTML = dateGrid(state,date,cursor);
+  localize(calendar);
+  if (oldPanel) {
+    const same = [...oldPanel.querySelectorAll('button:not(:disabled)')].find(b=>
+      b.dataset.do===focused.dataset.do && b.value===focused.value);
+    const destination = same || oldPanel.querySelector('[tabindex="0"]');
+    if (destination?.classList.contains('entryDay')) {
+      oldPanel.querySelector('[tabindex="0"]').tabIndex = -1;
+      destination.tabIndex = 0;
+    }
+    destination?.focus({preventScroll:true});
+  }
 }
 
 function drop(flow) {
@@ -359,6 +395,8 @@ export function entryAction(button, state) {
 }
 
 export function mountEntry(form, state, focus, blocked, guided) {
+  form.openedOn = state.today;
+  form.calendarState = state;
   form.cursor = form.entryDate;
   const title = form.querySelector('#title');
   title.insertAdjacentHTML('afterend',`<a class="editingDate" href="#entryWhen" aria-label="${t('Jump to date')} · ${fmt(form.entryDate,'day')}">
