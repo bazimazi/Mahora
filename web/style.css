@@ -1,3 +1,9 @@
+@font-face {
+  font-family: Vazirmatn;
+  src: url('vazirmatn.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root {
   --ink: #32232c;
   --wine: #a92c50;
@@ -85,7 +91,7 @@
   margin-bottom: 12px;
 }
 .report ul {
-  padding-left: 23px;
+  padding-inline-start: 23px;
 }
 .report {
   min-width: 0;
@@ -247,8 +253,8 @@ h1 {
 }
 .heading span {
   color: var(--muted);
-  padding-left: 20px;
-  border-left: 1px solid #d8cdd0;
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid #d8cdd0;
   font-size: 15px;
 }
 .primary,
@@ -383,7 +389,7 @@ small {
   width: 18px;
 }
 .arrows .link {
-  margin-right: 6px;
+  margin-inline-end: 6px;
   font-size: 13px;
 }
 .grid {
@@ -542,7 +548,7 @@ small {
   width: 16px;
 }
 .quickrow small {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .badge {
   display: grid;
@@ -662,7 +668,7 @@ table {
   border-collapse: collapse;
   width: 100%;
   margin: 17px 0 22px;
-  text-align: left;
+  text-align: start;
   font-size: 15px;
 }
 th,
@@ -709,7 +715,7 @@ meter::-webkit-meter-optimum-value {
   padding: 20px 0;
   width: 100%;
   justify-content: space-between;
-  text-align: left;
+  text-align: start;
 }
 .entryrow span {
   display: block;
@@ -747,6 +753,20 @@ dialog {
 dialog::backdrop {
   background: #29132060;
   backdrop-filter: blur(4px);
+}
+dialog > form {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+dialog > form > .body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 14px;
+}
+dialog > form > :is(.modalhead, .end) {
+  position: static;
+  flex: none;
 }
 .modalhead,
 .end {
@@ -822,7 +842,7 @@ textarea {
 }
 .monthTitle {
   font: inherit;
-  text-align: left;
+  text-align: start;
   min-height: 40px;
   gap: 5px;
   line-height: 1.1;
@@ -836,7 +856,7 @@ textarea {
 .dateButton {
   width: 100%;
   justify-content: space-between;
-  text-align: left;
+  text-align: start;
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -940,7 +960,7 @@ input[type='checkbox'] {
 }
 .gate form {
   padding-inline: 0;
-  text-align: left;
+  text-align: start;
 }
 .error {
   color: #a21735;
@@ -1193,7 +1213,7 @@ input[type='checkbox'] {
     margin: auto auto 0;
     width: 100%;
     border-radius: 22px 22px 0 0;
-    max-height: 94dvh;
+    max-height: calc(94dvh - env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
   }
   .end {
@@ -1421,7 +1441,7 @@ input[type='checkbox'] {
 .dayLink {
   display: grid;
   grid-template-columns: 65px 1fr 18px;
-  text-align: left;
+  text-align: start;
   width: 100%;
   gap: 8px;
   align-items: center;
@@ -1515,5 +1535,88 @@ input[type='checkbox'] {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+footer {
+  flex-wrap: wrap;
+}
+.language {
+  min-height: 40px;
+  padding-inline: 12px;
+  color: var(--wine);
+  border-radius: 20px;
+  font-size: 14px;
+  background: var(--pink);
+}
+.languageRow {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+:lang(fa) .grid,
+.language[lang='fa'],
+:root[lang='fa'] {
+  font-family: Vazirmatn, Tahoma, sans-serif;
+  --display: Vazirmatn, Tahoma, sans-serif;
+}
+:root[lang='fa'] :is(.brand, h1, h2, h3, .eyebrow) {
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+:root[lang='fa'] .hero h2 {
+  font-weight: 650;
+  font-size: clamp(29px, 3vw, 44px);
+  margin: 9px 0;
+}
+:root[lang='fa'] .hero {
+  position: relative;
+  isolation: isolate;
+  background: #ffdbd4;
+}
+:root[lang='fa'] .hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: scaleX(-1);
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #ffebe6eb, #ffe5deaa 39%, transparent 70%),
+    url(dawn.jpg) center/cover;
+}
+:root[lang='fa'] .hero p {
+  line-height: 1.85;
+}
+:root[lang='fa']
+  :is(.arrows, .dayLink, .entryrow, .quickrow, .link, [data-do='report'])
+  .icon:last-child {
+  transform: scaleX(-1);
+}
+:root[lang='fa'] :is(.danger, .primary, .secondary) {
+  white-space: normal;
+}
+:root[lang='fa'] :is([name='confirmation'], [name='confirm'], input[type='time'], input[type='date']) {
+  direction: ltr;
+}
+.note,
+.excerpt {
+  unicode-bidi: plaintext;
+}
+@media (max-width: 600px) {
+  :root[lang='fa'] .hero::before {
+    background-position: 69% center;
+  }
+  :root[lang='fa'] .hero .actions {
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  :root[lang='fa'] .hero h2 {
+    font-size: 28px;
+  }
+  footer {
+    gap: 6px;
+  }
+  footer .language {
+    padding-inline: 9px;
+    font-size: 13px;
   }
 }

@@ -4,6 +4,7 @@ import {
   blank,
   contexts,
   flows,
+  isUsual,
   revisePeriod,
   setDay,
   symptoms,
@@ -22,6 +23,18 @@ import {
 } from './dates.js';
 import { makeKey, openVault, seal } from './vault.js';
 import {
+  startLocale,
+  localize,
+  t,
+  isFa,
+  number,
+  changeLanguage,
+  languageButton,
+  languageKey,
+  searchKey,
+  setLocale,
+} from './language.js';
+import {
   brand,
   btn,
   care,
@@ -39,6 +52,7 @@ import { icon } from './icons.js';
 import { visitSummary, summaryPreview, summaryText } from './summary.js';
 import { readBackup, describeBackup } from './recovery.js';
 
+startLocale();
 const $ = (selector) => document.querySelector(selector);
 const root = $('#root'),
   dialog = $('dialog');
@@ -50,6 +64,7 @@ const reminders = reminderService((message) => {
     `<span>${message}</span>` +
     btn('openCheckin', 'Open', 'link') +
     tool('dismiss', 'close', 'Dismiss reminder');
+  localize(alertBox);
   alertBox.hidden = false;
 });
 let filters = { weeks: 8, focus: '', week: null };
@@ -75,13 +90,14 @@ const go = (d) => {
 };
 const notify = (message) => {
   clearTimeout(toastTimer);
-  $('#toast').textContent = message;
+  $('#toast').textContent = t(message);
   toastTimer = setTimeout(() => ($('#toast').textContent = ''), 3200);
 };
 const render = () => {
   useDates(data.calendar);
   stats = analyze(data, today);
   root.innerHTML = view(state());
+  localize(root);
   limit = 30;
 };
 function show(title, contents, save = '', id = '') {
@@ -89,6 +105,7 @@ function show(title, contents, save = '', id = '') {
     <div class="row modalhead"><h2 id="title">${title}</h2>${tool('close', 'close', 'Close')}</div>
     <div class="body">${contents}<div role="alert" class="error"></div></div>
     ${save ? `<div class="end">${btn('close', 'Cancel', 'secondary')}<button class="primary">${save}</button></div>` : ''}</form>`;
+  localize(dialog);
   if (!dialog.open) dialog.showModal();
   else dialog.querySelector('.modalhead button').focus();
   dialog.scrollTop = 0;
@@ -98,7 +115,7 @@ const field = (name, label, value) =>
   solar()
     ? `<div class="solarDate"><input type="hidden" name="${name}" value="${value}">
   ${btn('pickDate', `<span>${label}<bdi>${fmt(value, 'day')}</bdi></span>${icon('pen')}`, 'dateButton')}
-  <div class="picker" hidden>${dateOptions(value, today)}<div class="row"><small>${value} · Gregorian</small>${btn('applyDate', 'Use date', 'secondary')}</div></div></div>`
+  <div class="picker" hidden>${dateOptions(value, today)}<div class="row"><small>${value} · ${t('Gregorian')}</small>${btn('applyDate', 'Use date', 'secondary')}</div></div></div>`
     : `<label>${label}<input type="date" name="${name}" required min="1900-01-01" max="${today}" value="${value}"></label>`;
 function syncDates() {
   for (const group of dialog.querySelectorAll('.solarDate')) {
@@ -156,7 +173,7 @@ function entry(d, focus) {
       'pain',
       Array.from({ length: 11 }, (_, i) => i),
     )}<small>0 is no pain. 10 is the worst imaginable.</small></section>
-    <label id="notes">Notes<textarea name="note" rows="3" maxlength="3000" spellcheck="false" placeholder="Anything you’d like to remember?">${esc(day.note || '')}</textarea></label>
+    <label id="notes">Notes<textarea dir="auto" name="note" rows="3" maxlength="3000" spellcheck="false" placeholder="Anything you’d like to remember?">${esc(day.note || '')}</textarea></label>
     <section>${changeField(day.context)}</section>
     ${data.days[d] ? btn('delete', icon('trash') + 'Delete entry', 'danger', `value="${d}"`) : ''}`,
     'Save entry',
@@ -171,7 +188,7 @@ function entry(d, focus) {
     if (!input.validity.valid) return;
     const next = input.value;
     if (next === d) return;
-    if (dirty && !window.confirm('Discard your changes and open the other date?')) {
+    if (dirty && !window.confirm(t('Discard your changes and open the other date?'))) {
       input.value = d;
       return;
     }
@@ -185,6 +202,16 @@ function entry(d, focus) {
     if (e.target.closest('[aria-pressed]')) dirty = true;
   };
 }
+function cycleLengthField(placeholder) {
+  return `<label>Usual cycle length in days (optional)<input name="usual" ${isFa() ? 'type="text" inputmode="numeric"' : 'type="number" min="10" max="120"'} value="${number(data.usual || '')}" placeholder="${placeholder}"></label>`;
+}
+function readLength(value) {
+  const raw = searchKey(value);
+  if (!raw) return 0;
+  if (!/^\d{2,3}$/.test(raw) || !isUsual(Number(raw)) || Number(raw) === 0)
+    throw Error('Enter a cycle length of 10 to 120 days or leave it blank.');
+  return Number(raw);
+}
 function period(d) {
   const p = stats.periods.find((p) => p.start <= d && p.end >= d);
   show(
@@ -192,7 +219,7 @@ function period(d) {
     `<p>Mark the days you had your period. If it’s still going, log through today.</p>
     ${field('start', 'First day', p?.start || d)}${field('end', 'Last day logged', p?.end || d)}
     <p id="interval"></p><small>Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.</small>
-    <label>Usual cycle length in days (optional)<input type="number" name="usual" min="10" max="120" value="${data.usual || ''}" placeholder="If known, e.g. 29"></label>
+    ${cycleLengthField('If known, e.g. 29')}
     ${p ? btn('removePeriod', icon('trash') + 'Remove period', 'danger', `value="${p.start}"`) : ''}`,
     'Save period',
     'period',
@@ -205,7 +232,12 @@ function period(d) {
     end.min = start.value;
     syncDates();
     const n = (Date.parse(end.value) - Date.parse(start.value)) / 86400000 + 1;
-    $('#interval').textContent = n > 0 ? n + ' day' + (n === 1 ? '' : 's') + ' of flow' : '';
+    $('#interval').textContent =
+      n > 0
+        ? isFa()
+          ? number(n) + ' روز خون‌ریزی'
+          : n + ' day' + (n === 1 ? '' : 's') + ' of flow'
+        : '';
   };
   let endChosen = !!p;
   start.onchange = () => {
@@ -251,8 +283,8 @@ function settings() {
     `<label class="option"><input name="${name}" type="checkbox" ${data[name] ? 'checked' : ''}>${label}</label>`;
   show(
     'Settings',
-    `<h3>Cycle & calendar</h3>
-    <label>Usual cycle length in days (optional)<input name="usual" type="number" min="10" max="120" value="${data.usual || ''}" placeholder="Leave blank if unknown"></label>
+    `<div class="row languageRow"><span>Language</span>${languageButton()}</div><h3>Cycle & calendar</h3>
+    ${cycleLengthField('Leave blank if unknown')}
     ${option('estimates', 'Show next period estimates')}
     ${stats.boundary ? '<small>Cycle changes in Insights also control when estimates appear. Your previous usual length won’t be reused after a restart.</small>' : ''}
     <label>Calendar & date labels<select name="calendar">${Object.entries(calendarNames)
@@ -262,7 +294,7 @@ function settings() {
       )
       .join('')}</select></label>
     <label>First day of the week<select name="weekStart"><option>Sunday</option><option ${data.monday ? 'selected' : ''}>Monday</option><option ${data.saturday ? 'selected' : ''}>Saturday</option></select></label>
-    <small>The app stays in English. Saved files use Gregorian dates.</small>
+    <small>Saved files use Gregorian dates.</small>
     <h3>Privacy & data</h3>
     <p>Records stay in this app or browser profile. No account, sync or analytics. Clearing site data or uninstalling can erase your records.</p>
     <p>${secret ? 'Passphrase encryption is on. Mahora locks after five inactive minutes. Unsaved edits are discarded.' : 'Protection is off. Anyone with access to this profile may see saved records.'}</p>
@@ -289,7 +321,8 @@ function locked() {
   dialog.innerHTML = '';
   page = 'Today';
   go(today);
-  root.innerHTML = `<main class="gate card">${brand}<h1>Welcome back</h1><form id="unlock">${pass()}<div class="error" role="alert"></div><button class="primary">Unlock</button></form><div class="stack">${btn('restore', 'Check or restore backup', 'secondary')}${btn('erase', 'Erase local data', 'danger')}</div></main>`;
+  root.innerHTML = `<main class="gate card">${brand}<h1>Welcome back</h1><form id="unlock">${pass()}<div class="error" role="alert"></div><button class="primary">Unlock</button></form><div class="stack">${btn('restore', 'Check or restore backup', 'secondary')}${btn('erase', 'Erase local data', 'danger')}${languageButton()}</div></main>`;
+  localize(root);
 }
 function expireSession() {
   if (secret) locked();
@@ -345,6 +378,10 @@ async function commit(next, message, nextSecret = secret) {
   if (navigator.locks) await navigator.locks.request(key, write);
   else write();
   snapshot = value;
+  if (!next) {
+    localStorage.removeItem(languageKey);
+    setLocale('en');
+  }
   data = next || blank();
   pendingSave = pendingRestore = report = null;
   secret = nextSecret;
@@ -465,6 +502,23 @@ async function act(button) {
   const action = button.dataset.do,
     value = button.value;
   switch (action) {
+    case 'language': {
+      const draft = $('#settings') ? new FormData($('#settings')) : null;
+      changeLanguage();
+      alertBox.hidden = true;
+      $('#toast').textContent = '';
+      if (!data) return init();
+      render();
+      if (draft) {
+        settings();
+        const inputs = $('#settings').elements;
+        for (const key of ['calendar', 'weekStart']) inputs[key].value = draft.get(key);
+        inputs.usual.value = number(searchKey(draft.get('usual')));
+        inputs.estimates.checked = draft.has('estimates');
+        $('#settings .language').focus();
+      }
+      return;
+    }
     case 'context':
       return changeDate(today);
     case 'reviewChanges':
@@ -485,7 +539,8 @@ async function act(button) {
         const d = button.previousElementSibling.value;
         panel.querySelector('.dateParts').outerHTML = dateOptions(d, today);
         readParts(panel);
-        panel.querySelector('small').textContent = d + ' · Gregorian';
+        localize(panel);
+        panel.querySelector('small').textContent = d + ' · ' + t('Gregorian');
         panel.hidden = false;
         panel.querySelector('select').focus();
       }
@@ -526,6 +581,7 @@ async function act(button) {
     case 'week':
       filters.week = Number(value);
       $('#patterns').innerHTML = patternView(state());
+      localize($('#patterns'));
       document.querySelector('#patterns [aria-pressed=true]')?.focus({ preventScroll: true });
       return;
     case 'page':
@@ -571,6 +627,7 @@ async function act(button) {
     case 'more':
       limit += 30;
       $('#results').innerHTML = history(state(), $('#search').value, limit);
+      localize($('#results'));
       return;
     case 'close':
       return closeDialog();
@@ -600,10 +657,14 @@ async function act(button) {
     case 'delete':
       return confirmAction(
         'Delete entry',
-        'Remove all data for ' +
-          fmt(value, 'day') +
-          '? This can split a period.' +
-          (data.days[value]?.context ? ' Removing this cycle change will recalculate estimates.' : ''),
+        isFa()
+          ? `همه اطلاعات ${fmt(value, 'day')} حذف شود؟ ممکن است یک قاعدگی به دو بخش تقسیم شود.${data.days[value]?.context ? ' حذف این تغییر چرخه باعث محاسبه دوباره تخمین‌ها می‌شود.' : ''}`
+          : 'Remove all data for ' +
+              fmt(value, 'day') +
+              '? This can split a period.' +
+              (data.days[value]?.context
+                ? ' Removing this cycle change will recalculate estimates.'
+                : ''),
         'confirmedDelete',
         value,
       );
@@ -761,7 +822,7 @@ async function submit(form) {
         b = f.get('end');
       const original = stats.periods.find((p) => p.start === form.dataset.start);
       revisePeriod(next, original, a, b, today);
-      next.usual = Number(f.get('usual'));
+      next.usual = readLength(f.get('usual'));
       if (page === 'Calendar') go(a);
       return commit(next, 'Period saved');
     }
@@ -772,7 +833,7 @@ async function submit(form) {
       else delete next.saturday;
       if (f.get('calendar') === 'us') delete next.calendar;
       else next.calendar = f.get('calendar');
-      next.usual = Number(f.get('usual'));
+      next.usual = readLength(f.get('usual'));
       return commit(next, 'Settings saved');
     case 'erase':
       page = 'Today';
@@ -822,7 +883,7 @@ async function run(fn) {
       e instanceof DOMException ? 'Unable to save. Check storage space and permissions.' : e.message;
     const alert = dialog.open ? $('dialog .error') : $('#root .error');
     if (alert) {
-      alert.textContent = message;
+      alert.textContent = t(message);
       alert.scrollIntoView({ block: 'center' });
     } else notify(message);
   } finally {
@@ -842,7 +903,7 @@ document.addEventListener('change', (e) => {
     const group = e.target.closest('.dateParts');
     const date = readParts(group);
     const caption = group.parentElement.querySelector('small');
-    if (caption) caption.textContent = date + ' · Gregorian';
+    if (caption) caption.textContent = date + ' · ' + t('Gregorian');
     return;
   }
   const { id, value } = e.target;
@@ -851,12 +912,14 @@ document.addEventListener('change', (e) => {
   else filters.focus = value;
   filters.week = null;
   $('#patterns').innerHTML = patternView(state());
+  localize($('#patterns'));
   $('#' + id).focus({ preventScroll: true });
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'search') {
     limit = 30;
     $('#results').innerHTML = history(state(), e.target.value);
+    localize($('#results'));
   }
 });
 dialog.addEventListener('cancel', (e) => {
@@ -890,7 +953,8 @@ function init() {
     if (stored?.format === 'mahora-1') return locked();
     data = snapshot ? validate(stored) : blank();
   } catch {
-    root.innerHTML = `<main class="gate card">${brand}<h2>Records unavailable</h2><p>Check storage permissions or restore an encrypted backup. Existing data hasn’t been overwritten.</p>${btn('restore', 'Restore from backup', 'secondary')}</main>`;
+    root.innerHTML = `<main class="gate card">${brand}<h2>Records unavailable</h2><p>Check storage permissions or restore an encrypted backup. Existing data hasn’t been overwritten.</p>${btn('restore', 'Restore from backup', 'secondary')}${languageButton()}</main>`;
+    localize(root);
     return;
   }
   render();

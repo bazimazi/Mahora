@@ -1,4 +1,5 @@
 import { todayKey, add } from './model.js';
+import { isFa, t } from './language.js';
 
 // Keep device-specific reminders separate from the health vault and backups.
 // This module never needs to know whether a record exists or the vault is locked.
@@ -67,13 +68,13 @@ export function reminderService(onMessage) {
 
   async function deliver(system) {
     if (!system) return onMessage(reminderText);
-    if (windows) return windows.postMessage('daily-check-in');
+    if (windows) return windows.postMessage(isFa() ? 'daily-check-in-fa' : 'daily-check-in');
     try {
       if (Notification.permission !== 'granted') throw Error();
       const worker = await navigator.serviceWorker.getRegistration();
       if (!worker?.active) throw Error();
-      await worker.showNotification('Mahora', {
-        body: reminderText,
+      await worker.showNotification(t('Mahora'), {
+        body: t(reminderText),
         tag: 'mahora-check-in',
         icon: './icon-192.png',
         silent: true,

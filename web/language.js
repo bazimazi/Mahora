@@ -1,0 +1,463 @@
+// Exact UI labels only. The English values in forms and stored records are stable identifiers.
+const labels = {
+  'Enter a cycle length of 10 to 120 days or leave it blank.':
+    'طول چرخه را بین ۱۰ تا ۱۲۰ روز وارد کنید یا خالی بگذارید.',
+  Mahora: 'ماهورا',
+  Today: 'امروز',
+  Calendar: 'تقویم',
+  Insights: 'گزارش‌ها',
+  Journal: 'یادداشت‌ها',
+  Main: 'منوی اصلی',
+  Settings: 'تنظیمات',
+  Language: 'زبان',
+  'Lock now': 'قفل کردن',
+  'Daily reminder': 'یادآور روزانه',
+  'Log entry': 'ثبت روزانه',
+  'Full check-in': 'ثبت جزئیات',
+  'Log period': 'ثبت قاعدگی',
+  'Edit period': 'ویرایش قاعدگی',
+  'Edit entry': 'ویرایش روز',
+  'Log your last period to start learning your cycle patterns.':
+    'برای آشنایی با الگوی چرخه‌تان، آخرین قاعدگی را ثبت کنید.',
+  'Track your cycle': 'پیگیری چرخه',
+  'My cycle': 'چرخه من',
+  'Estimates paused': 'تخمین متوقف است',
+  'A fresh start': 'شروع دوباره',
+  'Review changes': 'مرور تغییرات',
+  'About cycle estimates': 'درباره تخمین چرخه',
+  'How are you feeling?': 'امروز چه حسی دارید؟',
+  Great: 'عالی',
+  Good: 'خوب',
+  Okay: 'معمولی',
+  Low: 'گرفته',
+  Awful: 'خیلی بد',
+  Symptoms: 'علائم',
+  'Add symptoms': 'ثبت علائم',
+  'No symptoms': 'بدون علامت',
+  'No symptom check-in yet': 'هنوز علائمی ثبت نکرده‌اید',
+  'Quick log': 'ثبت سریع',
+  Flow: 'خون‌ریزی',
+  Pain: 'درد',
+  Notes: 'یادداشت',
+  'Edit note': 'ویرایش یادداشت',
+  Period: 'قاعدگی',
+  'Estimated start': 'شروع احتمالی',
+  Entry: 'ثبت روزانه',
+  'Previous month': 'ماه قبل',
+  'Next month': 'ماه بعد',
+  'Jump to date': 'رفتن به تاریخ',
+  'Go to date': 'نمایش تاریخ',
+  Year: 'سال',
+  Month: 'ماه',
+  Day: 'روز',
+  Date: 'تاریخ',
+  'Use date': 'انتخاب تاریخ',
+  Gregorian: 'میلادی',
+  'Privacy & storage': 'حریم خصوصی و ذخیره‌سازی',
+  'Tracking guide': 'راهنمای پیگیری',
+  'Encrypted on this device': 'رمزگذاری‌شده در این دستگاه',
+  'Estimated period start window': 'بازه احتمالی شروع قاعدگی',
+  'You can log this day once it arrives.': 'وقتی این روز فرا برسد می‌توانید آن را ثبت کنید.',
+  'No entry for this day.': 'چیزی برای این روز ثبت نشده است.',
+  'Select a day to see its details. Estimates can shift and should never be used for contraception.':
+    'برای دیدن جزئیات، یک روز را انتخاب کنید. تاریخ‌های تخمینی ممکن است تغییر کنند. هرگز برای پیشگیری از بارداری به آن‌ها تکیه نکنید.',
+  'Load more': 'نمایش بیشتر',
+  'No matching entries': 'موردی پیدا نشد',
+  'Your journal is ready': 'دفتر شما آماده است',
+  'Try another date, feeling or symptom.': 'تاریخ، حال یا علامت دیگری را جست‌وجو کنید.',
+  'Keep a record of your flow, moods, symptoms and notes.':
+    'خون‌ریزی، حال روحی، علائم و یادداشت‌های خود را اینجا ثبت کنید.',
+  'Search dates, symptoms and notes': 'جست‌وجوی تاریخ، علائم و یادداشت‌ها',
+  'Search journal': 'جست‌وجوی یادداشت‌ها',
+  'How estimates work': 'تخمین‌ها چگونه محاسبه می‌شوند؟',
+  'Day 1 is the first logged day of a period. Consecutive flow days count as one period. Spotting is separate. A missing day splits a period.':
+    'اولین روز ثبت‌شده قاعدگی، روز اول چرخه است. روزهای پی‌درپی خون‌ریزی یک قاعدگی محسوب می‌شوند. لکه‌بینی جداگانه ثبت می‌شود. اگر روزی را ثبت نکنید، قاعدگی به دو بخش تقسیم می‌شود.',
+  'We use the middle length (median) of up to six recent cycles, or your usual length until two starts are logged. The estimate spans at least three days either side and includes the shortest and longest recent cycles.':
+    'از میانه طول حداکثر شش چرخه اخیر استفاده می‌کنیم. تا پیش از ثبت دو شروع، مبنا طول معمول چرخه شماست. بازه تخمین دست‌کم سه روز قبل و بعد از تاریخ میانی را در بر می‌گیرد و کوتاه‌ترین و بلندترین چرخه‌های اخیر را هم پوشش می‌دهد.',
+  'Recording a cycle change pauses estimates. Intervals during or across a pause are excluded. After a restart, we wait for two new starts and ignore the previous usual length.':
+    'با ثبت تغییر در چرخه، تخمین متوقف می‌شود. فاصله‌هایی که با این وقفه هم‌پوشانی دارند محاسبه نمی‌شوند. پس از شروع دوباره، به جای طول معمول قبلی، دو شروع جدید قاعدگی مبنای تخمین خواهند بود.',
+  'This planning range is unvalidated. Missed logs, hormonal changes, pregnancy and irregular cycles can make it unreliable. Never use it for contraception, fertility timing or diagnosis.':
+    'اعتبار این بازه برای برنامه‌ریزی تأیید نشده است. ثبت ناقص، تغییرات هورمونی، بارداری و چرخه‌های نامنظم می‌توانند دقت آن را کاهش دهند. هرگز برای پیشگیری از بارداری، تعیین زمان باروری یا تشخیص بیماری از آن استفاده نکنید.',
+  'When to seek care': 'چه زمانی به پزشک مراجعه کنیم؟',
+  'Talk with a clinician if bleeding disrupts your life, lasts more than seven days, occurs between periods, or comes with severe pain. Seek urgent medical help for severe or worsening pelvic pain that painkillers haven’t helped.':
+    'اگر خون‌ریزی زندگی روزمره‌تان را مختل می‌کند، بیش از هفت روز طول می‌کشد، بین دو قاعدگی رخ می‌دهد یا با درد شدید همراه است، با پزشک مشورت کنید. اگر درد لگن شدید یا رو به افزایش است و با مسکن بهتر نشده، فوراً کمک پزشکی بگیرید.',
+  'Sources · NHS, Heavy periods and Period pain':
+    'منبع · خدمات ملی سلامت بریتانیا، خون‌ریزی شدید و درد قاعدگی',
+  'Recent cycle lengths': 'طول چرخه‌های اخیر',
+  'Cycle length in days by start date': 'طول چرخه به روز، بر اساس تاریخ شروع',
+  'Symptom patterns': 'الگوی علائم',
+  'Time range': 'بازه زمانی',
+  Symptom: 'علامت',
+  'Any symptom': 'هر نوع علامت',
+  'Check in today': 'ثبت وضعیت امروز',
+  'Also on period days': 'هم‌زمان با قاعدگی',
+  'Symptom-free days': 'روزهای بدون علامت',
+  'Weekly symptom check-ins': 'ثبت هفتگی علائم',
+  'Other check-in': 'سایر ثبت‌ها',
+  Unrecorded: 'ثبت‌نشده',
+  'No symptom check-ins this week.': 'این هفته گزارشی از علائم ثبت نشده است.',
+  'Each column counts seven days. Only days with a symptom check-in contribute to the totals. Select a week to review its entries.':
+    'هر ستون هفت روز را نشان می‌دهد. فقط روزهایی که وضعیت علائم را ثبت کرده‌اید محاسبه می‌شوند. برای دیدن جزئیات، یک هفته را انتخاب کنید.',
+  'All symptoms in this range': 'همه علائم در این بازه',
+  'Cycle history': 'سابقه چرخه',
+  'Typical cycle': 'طول معمول چرخه',
+  'Last period start': 'شروع آخرین قاعدگی',
+  Start: 'شروع',
+  'Flow logged': 'خون‌ریزی',
+  Cycle: 'چرخه',
+  Current: 'جاری',
+  Excluded: 'محاسبه‌نشده',
+  'Cycle changes': 'تغییرات چرخه',
+  'Record a change such as pregnancy or a new contraceptive to pause estimates.':
+    'برای توقف تخمین، تغییری مثل بارداری یا شروع روش جدید پیشگیری را ثبت کنید.',
+  'Estimates restarted': 'تخمین از سر گرفته شد',
+  'Earlier changes are in Journal.': 'تغییرات قبلی در بخش یادداشت‌ها هستند.',
+  'Update or restart': 'تغییر یا شروع دوباره',
+  'Log a change': 'ثبت تغییر',
+  'Visit summary': 'خلاصه برای پزشک',
+  'Review selected entries together or save a copy for your appointment.':
+    'موارد دلخواه را مرور کنید یا نسخه‌ای برای ملاقات با پزشک ذخیره کنید.',
+  'Create summary': 'تهیه خلاصه',
+  'Keep logging as usual. Restart estimates in Insights when you’re ready.':
+    'همچنان وضعیت خود را ثبت کنید. هر وقت آماده بودید، در بخش گزارش‌ها تخمین را دوباره شروع کنید.',
+  'Estimates are off in Settings.': 'تخمین در تنظیمات خاموش است.',
+  'Log two period starts on or after the restart date for a new estimate.':
+    'برای تخمین جدید، دو شروع قاعدگی از تاریخ شروع دوباره به بعد ثبت کنید.',
+  'Add a period to start tracking.': 'برای شروع پیگیری، یک قاعدگی ثبت کنید.',
+  'Log another period or enter your usual cycle length in Settings.':
+    'یک قاعدگی دیگر ثبت کنید یا طول معمول چرخه را در تنظیمات وارد کنید.',
+  'Recent start dates are too far apart or variable for a useful estimate. Check for missing days.':
+    'فاصله بین شروع‌های اخیر خیلی زیاد یا متغیر است. بررسی کنید که روزی از قلم نیفتاده باشد.',
+  'Check your last period dates. There’s no current estimate.':
+    'تاریخ آخرین قاعدگی را بررسی کنید. فعلاً تخمینی در دست نیست.',
+  Spotting: 'لکه‌بینی',
+  Light: 'کم',
+  Medium: 'متوسط',
+  Heavy: 'زیاد',
+  'Very heavy': 'خیلی زیاد',
+  Cramps: 'گرفتگی شکم',
+  Bloating: 'نفخ',
+  Headache: 'سردرد',
+  Backache: 'کمردرد',
+  'Tender breasts': 'حساسیت پستان',
+  Acne: 'جوش',
+  Fatigue: 'خستگی',
+  Nausea: 'تهوع',
+  Cravings: 'هوس غذایی',
+  Insomnia: 'بی‌خوابی',
+  Anxiety: 'اضطراب',
+  Irritability: 'تحریک‌پذیری',
+  Dizziness: 'سرگیجه',
+  Diarrhea: 'اسهال',
+  Constipation: 'یبوست',
+  'Hot flashes': 'گرگرفتگی',
+  Pregnancy: 'بارداری',
+  Postpartum: 'پس از زایمان',
+  Breastfeeding: 'شیردهی',
+  'Hormonal contraception': 'پیشگیری هورمونی از بارداری',
+  Perimenopause: 'دوران گذار به یائسگی',
+  'Other change': 'تغییر دیگر',
+  'Restart estimates': 'شروع دوباره تخمین',
+  'Cycle change': 'تغییر چرخه',
+  'No change recorded': 'بدون تغییر',
+  'A change pauses estimates until you log “Restart estimates”. Only period starts on or after that restart count toward a new estimate. You can keep logging throughout.':
+    'ثبت تغییر، تخمین را تا ثبت «شروع دوباره تخمین» متوقف می‌کند. فقط شروع‌های قاعدگی از آن تاریخ به بعد محاسبه می‌شوند. در این مدت می‌توانید ثبت روزانه را ادامه دهید.',
+  'Effective date': 'تاریخ تغییر',
+  'One change per day. Choose “No change recorded” to remove this change and recalculate estimates. Cycle changes stay out of visit summaries.':
+    'در هر روز یک تغییر ثبت می‌شود. برای حذف تغییر و محاسبه مجدد، «بدون تغییر» را انتخاب کنید. تغییرات چرخه در خلاصه پزشکی نمی‌آیند.',
+  'One change per day. Choose “Other change” to keep the reason private. Cycle changes stay out of visit summaries.':
+    'در هر روز یک تغییر ثبت می‌شود. اگر نمی‌خواهید دلیل را بنویسید، «تغییر دیگر» را انتخاب کنید. تغییرات چرخه در خلاصه پزشکی نمی‌آیند.',
+  'Estimates are also switched off in Settings.': 'تخمین در تنظیمات هم خاموش است.',
+  'Save change': 'ذخیره تغییر',
+  'Choose Period for unspecified flow. Spotting won’t start a cycle.':
+    'اگر مقدار خون‌ریزی مشخص نیست «قاعدگی» را انتخاب کنید. لکه‌بینی چرخه جدیدی را شروع نمی‌کند.',
+  Mood: 'حال روحی',
+  'Pain level': 'شدت درد',
+  '0 is no pain. 10 is the worst imaginable.': '۰ یعنی بدون درد و ۱۰ یعنی شدیدترین درد قابل تصور.',
+  'Anything you’d like to remember?': 'چه چیزی را می‌خواهید به خاطر بسپارید؟',
+  'Delete entry': 'حذف ثبت روزانه',
+  'Save entry': 'ذخیره',
+  'Discard your changes and open the other date?':
+    'تغییرات ذخیره‌نشده کنار گذاشته شود و تاریخ دیگر باز شود؟',
+  'Mark the days you had your period. If it’s still going, log through today.':
+    'روزهای قاعدگی را مشخص کنید. اگر هنوز ادامه دارد، تا امروز ثبت کنید.',
+  'First day': 'روز اول',
+  'Last day logged': 'آخرین روز ثبت‌شده',
+  'Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.':
+    'روزهای پیاپی به هم می‌پیوندند. قاعدگی جای لکه‌بینی را در این بازه می‌گیرد. یادداشت‌ها و علائم حفظ می‌شوند.',
+  'Usual cycle length in days (optional)': 'طول معمول چرخه به روز (اختیاری)',
+  'If known, e.g. 29': 'اگر می‌دانید، مثلاً ۲۹',
+  'Remove period': 'حذف قاعدگی',
+  'Save period': 'ذخیره قاعدگی',
+  Close: 'بستن',
+  Cancel: 'انصراف',
+  'Remind me to check in': 'ثبت روزانه را یادآوری کن',
+  'Time for a check-in': 'وقت ثبت روزانه است',
+  'Local time': 'ساعت محلی',
+  'Use browser notifications': 'استفاده از اعلان‌های مرورگر',
+  'Notifications are blocked in Android settings.': 'اعلان‌ها در تنظیمات اندروید غیرفعال‌اند.',
+  'Android can show this reminder even when Mahora is closed. Battery settings may delay it.':
+    'اندروید حتی وقتی برنامه بسته است یادآوری می‌کند. تنظیمات باتری ممکن است باعث تأخیر شوند.',
+  'Keep Mahora running, even if minimized. Closing the window stops reminders until you reopen it.':
+    'ماهورا را باز نگه دارید. می‌توانید پنجره را کوچک کنید. با بستن برنامه، یادآوری تا اجرای بعدی متوقف می‌شود.',
+  'Keep this tab open. Sleeping tabs may delay reminders. In-app reminders appear when the tab is visible.':
+    'این برگه را باز نگه دارید. تعلیق برگه ممکن است یادآوری را به تأخیر بیندازد. یادآور درون برنامه وقتی دیده می‌شود که برگه فعال باشد.',
+  'The schedule and delivery status stay on this device, outside your journal and backups. Alerts may show the app name. They never include health details.':
+    'زمان و وضعیت ارسال در همین دستگاه و جدا از دفتر و نسخه پشتیبان ذخیره می‌شوند. ممکن است نام برنامه در اعلان دیده شود. جزئیات سلامت هرگز در اعلان نمی‌آید.',
+  'Save reminder': 'ذخیره یادآور',
+  Open: 'باز کردن',
+  'Dismiss reminder': 'بستن یادآور',
+  'Cycle & calendar': 'چرخه و تقویم',
+  'Leave blank if unknown': 'اگر نمی‌دانید خالی بگذارید',
+  'Show next period estimates': 'نمایش تخمین قاعدگی بعدی',
+  'Cycle changes in Insights also control when estimates appear. Your previous usual length won’t be reused after a restart.':
+    'تغییرات چرخه در بخش گزارش‌ها هم بر نمایش تخمین اثر دارند. طول معمول قبلی بعد از شروع دوباره استفاده نمی‌شود.',
+  'Calendar & date labels': 'تقویم و نمایش تاریخ',
+  'Gregorian · Month first': 'میلادی · ابتدا ماه',
+  'Gregorian · Day first': 'میلادی · ابتدا روز',
+  'Solar Hijri · English': 'هجری شمسی · انگلیسی',
+  'First day of the week': 'روز اول هفته',
+  Sunday: 'یکشنبه',
+  Monday: 'دوشنبه',
+  Saturday: 'شنبه',
+  'Saved files use Gregorian dates.': 'تاریخ فایل‌های ذخیره‌شده میلادی است.',
+  'Privacy & data': 'حریم خصوصی و داده‌ها',
+  'Records stay in this app or browser profile. No account, sync or analytics. Clearing site data or uninstalling can erase your records.':
+    'اطلاعات در همین برنامه یا نمایه مرورگر می‌ماند. حساب کاربری، همگام‌سازی و تحلیل رفتار وجود ندارد. حذف داده‌های سایت یا برنامه می‌تواند اطلاعات را پاک کند.',
+  'Passphrase encryption is on. Mahora locks after five inactive minutes. Unsaved edits are discarded.':
+    'رمزگذاری فعال است. پس از پنج دقیقه بی‌فعالیتی، برنامه قفل می‌شود و تغییرات ذخیره‌نشده از دست می‌روند.',
+  'Protection is off. Anyone with access to this profile may see saved records.':
+    'محافظت خاموش است. هر کسی که به این نمایه دسترسی دارد می‌تواند اطلاعات را ببیند.',
+  'Change passphrase': 'تغییر عبارت عبور',
+  'Turn off protection': 'خاموش کردن محافظت',
+  'Protect with a passphrase': 'محافظت با عبارت عبور',
+  'Create encrypted backup': 'ساخت نسخه پشتیبان رمزگذاری‌شده',
+  'Check or restore backup': 'بررسی یا بازیابی نسخه پشتیبان',
+  'Erase all data': 'پاک کردن همه داده‌ها',
+  'Save settings': 'ذخیره تنظیمات',
+  'Welcome back': 'خوش آمدید',
+  Unlock: 'باز کردن قفل',
+  'Erase local data': 'پاک کردن داده‌های دستگاه',
+  'Protect your records': 'محافظت از اطلاعات',
+  'Your entry is ready. Choose how Mahora should save it on this device.':
+    'اطلاعات آماده است. روش ذخیره در این دستگاه را انتخاب کنید.',
+  'A passphrase encrypts your records and locks the app after five inactive minutes.':
+    'با عبارت عبور، اطلاعات رمزگذاری و برنامه پس از پنج دقیقه بی‌فعالیتی قفل می‌شود.',
+  'Save without encryption': 'ذخیره بدون رمزگذاری',
+  'Anyone with access to this profile could read your records. You can turn on protection later.':
+    'هر کسی که به این نمایه دسترسی دارد می‌تواند اطلاعات شما را بخواند. بعداً می‌توانید محافظت را روشن کنید.',
+  'Encrypt & save': 'رمزگذاری و ذخیره',
+  Passphrase: 'عبارت عبور',
+  'Current passphrase': 'عبارت عبور فعلی',
+  'New passphrase': 'عبارت عبور جدید',
+  'Repeat passphrase': 'تکرار عبارت عبور',
+  'Use at least 12 characters. Keep it safe. There is no recovery if you forget it.':
+    'دست‌کم ۱۲ نویسه وارد کنید. عبارت عبور را در جایی امن نگه دارید. اگر فراموش شود، قابل بازیابی نیست.',
+  'Review backup': 'مرور نسخه پشتیبان',
+  'Backup verified. Your local records haven’t changed.':
+    'نسخه پشتیبان تأیید شد. اطلاعات این دستگاه تغییری نکرده است.',
+  Added: 'افزوده',
+  Changed: 'تغییریافته',
+  Removed: 'حذف‌شده',
+  'No daily entries': 'بدون ثبت روزانه',
+  'Current records are locked or unreadable. A comparison is unavailable.':
+    'اطلاعات فعلی قفل یا ناخواناست. امکان مقایسه وجود ندارد.',
+  'Restoring replaces': 'با بازیابی، این موارد جایگزین می‌شوند',
+  'all records and cycle settings': 'همه سوابق و تنظیمات چرخه',
+  '. The backup passphrase becomes your app lock. This device’s reminder stays unchanged.':
+    '. عبارت عبور نسخه پشتیبان، قفل جدید برنامه خواهد بود. یادآور این دستگاه تغییری نمی‌کند.',
+  'Type REPLACE to continue': 'برای ادامه REPLACE را تایپ کنید',
+  'Use this backup on this device': 'استفاده از این نسخه در این دستگاه',
+  'Restore backup': 'بازیابی نسخه پشتیبان',
+  'Choose what to show at your appointment. You can review every line before saving a copy.':
+    'اطلاعاتی را که می‌خواهید به پزشک نشان دهید انتخاب کنید. پیش از ذخیره می‌توانید همه جزئیات را مرور کنید.',
+  From: 'از',
+  Through: 'تا',
+  'Include in summary': 'موارد خلاصه',
+  'Period flow and spotting': 'خون‌ریزی قاعدگی و لکه‌بینی',
+  'Pain scores': 'شدت درد',
+  'Personal notes': 'یادداشت‌های شخصی',
+  'Preview summary': 'پیش‌نمایش خلاصه',
+  'Review summary': 'مرور خلاصه',
+  'The saved text file is unencrypted. Keep it private and share only with people you trust.':
+    'فایل متنی رمزگذاری نمی‌شود. آن را خصوصی نگه دارید و فقط با افراد مورد اعتماد به اشتراک بگذارید.',
+  'Edit selection': 'تغییر انتخاب',
+  'Save text file': 'ذخیره فایل متنی',
+  'Mahora · Visit summary': 'ماهورا · خلاصه برای پزشک',
+  'Self-reported observations only. Missing dates and fields are unknown. Some details may have been excluded.':
+    'این اطلاعات را خود فرد گزارش کرده است. وضعیت تاریخ‌ها و موارد ثبت‌نشده نامشخص است. ممکن است بعضی جزئیات در این خلاصه نیامده باشند.',
+  'Remove flow from this period? Other daily details will stay.':
+    'خون‌ریزی این قاعدگی حذف شود؟ سایر جزئیات روزانه باقی می‌مانند.',
+  'Enable protection': 'فعال کردن محافظت',
+  'Existing backups will keep their original passphrases.':
+    'عبارت عبور نسخه‌های پشتیبان قبلی تغییر نمی‌کند.',
+  'Anyone with access to this profile could read your records. Enter your current passphrase to confirm.':
+    'هر کسی که به این نمایه دسترسی داشته باشد می‌تواند سوابق را بخواند. برای تأیید، عبارت عبور فعلی را وارد کنید.',
+  'This permanently removes all records and settings in this profile. Separate backups will remain. Type ERASE to continue.':
+    'همه سوابق و تنظیمات این نمایه برای همیشه پاک می‌شود. نسخه‌های پشتیبان جداگانه باقی می‌مانند. برای ادامه ERASE را تایپ کنید.',
+  Confirmation: 'تأیید',
+  'Erase everything': 'پاک کردن همه موارد',
+  'Encrypted backup': 'نسخه پشتیبان رمزگذاری‌شده',
+  'Choose a passphrase for this backup. You’ll need it to restore the file on any device.':
+    'برای این نسخه پشتیبان یک عبارت عبور انتخاب کنید. برای بازیابی فایل روی هر دستگاهی به آن نیاز دارید.',
+  'Save backup': 'ذخیره نسخه پشتیبان',
+  'Verify your file and review the dates before deciding whether to restore it.':
+    'پیش از تصمیم‌گیری برای بازیابی، فایل و تاریخ‌ها را بررسی کنید.',
+  'Mahora backup': 'نسخه پشتیبان ماهورا',
+  'Check backup': 'بررسی نسخه پشتیبان',
+  'Records unavailable': 'اطلاعات در دسترس نیست',
+  'Check storage permissions or restore an encrypted backup. Existing data hasn’t been overwritten.':
+    'مجوز ذخیره‌سازی را بررسی یا یک نسخه پشتیبان رمزگذاری‌شده را بازیابی کنید. اطلاعات فعلی تغییر نکرده است.',
+  'Restore from backup': 'بازیابی از نسخه پشتیبان',
+  'Another window has made changes. Reload before editing.':
+    'در پنجره دیگری تغییری انجام شده است. پیش از ویرایش، صفحه را دوباره بارگیری کنید.',
+  'Choose a date through today.': 'امروز یا یک روز قبل از آن را انتخاب کنید.',
+  'Choose a last day on or after the first day.': 'روز آخر باید برابر با روز اول یا پس از آن باشد.',
+  'Mood cleared': 'حال روحی پاک شد',
+  'Mood saved': 'حال روحی ذخیره شد',
+  'Entry deleted': 'ثبت روزانه حذف شد',
+  'Period removed': 'قاعدگی حذف شد',
+  'Choose “Use date” or close the date picker first.':
+    'اول «انتخاب تاریخ» را بزنید یا انتخابگر تاریخ را ببندید.',
+  'Choose a date from January 1900 onward.': 'تاریخی از ژانویه ۱۹۰۰ به بعد انتخاب کنید.',
+  'Daily reminder saved': 'یادآور روزانه ذخیره شد',
+  'Reminder off': 'یادآور خاموش شد',
+  'The passphrases do not match.': 'عبارت‌های عبور یکسان نیستند.',
+  'The current passphrase is incorrect.': 'عبارت عبور فعلی نادرست است.',
+  'Check the change date.': 'تاریخ تغییر را بررسی کنید.',
+  'Choose a change to record.': 'تغییر مورد نظر را انتخاب کنید.',
+  'Cycle change saved': 'تغییر چرخه ذخیره شد',
+  'Cycle change removed': 'تغییر چرخه حذف شد',
+  'Passphrase changed': 'عبارت عبور تغییر کرد',
+  'Protection disabled': 'محافظت خاموش شد',
+  'Select at least one category.': 'حداقل یک دسته را انتخاب کنید.',
+  'No entries match this range and selection. Try other dates or details.':
+    'موردی مطابق انتخاب شما پیدا نشد. تاریخ‌ها یا جزئیات دیگری را امتحان کنید.',
+  'Check the entry date.': 'تاریخ ثبت را بررسی کنید.',
+  'Add a detail to save, or delete an existing entry.':
+    'برای ذخیره، موردی اضافه کنید یا ثبت قبلی را حذف کنید.',
+  'Entry saved': 'اطلاعات ذخیره شد',
+  'Period saved': 'قاعدگی ذخیره شد',
+  'Settings saved': 'تنظیمات ذخیره شد',
+  'Local data erased': 'داده‌های دستگاه پاک شد',
+  'Protection enabled': 'محافظت فعال شد',
+  'Cannot unlock. Check the passphrase or backup.':
+    'قفل باز نشد. عبارت عبور یا نسخه پشتیبان را بررسی کنید.',
+  'Restored with the backup passphrase': 'با عبارت عبور نسخه پشتیبان بازیابی شد',
+  'Unable to save. Check storage space and permissions.': 'ذخیره نشد. فضای خالی و مجوزها را بررسی کنید.',
+  'Offline access unavailable': 'دسترسی آفلاین ممکن نیست',
+  'Choose a nonempty backup up to 10 MB.': 'یک فایل پشتیبان غیرخالی تا ۱۰ مگابایت انتخاب کنید.',
+  'Check the backup file and passphrase. No records changed.':
+    'فایل پشتیبان و عبارت عبور را بررسی کنید. هیچ اطلاعاتی تغییر نکرد.',
+  'Backup contains future entries. Check your device date.':
+    'نسخه پشتیبان تاریخ‌هایی در آینده دارد. تاریخ دستگاه را بررسی کنید.',
+  'Choose a start and end date through today.': 'تاریخ شروع و پایان را حداکثر تا امروز انتخاب کنید.',
+  'Choose up to 366 days for one summary.': 'برای هر خلاصه حداکثر ۳۶۶ روز انتخاب کنید.',
+  'Choose up to 366 days, ending today or earlier.':
+    'حداکثر ۳۶۶ روز تا امروز یا پیش از آن را انتخاب کنید.',
+  'Choose a valid local time.': 'ساعت محلی معتبر انتخاب کنید.',
+  'Notifications are off. Allow Mahora notifications in Android settings and try again.':
+    'اعلان‌ها غیرفعال‌اند. در تنظیمات اندروید اعلان‌های ماهورا را مجاز کنید و دوباره تلاش کنید.',
+  'Notifications are blocked. Allow them in browser settings or use an in-app reminder.':
+    'اعلان‌ها مسدود شده‌اند. در تنظیمات مرورگر آن‌ها را مجاز کنید یا از یادآور درون برنامه استفاده کنید.',
+  'Android could not update the reminder. Try again.':
+    'اندروید نتوانست یادآور را تغییر دهد. دوباره تلاش کنید.',
+  'Invalid Mahora data': 'داده‌های ماهورا نامعتبرند.',
+};
+
+export const languageKey = 'mahora-language';
+let fa = false;
+export const isFa = () => fa;
+export const digits = (n) => String(n).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+export const number = (n) => (fa ? digits(n) : String(n));
+export const t = (label) => (fa && Object.hasOwn(labels, label) ? labels[label] : label);
+export function setLocale(code) {
+  fa = code === 'fa';
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = fa ? 'fa' : 'en';
+  document.documentElement.dir = fa ? 'rtl' : 'ltr';
+  document.title = t('Mahora');
+  window.MahoraReminders?.setPersian?.(fa);
+  if (location.hostname === 'mahora.local')
+    window.chrome?.webview?.postMessage(fa ? 'language-fa' : 'language-en');
+}
+export function startLocale() {
+  let code;
+  try {
+    code = localStorage.getItem(languageKey);
+  } catch {
+    /* The recovery view works even without storage. */
+  }
+  setLocale(code);
+}
+export function changeLanguage() {
+  const code = fa ? 'en' : 'fa';
+  if (code === 'fa') localStorage.setItem(languageKey, code);
+  else localStorage.removeItem(languageKey);
+  setLocale(code);
+}
+export function languageButton() {
+  return `<button type="button" class="language" data-do="language" lang="${fa ? 'en' : 'fa'}" dir="auto">${fa ? 'English' : 'فارسی'}</button>`;
+}
+export function searchKey(value) {
+  return value
+    .toLowerCase()
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
+    .replace(/[\u200c\u2066-\u2069]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function textLabel(s) {
+  if (Object.hasOwn(labels, s)) return t(s);
+  if (/^\d+(?: \/ \d+|\/10)?$/.test(s)) return digits(s);
+  const count = s.match(/^(\d+) (days?|weeks|check-ins?|logged days?|days? of flow)$/);
+  if (count) {
+    const unit = count[2];
+    return (
+      digits(count[1]) +
+      ' ' +
+      (unit === 'weeks'
+        ? 'هفته'
+        : unit.startsWith('check')
+          ? 'ثبت'
+          : unit.startsWith('logged')
+            ? 'روز ثبت‌شده'
+            : unit.endsWith('flow')
+              ? 'روز خون‌ریزی'
+              : 'روز')
+    );
+  }
+  return s;
+}
+export function localize(root) {
+  if (!fa) return;
+  // Never traverse personal text, including a note that matches a UI label.
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (node.nodeType === 1 && node.matches('.note,.excerpt,svg,[data-do=language]'))
+        return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeType === 1) {
+      if (node.tagName === 'OPTION' && !node.hasAttribute('value')) node.value = node.textContent;
+      for (const name of ['placeholder', 'aria-label', 'title']) {
+        const value = node.getAttribute(name);
+        if (value && t(value) !== value) node.setAttribute(name, t(value));
+      }
+    } else if (
+      node.parentElement.tagName !== 'TEXTAREA' &&
+      !node.parentElement.closest('.grid,.dateParts option')
+    ) {
+      const raw = node.data.trim();
+      if (!raw) continue;
+      const translated = textLabel(raw);
+      if (translated !== raw) node.data = node.data.replace(raw, () => translated);
+    }
+  }
+}

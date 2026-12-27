@@ -1,4 +1,5 @@
 import { dateOf, add, diff } from './model.js';
+import { isFa } from './language.js';
 
 // All date keys and arithmetic stay Gregorian. Only the presentation changes.
 const locales = { us: 'en-US', gb: 'en-GB', solar: 'en-US-u-ca-persian', fa: 'fa-IR-u-ca-persian' };
@@ -22,23 +23,32 @@ const cache = new Map();
 export function useDates(calendar = 'us') {
   mode = Object.hasOwn(locales, calendar) ? calendar : 'us';
 }
-export const persian = () => mode === 'fa';
-export const solar = () => persian() || mode === 'solar';
+export const solar = () => mode === 'fa' || mode === 'solar';
+export const persian = () => mode === 'fa' || (isFa() && !solar());
 function formatter(pattern) {
-  const key = mode + pattern;
+  const locale = persian() && !solar() ? 'fa-IR-u-ca-gregory' : locales[mode];
+  const key = locale + pattern;
   if (!cache.has(key))
-    cache.set(key, new Intl.DateTimeFormat(locales[mode], { ...formats[pattern], timeZone: 'UTC' }));
+    cache.set(key, new Intl.DateTimeFormat(locale, { ...formats[pattern], timeZone: 'UTC' }));
   return cache.get(key);
 }
 export function fmt(key, pattern = 'short') {
-  const value = formatter(pattern).format(dateOf(key));
+  const display = formatter(pattern);
+  let value = display.format(dateOf(key));
+  if (isFa() && mode === 'us' && formats[pattern].month && formats[pattern].day) {
+    const p = Object.fromEntries(
+      display.formatToParts(dateOf(key)).map((part) => [part.type, part.value]),
+    );
+    value = [p.weekday, p.month + ' ' + p.day, p.year].filter(Boolean).join('، ');
+  }
   // Isolate RTL dates from English prose and adjacent endpoints in a range.
   if (persian() && pattern !== 'number' && pattern !== 'name') return '\u2067' + value + '\u2069';
   return mode === 'solar' ? value.replace(/ AP$/, '') : value;
 }
 export function range(a, b) {
   if (a === b) return fmt(a);
-  if (mode === 'us' && a.slice(0, 7) === b.slice(0, 7)) return fmt(a) + ' – ' + Number(b.slice(-2));
+  if (!isFa() && mode === 'us' && a.slice(0, 7) === b.slice(0, 7))
+    return fmt(a) + ' – ' + Number(b.slice(-2));
   return fmt(a) + ' – ' + fmt(b);
 }
 const numeric = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', {

@@ -3,6 +3,7 @@ import { fmt, range, firstOfMonth, monthInfo, persian } from './dates.js';
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
 import { icon, face } from './icons.js';
+import { t, isFa, number, languageButton, searchKey } from './language.js';
 
 export const esc = (s) =>
   String(s)
@@ -18,7 +19,7 @@ export const tool = (action, name, label) =>
 export const pages = ['Today', 'Calendar', 'Insights', 'Journal'];
 export const moodRow = (mood) =>
   `<div class="moods">${moods.map((m, i) => btn('mood', face(i) + m, 'mood', `value="${m}" aria-pressed="${m === mood}"`)).join('')}</div>`;
-const count = (n) => n + ' day' + (n === 1 ? '' : 's');
+const count = (n) => (isFa() ? number(n) + ' روز' : n + ' day' + (n === 1 ? '' : 's'));
 
 function calendar({ month, today, data, stats, selected, page }) {
   const big = page === 'Calendar';
@@ -39,7 +40,8 @@ function calendar({ month, today, data, stats, selected, page }) {
       marked ? 'Entry' : '',
     ]
       .filter(Boolean)
-      .join(', ');
+      .map(t)
+      .join(isFa() ? '، ' : ', ');
     cells.push(
       btn(
         'date',
@@ -50,7 +52,7 @@ function calendar({ month, today, data, stats, selected, page }) {
     );
   }
   return `<section class="card calendar ${big ? 'expanded' : ''}">
-    <div class="row"><h2>${btn('jump', `<bdi>${fmt(first, 'month')}</bdi>${icon('right')}`, 'monthTitle', 'aria-label="Jump to date, ' + fmt(first, 'month') + '"')}</h2><div class="arrows">
+    <div class="row"><h2>${btn('jump', `<bdi>${fmt(first, 'month')}</bdi>${icon('right')}`, 'monthTitle', 'aria-label="' + t('Jump to date') + ', ' + fmt(first, 'month') + '"')}</h2><div class="arrows">
     ${first !== firstOfMonth(today) ? btn('now', 'Today', 'link') : ''}
     ${tool('prev', 'left', 'Previous month')}${tool('next', 'right', 'Next month')}</div></div>
     <div class="grid" ${persian() ? 'lang="fa" dir="rtl"' : ''}>${labels
@@ -68,9 +70,11 @@ function hero({ stats, today, data }) {
     title = stats.paused ? 'Estimates paused' : 'A fresh start';
     copy = reason;
   } else if (last) {
-    title = `Cycle day ${day}`;
+    title = isFa() ? `روز ${number(day)} چرخه` : `Cycle day ${day}`;
     copy = w
-      ? `Next period may start <strong>${range(w.from, w.to)}</strong>.<br>${w.count ? 'Based on ' + w.count + ' recent cycle' + (w.count === 1 ? '' : 's') : 'Based on your usual cycle length'}.`
+      ? isFa()
+        ? `شروع احتمالی قاعدگی بعدی <strong>${range(w.from, w.to)}</strong><br>${w.count ? 'بر اساس ' + number(w.count) + ' چرخه اخیر' : 'بر اساس طول معمول چرخه شما'}`
+        : `Next period may start <strong>${range(w.from, w.to)}</strong>.<br>${w.count ? 'Based on ' + w.count + ' recent cycle' + (w.count === 1 ? '' : 's') : 'Based on your usual cycle length'}.`
       : reason;
   }
   return `<section class="hero">
@@ -104,15 +108,20 @@ function dashboard(state) {
       .join('')}
     </section></div>`;
 }
-export function summary(day) {
+export function summary(day, localized = isFa()) {
   return [
     day?.context,
     day?.flow === 'Period' ? 'Period' : day?.flow,
     day?.mood,
-    day?.pain != null ? 'Pain ' + day.pain + '/10' : '',
+    day?.pain != null
+      ? localized
+        ? 'درد ' + number(day.pain) + ' از ۱۰'
+        : 'Pain ' + day.pain + '/10'
+      : '',
     ...(day?.symptoms?.length === 0 ? ['No symptoms'] : day?.symptoms || []),
   ]
     .filter(Boolean)
+    .map((s) => (localized ? t(s) : s))
     .join(' · ');
 }
 function calendarView(state) {
@@ -132,16 +141,21 @@ function calendarView(state) {
     <div class="explain">${icon('info')}<span>Select a day to see its details. Estimates can shift and should never be used for contraception.</span></div></section></div>`;
 }
 export function history({ stats, data }, q = '', limit = 30) {
-  const query = q.trim().toLowerCase();
+  const query = searchKey(q);
   const keys = [];
   for (let i = stats.entries.length - 1; i >= 0 && keys.length <= limit; i--) {
     const d = stats.entries[i];
     if (
       !query ||
-      [d, fmt(d, 'full'), summary(data.days[d]), data.days[d].note]
-        .join(' ')
-        .toLowerCase()
-        .includes(query)
+      searchKey(
+        [
+          d,
+          fmt(d, 'full'),
+          summary(data.days[d]),
+          isFa() ? summary(data.days[d], false) : '',
+          data.days[d].note,
+        ].join(' '),
+      ).includes(query)
     )
       keys.push(d);
   }
@@ -196,10 +210,10 @@ export function patternView({ data, today, filters }) {
     <select id="patternWeeks" aria-label="Time range">${[4, 8, 12].map((n) => `<option value="${n}" ${n === weeks ? 'selected' : ''}>${n} weeks</option>`).join('')}</select></div>
     ${
       !checked
-        ? `<p>No symptom check-ins from ${fmt(start)} to ${fmt(today)}. Select symptoms or choose “No symptoms” to start a pattern.</p>${btn('symptoms', icon('plus') + 'Check in today', 'secondary')}`
+        ? `<p>${isFa() ? `از ${fmt(start)} تا ${fmt(today)} وضعیت علائم ثبت نشده است. علائم را انتخاب کنید یا «بدون علامت» را بزنید.` : `No symptom check-ins from ${fmt(start)} to ${fmt(today)}. Select symptoms or choose “No symptoms” to start a pattern.`}</p>${btn('symptoms', icon('plus') + 'Check in today', 'secondary')}`
         : `<div class="row patternFilter"><select aria-label="Symptom" id="patternFocus"><option value="">Any symptom</option>${symptoms.map((s) => `<option ${focus === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
     <span>${range(start, today)}</span></div>
-    <div class="patternMetrics"><div><b>${reported} / ${checked}</b>Check-ins with ${focus ? focus.toLowerCase() : 'symptoms'}</div><div><b>${withFlow}</b>Also on period days</div><div><b>${clear}</b>Symptom-free days</div></div>
+    <div class="patternMetrics"><div><b>${isFa() ? number(reported) + ' از ' + number(checked) : reported + ' / ' + checked}</b>${isFa() ? 'ثبت با ' + t(focus || 'Symptoms') : 'Check-ins with ' + (focus ? focus.toLowerCase() : 'symptoms')}</div><div><b>${withFlow}</b>Also on period days</div><div><b>${clear}</b>Symptom-free days</div></div>
     <div class="weekChart" role="group" aria-label="Weekly symptom check-ins">
     ${blocks
       .map((b, i) =>
@@ -208,7 +222,7 @@ export function patternView({ data, today, filters }) {
           `<span class="weekStack">${Array.from({ length: 7 }, (_, k) => `<i class="${k < b.reported ? 'hit' : k < b.checked ? 'logged' : ''}"></i>`).join('')}</span>
      <span>${fmt(b.first).replace(' ', '<br>')}</span>`,
           'weekBar',
-          `value="${i}" aria-pressed="${active === i}" aria-label="${range(b.first, b.last)}, ${b.reported} of ${b.checked} check-ins with ${label.toLowerCase()}"`,
+          `value="${i}" aria-pressed="${active === i}" aria-label="${range(b.first, b.last)}, ${isFa() ? `${number(b.reported)} از ${number(b.checked)} ثبت با ${t(label)}` : `${b.reported} of ${b.checked} check-ins with ${label.toLowerCase()}`}"`,
         ),
       )
       .join('')}
@@ -216,7 +230,7 @@ export function patternView({ data, today, filters }) {
     <div class="chartKey"><span><i class="hit"></i>${label}</span><span><i class="logged"></i>Other check-in</span><span><i></i>Unrecorded</span></div>
     <div class="weekDetails" aria-live="polite">
       <div class="row"><h3>${range(chosen.first, chosen.last)}</h3><small>${chosen.checked} check-in${chosen.checked === 1 ? '' : 's'}</small></div>
-      ${chosen.dates.length ? chosen.dates.map(({ d, match }) => btn('history', `<span>${fmt(d)}</span><span>${data.days[d].symptoms.join(', ') || 'No symptoms'}</span>${icon('right')}`, `dayLink ${match ? 'match' : ''}`, `value="${d}"`)).join('') : '<p>No symptom check-ins this week.</p>'}
+      ${chosen.dates.length ? chosen.dates.map(({ d, match }) => btn('history', `<span>${fmt(d)}</span><span>${data.days[d].symptoms.map(t).join(isFa() ? '، ' : ', ') || 'No symptoms'}</span>${icon('right')}`, `dayLink ${match ? 'match' : ''}`, `value="${d}"`)).join('') : '<p>No symptom check-ins this week.</p>'}
     </div>
     <small>Each column counts seven days. Only days with a symptom check-in contribute to the totals. Select a week to review its entries.</small>
     ${ranking.length ? `<details class="frequency"><summary>All symptoms in this range</summary>${ranking.map(([name, n]) => `<div class="bar"><span>${name}</span><meter aria-label="${name}" min="0" max="${checked}" value="${n}"></meter>${count(n)}</div>`).join('')}</details>` : ''}`
@@ -227,7 +241,7 @@ function insights(state) {
   return `<div class="split"><div class="stack">
     <section class="card"><div class="row"><h2>Cycle history</h2>${tool('method', 'info', 'About cycle estimates')}</div>
     <div class="metrics"><div>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></div><div>Last period start<b>${s.last ? fmt(s.last.start) : '—'}</b></div></div>
-    <p>${s.window ? 'Estimated next start · ' + range(s.window.from, s.window.to) : s.reason}</p>
+    <p>${s.window ? (isFa() ? 'شروع احتمالی بعدی · ' : 'Estimated next start · ') + range(s.window.from, s.window.to) : s.reason}</p>
     ${trend(s)}
     ${
       s.periods.length
@@ -244,7 +258,7 @@ function insights(state) {
     <section class="card" id="patterns">${patternView(state)}</section>
     </div><div class="stack">
     <section class="card context"><h2>Cycle changes</h2>
-    <p>${s.paused ? 'Estimates paused since ' + fmt(s.boundary, 'dated') + '.' : s.boundary ? 'Using period starts since ' + fmt(s.boundary, 'dated') + '.' : 'Record a change such as pregnancy or a new contraceptive to pause estimates.'}</p>
+    <p>${s.paused ? (isFa() ? 'توقف تخمین از ' : 'Estimates paused since ') + fmt(s.boundary, 'dated') + '.' : s.boundary ? (isFa() ? 'محاسبه بر اساس شروع‌های قاعدگی از ' : 'Using period starts since ') + fmt(s.boundary, 'dated') + '.' : 'Record a change such as pregnancy or a new contraceptive to pause estimates.'}</p>
     ${s.changes
       .slice(-3)
       .reverse()
@@ -279,5 +293,5 @@ export function view(state) {
     <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
     ${btn('log', icon('plus') + 'Log entry', 'primary')}</div>
     ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}
-    <footer>${btn('settings', secret ? icon('lock') + 'Encrypted on this device' : icon('info') + 'Privacy & storage', 'muted')}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;
+    <footer>${btn('settings', secret ? icon('lock') + 'Encrypted on this device' : icon('info') + 'Privacy & storage', 'muted')}${languageButton()}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;
 }
