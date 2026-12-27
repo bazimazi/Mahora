@@ -1,5 +1,12 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Notes and cycle changes': 'یادداشت و تغییرات چرخه',
+  'View month': 'نمایش ماه',
+  'Explore charts': 'مشاهدهٔ نمودارها',
+  'What would you like to log?': 'چه چیزی را می‌خواهید ثبت کنید؟',
+  'Choose another section': 'انتخاب بخش دیگر',
+  Simple: 'ساده',
+  'This device remembers your view.': 'نمای انتخابی در این دستگاه حفظ می‌شود.',
   Review: 'مرور',
   'Log several days': 'ثبت چند روز',
   'Mood & pain': 'حال روحی و درد',

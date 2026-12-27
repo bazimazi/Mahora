@@ -51,7 +51,10 @@ function calendar({ month, today, data, stats }) {
       ),
     );
   }
-  return `<section class="card calendar">
+  return `<section class="card homeDates">
+    <details>
+    <summary>${icon('Calendar')}${t('View month')}${icon('right')}</summary>
+    <div class="calendar">
     <div class="row"><h2>${btn('jump', `<bdi>${fmt(first, 'month')}</bdi>${icon('right')}`, 'monthTitle', 'aria-label="' + t('Jump to date') + ', ' + fmt(first, 'month') + '"')}</h2><div class="arrows">
     ${first !== firstOfMonth(today) ? btn('now', 'Today', 'link') : ''}
     ${tool('prev', 'left', 'Previous month')}${tool('next', 'right', 'Next month')}</div></div>
@@ -59,7 +62,8 @@ function calendar({ month, today, data, stats }) {
       .map((s) => `<span class="weekday">${s}</span>`)
       .join('')}${cells.join('')}</div>
     <div class="legend"><span><i></i>Period</span>${data.estimates && !stats.paused ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>
-    ${btn('periodDays', icon('Calendar') + 'Edit period days', 'batchOpen')}
+    </div></details>
+    ${btn('periodDays', icon('drop') + 'Edit period days', 'batchOpen')}
   </section>`;
 }
 
@@ -93,12 +97,12 @@ function dashboard(state) {
   const day = state.data.days[state.today] || {};
   return `<div class="dashboard">
     ${hero(state)}
-    ${calendar(state)}
-    <section class="card checkin"><div class="row"><h2>How are you feeling?</h2>${btn('entry', 'Full check-in ' + icon('arrow'), 'link')}</div>
+    <section class="card checkin"><h2>How are you feeling?</h2>
     ${moodRow(day.mood)}
-    <div class="symptoms"><div class="row"><h3>Symptoms</h3>${btn('symptoms', icon('plus') + ' Add symptoms', 'link')}</div>
-    ${day.symptoms ? `<div class="tags">${(day.symptoms.length ? day.symptoms : ['No symptoms']).map((s) => `<span>${s}</span>`).join('')}</div>` : '<p>No symptom check-in yet</p>'}</div></section>
-    <section class="card quick"><h2>Quick log</h2>
+    <div class="symptoms">${btn('symptoms', icon('leaf') + t(day.symptoms?'Symptoms':'Add symptoms')+icon('right'), 'link')}
+    ${day.symptoms ? `<div class="tags">${(day.symptoms.length ? day.symptoms : ['No symptoms']).map((s) => `<span>${s}</span>`).join('')}</div>` : ''}</div></section>
+    ${calendar(state)}
+    <details class="card quick"><summary>${icon('pen')}${t('Quick log')}${icon('right')}</summary>
     ${[
       ['drop', 'Flow', day.flow],
       ['pulse', 'Pain', day.pain != null ? day.pain + '/10' : ''],
@@ -113,7 +117,7 @@ function dashboard(state) {
         ),
       )
       .join('')}
-    </section></div>`;
+    </details></div>`;
 }
 export function conflictView(conflicts) {
   const labels = {
@@ -323,9 +327,11 @@ export function comparisonView({ data, stats, filters }) {
 }
 function insights(state) {
   const s = state.stats;
+  const empty=!s.entries.length;
+  const more=empty ? `<details class="moreInsights card"><summary>${icon('Insights')}${t('Explore charts')}${icon('right')}</summary>` : '';
   return `<div class="split"><div class="stack">
     <section class="card"><div class="row"><h2>Cycle history</h2>${tool('method', 'info', 'About cycle estimates')}</div>
-    <div class="metrics"><div>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></div><div>Last period start<b>${s.last ? fmt(s.last.start) : '—'}</b></div></div>
+    ${s.last?`<div class="metrics"><div>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></div><div>Last period start<b>${fmt(s.last.start)}</b></div></div>`:''}
     <p>${s.window ? (isFa() ? 'شروع احتمالی بعدی · ' : 'Estimated next start · ') + range(s.window.from, s.window.to) : s.reason}</p>
     ${state.data.estimates && !s.paused && s.last ? btn('estimateReview', icon('Insights') + 'Review estimates' + icon('right'), 'link reviewLink') : ''}
     ${trend(s)}
@@ -341,10 +347,12 @@ function insights(state) {
         : ''
     }
     ${btn('addPeriods', icon('plus') + 'Add past periods', 'secondary')}</section>
+    ${more}
     <section class="card" id="comparison">${comparisonView(state)}</section>
     <section class="card" id="patterns">${patternView(state)}</section>
-    </div><div class="stack">
+    ${empty?'':'</div><div class="stack">'}
     <section class="card" id="dailyImpact">${impactView(state)}</section>
+    ${empty?'</details></div><div class="stack">':''}
     <section class="card context"><h2>Cycle changes</h2>
     <p>${s.paused ? (isFa() ? 'توقف تخمین از ' : 'Estimates paused since ') + fmt(s.boundary, 'dated') + '.' : s.boundary ? (isFa() ? 'محاسبه بر اساس شروع‌های قاعدگی از ' : 'Using period starts since ') + fmt(s.boundary, 'dated') + '.' : 'Record a change such as pregnancy or a new contraceptive to pause estimates.'}</p>
     ${s.changes
@@ -362,7 +370,7 @@ function insights(state) {
     ${s.changes.length > 3 ? '<p>Earlier changes are in Journal.</p>' : ''}
     ${btn('context', icon('plus') + (s.paused ? 'Update or restart' : 'Log a change'), 'secondary')}</section>
     <section class="card visit"><h2>${icon('Journal')} Visit summary</h2><p>Review selected entries together or save a copy for your appointment.</p>${btn('report', 'Create summary ' + icon('arrow'), 'secondary')}</section>
-    <section class="card prose">${method}</section><section class="card prose">${care}</section></div></div>`;
+    <section class="card prose">${care}</section></div></div>`;
 }
 export function view(state) {
   const { page, secret, today } = state;
@@ -373,7 +381,8 @@ export function view(state) {
   const mainAction = page === 'Calendar' && !state.filters.year
     ? state.filters.marking ? btn('resetMark', icon('refresh') + t('Reset'), 'secondary', state.filters.marking.start ? '' : 'disabled')
       : btn('markPeriod',icon('drop') + t('Mark period'),'primary')
-    : btn('log', icon('plus') + 'Log entry', 'primary');
+    : page==='Journal' && !state.stats.entries.length ? '' :
+      btn('log', icon('plus') + 'Log entry', page==='Today'?'secondary':'primary');
   const nav = pages
     .map((name) =>
       btn(

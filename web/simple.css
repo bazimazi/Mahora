@@ -1,0 +1,107 @@
+/* A short list of topics precedes the optional full and guided editors. */
+.dashboard { grid-template-rows:auto auto; grid-template-columns:minmax(0,1.42fr) minmax(345px,1fr); align-items:start; }
+.dashboard .hero,.dashboard .checkin { grid-column:auto; grid-row:auto; align-self:stretch; }
+.dashboard .checkin { justify-content:center; }
+.dashboard .symptoms { padding-top:10px; }
+.dashboard .symptoms .link { width:100%; min-height:44px; justify-content:start; }
+.dashboard .symptoms .icon:last-child { margin-inline-start:auto; }
+.dashboard .quick,.homeDates,.moreInsights { padding:7px 20px; border-radius:18px; }
+.dashboard .homeDates { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; }
+.homeDates details { flex:1; min-width:min(100%,150px); }
+.homeDates details[open] { flex-basis:100%; }
+.homeDates .calendar { grid-row:auto; padding:10px 0; }
+.homeDates .batchOpen { margin:0; width:auto; padding-inline:12px; border-radius:14px; background:transparent; }
+.homeDates details[open]+.batchOpen { width:100%; }
+:is(.dashboard,.moreInsights,.calendarShortcuts) summary {
+  display:flex; align-items:center; gap:10px; cursor:pointer; padding:4px 0; min-height:48px;
+  list-style:none; font-weight:600; color:#573040; font-size:15px;
+}
+:is(.dashboard,.moreInsights,.calendarShortcuts) summary::-webkit-details-marker { display:none; }
+:is(.dashboard,.moreInsights,.calendarShortcuts) summary .icon { width:19px; color:var(--wine); }
+:is(.dashboard,.moreInsights,.calendarShortcuts) summary .icon:last-child { margin-inline-start:auto; transform:rotate(90deg); }
+:is(.dashboard details,.moreInsights,.calendarShortcuts)[open] > summary .icon:last-child { transform:rotate(-90deg); }
+.moreInsights .card { padding-inline:0; box-shadow:none; border:none; border-top:1px solid var(--line); border-radius:0; }
+.calendarShortcuts { margin-top:12px; border-top:1px solid var(--line); }
+.entryActions .secondary { background:white; }
+.dashboard .homeDates details[open] { min-width:0; }
+.homeDates details:not([open]) .calendar { display:none; }
+.dashboard .homeDates .calendar .grid { margin-inline:0; }
+.dashboard .homeDates .calendar .date span { max-width:100%; }
+.dashboard .homeDates .calendar .date { min-width:0; }
+@media(max-width:850px) {
+  .dashboard { align-items:stretch; gap:14px; }
+  .dashboard .homeDates { order:4; }
+  .dashboard .checkin { padding-block:19px 12px; }
+  .dashboard .hero { min-height:236px; }
+  .dashboard .moods { margin:10px 0 14px; }
+  .dashboard .quick,.homeDates { padding:5px 16px; }
+}
+@media(max-width:390px) {
+  .homeDates .batchOpen { padding-inline:4px; font-size:13px; }
+  .homeDates details { min-width:min(100%,118px); }
+  .entryActions .secondary { padding-inline:13px; }
+}
+#entry .entryModes { grid-template-columns: .8fr 1.12fr 1.08fr; }
+#entry :is(.pickTitle,.pickAgain,.viewHint,.entryNav small) { display:none; }
+#entry.picking .entryFields { display:flex; flex-direction:column; padding:24px; overflow-y:auto; }
+#entry.picking .pickTitle { display:block; font-size:21px; margin:0 0 16px; }
+#entry.picking .entryNav {
+  display:grid; position:static; grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px; border:none; padding:0;
+}
+#entry.picking .entryNav button {
+  --ink:#aa3657; --wash:#fce8ed;
+  min-height:104px; background:#fff; border:1px solid #ecdee3;
+  color:#482333; font-size:16px; gap:7px; padding:13px 6px; border-radius:18px;
+}
+#entry.picking .entryNav [value=mood] { --ink:#99531a; --wash:#fff0d9; }
+#entry.picking .entryNav [value=pain] { --ink:#755196; --wash:#efe8fb; }
+#entry.picking .entryNav [value=symptoms] { --ink:#296859; --wash:#dff3ea; }
+#entry.picking .entryNav [value=impact] { --ink:#435d90; --wash:#e7eeff; }
+#entry.picking .entryNav [value=notes] { --ink:#87415a; --wash:#fce9e1; }
+#entry.picking .entryNav .icon { display:block; width:42px; height:42px; color:var(--ink); background:var(--wash); padding:10px; border-radius:15px; }
+#entry.picking .entryNav :is(.filled,button:hover) { background:var(--wash); border-color:var(--ink); }
+#entry.picking .entryNav .filled i { display:none; }
+#entry.picking .entryNav small:not(:empty) { display:block; color:var(--ink); font-size:13px; font-weight:550; }
+#entry.picking .pickTitle:focus { outline:none; }
+#entry.picking .entryNav button:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+#entry.picking .entryModes { order:2; margin:20px 0 0; }
+#entry.picking .viewHint { display:block; order:3; text-align:center; margin:8px 0; color:#755c68; }
+#entry.picking .entryContent { order:4; flex:none; padding:0; text-align:center; }
+#entry.simpleEntry:not(.picking) :is(.entryModes,.entryNav) { display:none; }
+#entry.simpleEntry:not(.picking) .pickAgain {
+  display:flex; flex:none; align-self:flex-start; margin:6px 16px 0; min-height:44px;
+  color:var(--wine); font-size:15px; gap:6px; font-weight:600; background:white;
+}
+#entry .pickAgain .icon { width:17px; }
+[dir=rtl] #entry .pickAgain .icon { transform:scaleX(-1); }
+#entry.simpleEntry:not(.picking) .entryContent > section:not(#change) { border:none; padding-top:9px; }
+#entry.simpleEntry.picking:not(.hasEdits):not(:has([data-do=delete])) .end { display:none; }
+#entry.simpleEntry:not(.picking) .entryShortcuts { display:none; }
+#entry.simpleEntry .entryShortcuts button { background:transparent; min-height:44px; margin:0; }
+#entry.simpleEntry .entryShortcuts { margin:2px 0 0; }
+@media(max-width:780px) {
+  #entry.picking .entryFields { overflow:visible; padding:18px 18px 28px; }
+  #entry.picking .pickTitle { font-size:18px; margin-bottom:13px; }
+  #entry.picking .entryNav { gap:9px; }
+  #entry.picking .entryNav button { min-height:86px; font-size:15px; gap:5px; padding:10px 4px; }
+  #entry.picking .entryNav .icon { width:36px; height:36px; padding:8px; border-radius:13px; }
+  #entry .entryModes button { font-size:13px; min-height:44px; gap:4px; }
+  #entry.simpleEntry .entryWhen { padding-bottom:2px; }
+  #entry.simpleEntry .body { scroll-padding-top:0; }
+  #entry.simpleEntry:not(.picking) .pickAgain { position:sticky; top:0; z-index:2; width:100%; justify-content:flex-start; padding-inline:17px; margin:0; }
+  #entry.simpleEntry:not(.picking) .body { scroll-padding-top:48px; }
+  #entry.simpleEntry .entryBanner { min-height:56px; padding-block:6px; }
+}
+@media(max-width:480px) {
+  #entry .entryModes .icon { display:none; }
+  #entry.picking .entryModes { margin-top:16px; }
+}
+@media(max-width:360px) {
+  #entry.picking .entryFields { padding-inline:12px; }
+  #entry .entryModes button { font-size:12px; }
+  #entry.picking .entryNav button { min-height:76px; }
+}
+@media(forced-colors:active) {
+  #entry.picking .entryNav .filled { outline:2px solid Highlight; }
+}

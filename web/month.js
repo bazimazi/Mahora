@@ -165,8 +165,8 @@ function dayPanel(state, cycleLink) {
       ${btn('period',icon('drop') + t(bleeding(day) ? 'Edit period' : 'Log period'),'secondary')}</div>`}
     ${within(d, stats.window) ? '<div class="windowHint">Estimated period start window</div>' : ''}
     ${details}
-    ${!day && !future ? `<div class="shortcuts">${quick.map(([id,art,name]) =>
-      btn('dayField',icon(art) + t(name),'',`value="${id}"`)).join('')}</div>` : ''}
+    ${!day && !future ? `<details class="calendarShortcuts"><summary>${icon('pen')}${t('Quick log')}${icon('right')}</summary><div class="shortcuts">${quick.map(([id,art,name]) =>
+      btn('dayField',icon(art) + t(name),'',`value="${id}"`)).join('')}</div></details>` : ''}
   </section>`;
 }
 

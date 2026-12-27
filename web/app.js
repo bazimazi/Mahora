@@ -27,7 +27,7 @@ import { mergeEdits } from './merge.js';
 import { checkinView, mountCheckin, restoreAnswer, updateReviewDay, setAnswer } from './checkin.js';
 import { captureEntry, pauseButton, pausedEntry } from './paused.js';
 import { offerPastAnswers, pastView, mountPastAnswers, applyPastAnswers } from './past-answers.js';
-import { entryView, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay } from './entry.js';
+import { entryView, entryViewKey, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay } from './entry.js';
 import { advanceDate } from './entry-readings.js';
 import { setSymptomScope } from './symptom-picker.js';
 import { readEntry, draftChanges, draftView, movePlan, canUndoMove } from './draft.js';
@@ -167,7 +167,9 @@ const render = (reuseStats = false) => {
   if (reuseStats !== true) stats = analyze(data, today);
   if (page !== 'Journal' || !stats.entries.length || filters.journal?.by?.to > today)
     delete filters.journal;
+  const monthWasOpen=!!$('.homeDates details[open]');
   root.innerHTML = view(state());
+  if (monthWasOpen && page==='Today') $('.homeDates details').open=true;
   localize(root);
   syncUpdate();
 };
@@ -261,7 +263,7 @@ function entry(d, focus, step, recovered) {
     if (next === d || !valid(next) || next > today) return;
     input.value = d;
     syncDates();
-    if (!reviewDraft(form, next)) entry(next, undefined, form.guideStep);
+    if (!reviewDraft(form, next)) entry(next, form.simpleSection, form.guideStep);
   };
   if (recovered) {
     for (const field of ['flow','mood','pain','symptoms','impact','context'])
@@ -300,7 +302,7 @@ function moveDraft(editor, destination, undo = false) {
   if (!plan?.answers || incoming || localStorage.getItem(key) !== snapshot ||
       (undo && !canUndoMove(editor)))
     throw Error('This draft can no longer move. Keep editing to review your answers.');
-  entry(destination,undefined,editor.guideStep);
+  entry(destination,editor.simpleSection,editor.guideStep);
   const next = $('#entry');
   for (const [field,value] of Object.entries(plan.answers)) {
     if (field === 'note') next.elements.note.value = editor.elements.note.value;
@@ -841,6 +843,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     localStorage.removeItem(screenKey);
     policy = readPolicy();
     localStorage.removeItem(languageKey);
+    localStorage.removeItem(entryViewKey);
     setLocale('en');
   }
   if (!nextSecret && next && (policy.away === 'lock' || policy.recover)) {
@@ -865,7 +868,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   if (rowIndex >= 0 && page === 'Journal') {
     const rows = document.querySelectorAll('.entryrow');
     const target = $(`.entryrow[value="${previousRow.value}"]`) ||
-      rows[Math.min(rowIndex, rows.length - 1)] || $('#search') || $('.journal [data-do=entry]');
+      rows[Math.min(rowIndex, rows.length - 1)] || $('#search') || $('.journal [data-do=log]');
     target?.focus({ preventScroll: true });
   }
   if (savedRange) $('.monthGrid .selected')?.focus({ preventScroll: true });
@@ -876,7 +879,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     ? t(message) + ' · ' + fmt(savedDate,'dated') : message;
   notify(savedLabel, !!draft.operation);
   if (draft.openDate && draft.openDate <= todayKey() && !lockPending) {
-    entry(draft.openDate, undefined, savedEditor?.guideStep);
+    entry(draft.openDate, savedEditor?.simpleSection, savedEditor?.guideStep);
     if (savedDate) $('#entry .modalhead').insertAdjacentHTML('afterend',
       `<div class="priorEntrySaved" role="status">${icon('check')}${t(message)} · ${fmt(savedDate,'dated')}</div>`);
   }
@@ -1292,7 +1295,7 @@ async function act(button) {
       return;
     case 'openToday': {
       const editor = button.form;
-      if (!reviewDraft(editor,today)) entry(today,undefined,editor.guideStep);
+      if (!reviewDraft(editor,today)) entry(today,editor.simpleSection,editor.guideStep);
       return;
     }
     case 'advanceDay': {
@@ -1613,7 +1616,7 @@ async function act(button) {
     }
     case 'discardDraft': {
       const { destination, editor } = $('#entryReview');
-      if (destination) return entry(destination, undefined, editor.guideStep);
+      if (destination) return entry(destination, editor.simpleSection, editor.guideStep);
       return dialog.close();
     }
     case 'plain':

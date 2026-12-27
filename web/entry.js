@@ -14,6 +14,14 @@ import { canUndoMove, changedFields, readEntry } from './draft.js';
 import { drop, paintReadings, updateAdvance } from './entry-readings.js';
 
 const minimum = '1900-01-01';
+export const entryViewKey = 'mahora-entry-view';
+function preferredView() {
+  try {
+    const mode=localStorage.getItem(entryViewKey);
+    if (mode==='steps' || mode==='all') return mode;
+  } catch { /* The editor also works without a saved preference. */ }
+  return 'simple';
+}
 const groups = [
   ['flow','Flow','drop','How was your flow?'],
   ['mood','Mood','heart','How did you feel?'],
@@ -155,15 +163,19 @@ function multi(day, name, title, values, none, action, intro) {
 }
 export function entryView(state, date, field, changeField) {
   const day = state.data.days[date] || {};
-  const links = groups.map(([id,label,art])=>btn('entryJump',icon(art)+`<span>${t(label)}</span><i></i>`,'',
-    `value="${id}" aria-controls="${id}" aria-label="${t('Jump to')} · ${t(label)}"`)).join('');
+  const links = groups.map(([id,label,art])=>btn('entryJump',icon(art)+`<span>${t(label)}</span><i></i><small></small>`,'',
+    `value="${id}" aria-controls="${id}"`)).join('');
   return `${when(state,date,field)}
     <div class="entryFields">
+    <h3 class="pickTitle" tabindex="-1">${t('What would you like to log?')}</h3>
+    ${btn('entryMode',icon('left')+t('Choose another section'),'pickAgain','value="topics"')}
     <div class="entryModes" role="group" aria-label="${t('Entry view')}">
+      ${btn('entryMode',icon('Today')+t('Simple'),'','value="simple"')}
       ${btn('entryMode',icon('layers')+t('All sections'),'','value="all" aria-current="true"')}
       ${btn('entryMode',icon('steps')+t('Step by step'),'','value="steps"')}
     </div>
     <div class="entryNav" role="group" aria-label="${t('Entry sections')}">${links}</div>
+    <small class="viewHint">${t('This device remembers your view.')}</small>
     <div class="entryContent">
       <div class="guideProgress" hidden><span></span><i></i><small></small></div>
       ${btn('advanceDay','<span></span>'+icon('arrow'),'advanceDay','hidden')}
@@ -203,6 +215,7 @@ export function updateEntry(form) {
   const draft = readEntry(form);
   const week = form.querySelector('.weekOpen');
   const changed = changedFields(form.initialEntry,draft).length>0;
+  form.classList.toggle('hasEdits',changed);
   if (changed) week.setAttribute('aria-describedby','weekBlocked');
   else {
     week.removeAttribute('aria-describedby');
@@ -218,11 +231,15 @@ export function updateEntry(form) {
   updateLabel(form.querySelector('.entryCount'), count ? text : t('Add any detail'));
   for (const [id] of groups) {
     const link = form.querySelector(`[data-do=entryJump][value=${id}]`);
-    const filled = draft[id === 'notes' ? 'note' : id] != null;
+    const filled = id==='notes' ? !!(draft.note || draft.context) : draft[id]!=null;
     link.classList.toggle('filled',filled);
     const value = draft[id];
     const total = Array.isArray(value) ? value.length : 0;
-    if (filled) link.setAttribute('aria-description',total ? t('Selected') + ' · ' + number(total) : t('Answered'));
+    const summary = id==='notes' ? [draft.note && t('Note included'),draft.context && t('Cycle change')].filter(Boolean).join(' · ') :
+      value==null ? '' : id==='pain' ? number(value)+' / '+number(10) :
+      Array.isArray(value) ? total ? t('Selected')+' · '+number(total) : t(id==='impact'?'No disruption':'No symptoms') : t(value);
+    updateLabel(link.querySelector('small'),summary);
+    if (filled) link.setAttribute('aria-description',t('Answered'));
     else link.removeAttribute('aria-description');
     const badge = link.querySelector('i');
     if (total) badge.dataset.count = number(total);
@@ -302,7 +319,44 @@ function highlight(form,id) {
   }
 }
 
+// Simple, full and guided views share the same inputs and the same draft.
+// Only an explicit change of view updates the device preference.
+function simpleSection(form,id,focus=true) {
+  const section=id==='change'?'notes':id;
+  form.classList.add('simpleEntry');
+  form.classList.toggle('picking',!section);
+  form.simpleSection=section;
+  const nav=form.querySelector('.entryNav');
+  nav.querySelector('[value=notes] span').textContent=t('Notes and cycle changes');
+  const modes=form.querySelector('.entryModes');
+  if (nav.nextElementSibling!==modes) nav.after(modes);
+  for (const mode of form.querySelectorAll('.entryModes button')) {
+    if (mode.value==='simple') mode.setAttribute('aria-current','true');
+    else mode.removeAttribute('aria-current');
+  }
+  for (const item of form.querySelectorAll('.entryContent section'))
+    item.hidden=item.id!==section && !(section==='notes' && item.id==='change');
+  const remove=form.querySelector('[data-do=delete]');
+  if (remove) remove.hidden=!!section;
+  highlight(form,section);
+  form.querySelector('.entryFields').scrollTop=0;
+  form.querySelector('.entryContent').scrollTop=0;
+  if (!focus) return;
+  const target=!section ? form.querySelector('.pickTitle') : id==='change'?form.elements.context :
+    id==='notes'?form.elements.note:form.querySelector('#heading-'+section);
+  target.focus({preventScroll:true});
+  const body=form.querySelector('.body');
+  body.scrollTop=0;
+  if (section && matchMedia('(max-width:780px)').matches) {
+    const fields=form.querySelector('.entryFields');
+    if (form.classList.contains('monthOpen') || body.clientHeight<600 || ['symptoms','notes'].includes(section))
+      body.scrollTop=fields.getBoundingClientRect().top-body.getBoundingClientRect().top;
+  }
+  if (id==='change') target.scrollIntoView({block:'nearest'});
+}
+
 export function jumpEntry(form,id) {
+  if (form.classList.contains('simpleEntry')) return simpleSection(form,id);
   if (form.guideStep) {
     showStep(form,id);
     if (id === 'notes') form.elements.note.focus();
@@ -379,9 +433,20 @@ export function entryAction(button, state) {
   const action = button.dataset.do;
   if (action === 'entryMode') {
     if (button.hasAttribute('aria-current')) return;
-    if (button.value === 'steps') return showStep(form,form.querySelector('.entryNav [aria-current]').value);
-    const step = form.guideStep;
+    if (button.value==='topics') return simpleSection(form);
+    try { localStorage.setItem(entryViewKey,button.value); } catch { /* Keep this view for the open editor. */ }
+    const step = form.guideStep || form.querySelector('.entryNav [aria-current]')?.value || 'flow';
+    if (form.classList.contains('simpleEntry')) {
+      form.querySelector('.entryNav [value=notes] span').textContent=t('Notes');
+      form.querySelector('.entryNav').before(form.querySelector('.entryModes'));
+      form.simpleSection=undefined;
+      form.querySelector('.entryFields').scrollTop=0;
+      form.querySelector('.body').scrollTop=0;
+    }
+    form.classList.remove('simpleEntry','picking');
+    if (button.value === 'steps') return showStep(form,step);
     showStep(form,null);
+    if (button.value==='simple') return simpleSection(form);
     if (step === 'flow') {
       form.querySelector('.entryContent').scrollTop = 0;
       return;
@@ -512,7 +577,7 @@ export function mountEntry(form, state, focus, blocked, step) {
     scheduled = true;
     requestAnimationFrame(()=>{
       scheduled = false;
-      if (!form.isConnected || form.guideStep) return;
+      if (!form.isConnected || form.guideStep || form.classList.contains('simpleEntry')) return;
       const edge = nav.getBoundingClientRect().bottom + 45;
       const active = sections.filter(s=>s.getBoundingClientRect().top <= edge).at(-1);
       const scroller = getComputedStyle(fields).overflowY === 'auto' ? fields : body;
@@ -524,6 +589,8 @@ export function mountEntry(form, state, focus, blocked, step) {
   body.addEventListener('scroll',track,{passive:true});
   updateEntry(form);
   highlight(form,'flow');
-  if (step) showStep(form,step,false);
+  const mode=preferredView();
+  if (step || mode==='steps') showStep(form,step || 'flow',false);
+  else if (mode==='simple') simpleSection(form,null,false);
   if (focus) jumpEntry(form,focus);
 }

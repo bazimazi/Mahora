@@ -164,7 +164,7 @@ export function journalResults(state) {
 export function journal(state) {
   if (!state.stats.entries.length)
     return `<section class="card journal"><div class="empty">${icon('Journal')}<h2>Your journal is ready</h2>
-      <p>Keep a record of your flow, moods, symptoms and notes.</p>${btn('entry', icon('plus') + 'Log entry', 'primary')}</div></section>`;
+      <p>Keep a record of your flow, moods, symptoms and notes.</p>${btn('log', icon('plus') + 'Log entry', 'primary')}</div></section>`;
   const { q = '', by = {}, oldest } = state.filters.journal || {};
   const { count, html, reset } = journalResults(state);
   const n = activeFields(by).length;
