@@ -1211,13 +1211,72 @@ meter::-webkit-meter-optimum-value {
   justify-content: space-between;
   text-align: start;
 }
-.entryrow span {
+.context .entryrow span {
   display: block;
   color: var(--muted);
   font-weight: 400;
 }
-.entryrow b {
-  color: var(--ink);
+.journal .entryrow {
+  padding: 14px 0;
+  gap: 16px;
+  scroll-margin-block: 16px 100px;
+}
+.entryrow .entryText {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  font-weight: 500;
+}
+.entryrow .dateStamp {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  place-content: center;
+  background: #f7f3f1;
+  color: #614752;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  width: 58px;
+  min-height: 59px;
+  border-radius: 16px;
+  padding: 5px 2px;
+}
+.dateStamp strong {
+  font: 24px var(--display);
+}
+.entryrow .withFlow {
+  background: var(--pink);
+  color: var(--wine);
+}
+.journalMonth {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0 10px;
+  color: var(--wine);
+  font-size: 18px;
+}
+.journalDate {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.entryrow .excerpt {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 400;
+  text-align: start;
+}
+.journal .entryrow .icon {
+  color: var(--muted);
+}
+.journal [data-do=more] {
+  display: flex;
+  margin: 14px auto;
 }
 .entryrow + .entryrow {
   border-top: 1px solid var(--line);
@@ -1228,10 +1287,172 @@ meter::-webkit-meter-optimum-value {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.journalBar,
+.journalSort,
+.filterPills,
 .search {
   display: flex;
   align-items: center;
+  gap: 12px;
+}
+.journalBar .search {
+  min-width: 0;
+  flex: 1;
+  border-radius: 15px;
+  border: 1px solid #dbced0;
+  background: #fffcfb;
+  padding-inline: 14px 8px;
+  color: var(--muted);
+  gap: 8px;
+}
+.search:focus-within {
+  outline: 3px solid #7353a8;
+  outline-offset: 2px;
+}
+.search input {
+  padding-inline: 0;
+  background: none;
+  color: var(--ink);
+  border: 0;
+  outline: 0;
+}
+.search input::placeholder {
+  color: var(--muted);
+}
+.journalBar .secondary {
+  border-radius: 14px;
+  min-height: 48px;
+}
+.journalBar b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--wine);
+  color: white;
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
+}
+.filterPills {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filterPills:not(:empty) {
+  margin-top: 15px;
+}
+.filterPill {
+  border-radius: 20px;
+  padding: 7px 12px;
+  min-height: 36px;
+  background: var(--pink);
+  color: #922141;
+  font-size: 14px;
+}
+.filterPill .icon {
+  width: 16px;
+  height: 16px;
+}
+.journalSort {
+  flex-wrap: wrap;
+  margin-top: 12px;
+  gap: 5px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.journalSort select {
+  margin-inline-start: auto;
+  background: white;
+  border: 0;
+  color: var(--ink);
+  min-height: 40px;
+}
+.journal [hidden],
+#journalFilters [hidden] {
+  display: none;
+}
+#journalFilters .dateRange {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+#journalFilters .body {
+  gap: 14px;
+}
+#journalFilters .filterGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 14px;
+}
+#journalFilters label {
+  gap: 5px;
+}
+#journalFilters .option {
   gap: 10px;
+  min-height: 32px;
+}
+#journalFilters .end button {
+  min-width: 0;
+  padding-inline: 14px;
+}
+@media (max-width: 560px) {
+  .journal:has(.journalBar) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 10px;
+  }
+  .journalBar, .journalSort {
+    display: contents;
+  }
+  .journalBar .search {
+    grid-column: 1/-1;
+  }
+  .journalBar .secondary {
+    min-height: 40px;
+    width: fit-content;
+    padding: 6px 14px;
+  }
+  .journalSort select {
+    grid-area: 2 / 2;
+    font-size: 14px;
+  }
+  .journal .filterPills:not(:empty) {
+    margin: 0;
+    grid-column: 1/-1;
+  }
+  .filterPills:empty {
+    display: none;
+  }
+  .journalSort [role=status] {
+    align-self: center;
+    grid-column: 1;
+  }
+  .journalSort .link {
+    justify-self: end;
+  }
+  .journal #results {
+    grid-column: 1/-1;
+    min-width: 0;
+  }
+  .journalMonth {
+    padding-top: 4px;
+  }
+  .journal .entryrow {
+    gap: 10px;
+    font-size: 15px;
+  }
+  .journal .dateStamp {
+    width: 49px;
+    min-height: 52px;
+    border-radius: 13px;
+  }
+  .entryrow .excerpt {
+    font-size: 14px;
+  }
+  #journalFilters .filterGrid {
+    grid-template-columns: minmax(0,1fr);
+  }
 }
 dialog {
   width: min(94%, 530px);

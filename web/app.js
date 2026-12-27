@@ -53,7 +53,6 @@ import {
   care,
   esc,
   fmt,
-  history,
   method,
   moodRow,
   tool,
@@ -62,6 +61,9 @@ import {
   comparisonView,
   conflictView,
 } from './views.js';
+import {
+  journal, journalOptions, journalResults, matchingDates, readJournalOptions, resultCount,
+} from './journal.js';
 import { reminderService, reminderText, reminderKey } from './reminders.js';
 import { icon } from './icons.js';
 import { visitSummary, summaryPreview, summaryText } from './summary.js';
@@ -112,8 +114,7 @@ let snapshot,
   toastTimer,
   idle,
   deadline,
-  busy = false,
-  limit = 30;
+  busy = false;
 let today = todayKey(),
   selected = today,
   month = today,
@@ -132,10 +133,11 @@ const notify = (message) => {
 const render = () => {
   useDates(data.calendar);
   stats = analyze(data, today);
+  if (page !== 'Journal' || !stats.entries.length || filters.journal?.by?.to > today)
+    delete filters.journal;
   root.innerHTML = view(state());
   localize(root);
   syncUpdate();
-  limit = 30;
 };
 function show(title, contents, save = '', id = '') {
   dialog.innerHTML = `<form id="${id}" autocomplete="off">
@@ -546,9 +548,9 @@ function refreshFromStorage() {
     return;
   }
   if (dialog.open) {
-    // This read-only panel may be waiting for another tab to finish saving
-    // before an update. Pick up its snapshot on close or on the chosen restart.
-    if ($('#appStorage')) {
+    // Read-only panels can pick up the latest snapshot on close. Keep the
+    // current filter draft or update status while another window saves.
+    if ($('#appStorage') || $('#journalFilters')) {
       incoming = true;
       return;
     }
@@ -668,8 +670,16 @@ async function commit(next, message, nextSecret = secret, resolution) {
   clearTimeout(idle);
   restartTimer();
   dialog.close();
+  const previousRow = document.activeElement?.closest('.journal .entryrow');
+  const rowIndex = previousRow ? [...document.querySelectorAll('.entryrow')].indexOf(previousRow) : -1;
   dialog.innerHTML = '';
   render();
+  if (rowIndex >= 0 && page === 'Journal') {
+    const rows = document.querySelectorAll('.entryrow');
+    const target = $(`.entryrow[value="${previousRow.value}"]`) ||
+      rows[Math.min(rowIndex, rows.length - 1)] || $('#search') || $('.journal [data-do=entry]');
+    target?.focus({ preventScroll: true });
+  }
   if (savedDays) $('.batchOpen')?.focus({ preventScroll: true });
   if (cover.active && !lockPending) cover.show(!!secret);
   notify(message);
@@ -799,6 +809,47 @@ function toggle(button) {
   button.setAttribute('aria-pressed', String(!on));
 }
 
+function changeJournal(patch, focus) {
+  filters.journal = { ...filters.journal, limit: 30, ...patch };
+  if (focus) {
+    $('.journal').outerHTML = journal(state());
+    localize($('.journal'));
+    $(focus)?.focus({ preventScroll: true });
+    return;
+  }
+  const result = journalResults(state());
+  $('#journalCount').textContent = result.count;
+  $('[data-do=clearJournal]').hidden = !result.reset;
+  $('#results').innerHTML = result.html;
+  localize($('#results'));
+}
+function configureJournal() {
+  show('Filter journal', journalOptions(state(), field), 'Apply filters', 'journalFilters');
+  const form = $('#journalFilters');
+  const range = form.querySelector('.dateRange');
+  const update = () => {
+    const custom = form.elements.period.value === 'custom';
+    range.hidden = range.disabled = !custom;
+    if (!custom) for (const picker of range.querySelectorAll('.picker')) picker.hidden = true;
+    form.querySelector('.error').textContent = '';
+    const apply = form.querySelector('.primary');
+    try {
+      const by = readJournalOptions(form, today);
+      const n = matchingDates(state(), { ...filters.journal, by }).length;
+      apply.textContent = t('Show results') + ' · ' + resultCount(n);
+    } catch {
+      apply.textContent = t('Apply filters');
+    }
+  };
+  form.onchange = update;
+  form.querySelector('[data-do=resetFilters]').onclick = (e) => {
+    e.stopPropagation();
+    for (const select of form.querySelectorAll('select[name]')) select.value = '';
+    form.elements.notes.checked = false;
+    update();
+  };
+  update();
+}
 function updateComparison(patch, focus) {
   filters.comparison = { ...filters.comparison, ...patch };
   const card = $('#comparison');
@@ -961,6 +1012,19 @@ async function act(button) {
       break;
     case 'history':
       return entry(value);
+    case 'filterJournal':
+      return configureJournal();
+    case 'clearJournal':
+      return changeJournal({ q: '', by: {} }, '#search');
+    case 'unfilter': {
+      const by = { ...filters.journal.by };
+      delete by[value];
+      if (value === 'period') {
+        delete by.from;
+        delete by.to;
+      }
+      return changeJournal({ by }, '[data-do=filterJournal]');
+    }
     case 'log':
       return entry(current() > today ? today : current());
     case 'entry':
@@ -981,11 +1045,12 @@ async function act(button) {
       return settings();
     case 'storage':
       return openStorage();
-    case 'more':
-      limit += 30;
-      $('#results').innerHTML = history(state(), $('#search').value, limit);
-      localize($('#results'));
+    case 'more': {
+      const limit = filters.journal?.limit || 30;
+      changeJournal({ limit: limit + 30 });
+      document.querySelectorAll('.entryrow')[limit]?.focus({ preventScroll: true });
       return;
+    }
     case 'close':
       return closeDialog();
     case 'plain':
@@ -1102,6 +1167,11 @@ async function submit(form) {
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
+  if (form.id === 'journalFilters') {
+    const by = readJournalOptions(form, today);
+    dialog.close();
+    return changeJournal({ by }, '[data-do=filterJournal]');
+  }
   if (form.id === 'resolve') {
     const { draft, raw, count } = form.resolution;
     const choices = Array.from({ length: count }, (_, i) => f.get('pick' + i));
@@ -1329,6 +1399,7 @@ document.addEventListener('change', (e) => {
     return;
   }
   const { id, value } = e.target;
+  if (id === 'journalSort') return changeJournal({ oldest: value === 'old' });
   if (id === 'calendarYear') return chooseYear(Number(value), '#calendarYear');
   if (id === 'yearMetric') {
     filters.yearMetric = value;
@@ -1352,11 +1423,7 @@ document.addEventListener('change', (e) => {
   $('#' + id).focus({ preventScroll: true });
 });
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'search') {
-    limit = 30;
-    $('#results').innerHTML = history(state(), e.target.value);
-    localize($('#results'));
-  }
+  if (e.target.id === 'search') changeJournal({ q: e.target.value });
 });
 dialog.addEventListener('cancel', (e) => {
   e.preventDefault();

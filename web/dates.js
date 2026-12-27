@@ -10,6 +10,7 @@ export const calendarNames = {
   fa: 'هجری شمسی · فارسی',
 };
 const formats = {
+  weekday: { weekday: 'short' },
   short: { month: 'short', day: 'numeric' },
   month: { month: 'long', year: 'numeric' },
   name: { month: 'long' },

@@ -5,17 +5,13 @@ import { symptomHistory } from './patterns.js';
 import { compareCycles } from './comparison.js';
 import { yearView } from './year.js';
 import { icon, face } from './icons.js';
-import { t, isFa, number, languageButton, searchKey } from './language.js';
+import { t, isFa, number, languageButton } from './language.js';
 
-export const esc = (s) =>
-  String(s)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+import { journal, summary } from './journal.js';
+import { btn, esc } from './controls.js';
+export { btn, esc, summary };
+
 export const brand = '<div class="brand"><img width="39" height="39" src="mark.svg" alt="">Mahora</div>';
-export const btn = (action, label, cls = '', attrs = '') =>
-  `<button type="button" class="${cls}" data-do="${action}" ${attrs}>${label}</button>`;
 export const tool = (action, name, label) =>
   btn(action, icon(name), 'tool', `aria-label="${label}" title="${label}"`);
 export const pages = ['Today', 'Calendar', 'Insights', 'Journal'];
@@ -111,22 +107,6 @@ function dashboard(state) {
       .join('')}
     </section></div>`;
 }
-export function summary(day, localized = isFa()) {
-  return [
-    day?.context,
-    day?.flow === 'Period' ? 'Period' : day?.flow,
-    day?.mood,
-    day?.pain != null
-      ? localized
-        ? 'درد ' + number(day.pain) + ' از ۱۰'
-        : 'Pain ' + day.pain + '/10'
-      : '',
-    ...(day?.symptoms?.length === 0 ? ['No symptoms'] : day?.symptoms || []),
-  ]
-    .filter(Boolean)
-    .map((s) => (localized ? t(s) : s))
-    .join(' · ');
-}
 export function conflictView(conflicts) {
   const labels = {
     flow: 'Flow',
@@ -185,44 +165,6 @@ function calendarView(state) {
     }
     <div class="explain">${icon('info')}<span>Select a day to see its details. Estimates can shift and should never be used for contraception.</span></div></section></div>`;
 }
-export function history({ stats, data }, q = '', limit = 30) {
-  const query = searchKey(q);
-  const keys = [];
-  for (let i = stats.entries.length - 1; i >= 0 && keys.length <= limit; i--) {
-    const d = stats.entries[i];
-    if (
-      !query ||
-      searchKey(
-        [
-          d,
-          fmt(d, 'full'),
-          summary(data.days[d]),
-          isFa() ? summary(data.days[d], false) : '',
-          data.days[d].note,
-        ].join(' '),
-      ).includes(query)
-    )
-      keys.push(d);
-  }
-  return keys.length
-    ? keys
-        .slice(0, limit)
-        .map((d) => {
-          const day = data.days[d];
-          return btn(
-            'history',
-            `<span><b>${fmt(d, 'day')}</b><span>${summary(day)}</span>${day.note ? `<span class="excerpt">${esc(day.note)}</span>` : ''}</span>${icon('right')}`,
-            'entryrow',
-            `value="${d}"`,
-          );
-        })
-        .join('') + (keys.length > limit ? btn('more', 'Load more', 'secondary') : '')
-    : `<div class="empty">${icon('Journal')}<h2>${q ? 'No matching entries' : 'Your journal is ready'}</h2><p>${q ? 'Try another date, feeling or symptom.' : 'Keep a record of your flow, moods, symptoms and notes.'}</p>${q ? '' : btn('entry', icon('plus') + 'Log entry', 'primary')}</div>`;
-}
-function journal(state) {
-  return `<section class="card journal">${state.stats.entries.length ? `<label class="search">${icon('search')}<input type="search" id="search" placeholder="Search dates, symptoms and notes" aria-label="Search journal"></label>` : ''}<div id="results">${history(state)}</div></section>`;
-}
-
 export const method = `<h3>How estimates work</h3><p>Day 1 is the first logged day of a period. Consecutive flow days count as one period. Spotting is separate. A missing day splits a period.</p><p>We use the middle length (median) of up to six recent cycles, or your usual length until two starts are logged. The estimate spans at least three days either side and includes the shortest and longest recent cycles.</p><p>Recording a cycle change pauses estimates. Intervals during or across a pause are excluded. After a restart, we wait for two new starts and ignore the previous usual length.</p><p>This planning range is unvalidated. Missed logs, hormonal changes, pregnancy and irregular cycles can make it unreliable. Never use it for contraception, fertility timing or diagnosis.</p>`;
 export const care = `<h3>When to seek care</h3><p>Talk with a clinician if bleeding disrupts your life, lasts more than seven days, occurs between periods, or comes with severe pain. Seek urgent medical help for severe or worsening pelvic pain that painkillers haven’t helped.</p><small>Sources · NHS, Heavy periods and Period pain</small>`;
 function trend(stats) {
