@@ -1,5 +1,52 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Combine journals': 'ترکیب دفترچه‌ها',
+  'Keep your journal and choose individual details from this backup.':
+    'دفترچه فعلی را نگه دارید و موارد دلخواه را از این نسخه پشتیبان انتخاب کنید.',
+  'Choose details to import': 'انتخاب موارد برای وارد کردن',
+  'No new or different details to import.': 'مورد جدید یا متفاوتی برای وارد کردن وجود ندارد.',
+  'Full restore': 'بازیابی کامل',
+  'Unlock to compare': 'باز کردن قفل برای مقایسه',
+  'Enter the app passphrase for this device to unlock your journal.':
+    'برای باز کردن دفترچه، عبارت عبور برنامه در این دستگاه را وارد کنید.',
+  'Choose details': 'انتخاب موارد',
+  'Choose what to bring over. Unchecked details stay as they are on this device.':
+    'موارد دلخواه را انتخاب کنید. موارد انتخاب‌نشده در این دستگاه بدون تغییر می‌مانند.',
+  'Show details': 'نمایش موارد',
+  'All differences': 'همه تفاوت‌ها',
+  'Missing here': 'ثبت‌نشده در این دستگاه',
+  'Different values': 'مقادیر متفاوت',
+  'Select all missing': 'انتخاب همه موارد ثبت‌نشده',
+  'Clear selection': 'لغو همه انتخاب‌ها',
+  'All months': 'همه ماه‌ها',
+  'Select all missing covers the chosen month or all months. Check for details you previously deleted.':
+    'گزینه انتخاب همه موارد ثبت‌نشده برای ماه انتخابی یا همه ماه‌ها اعمال می‌شود. مواردی را که قبلاً حذف کرده‌اید بررسی کنید.',
+  'No details in this group.': 'موردی در این گروه نیست.',
+  'This device': 'این دستگاه',
+  'From backup': 'از نسخه پشتیبان',
+  'Add from backup': 'افزودن از نسخه پشتیبان',
+  'Select a detail to import.': 'حداقل یک مورد برای وارد کردن انتخاب کنید.',
+  'Days affected': 'روزهای تغییر یافته',
+  'New details': 'موارد جدید',
+  Replacements: 'جایگزینی‌ها',
+  'Review import': 'مرور موارد انتخابی',
+  'Import details': 'وارد کردن موارد',
+  'Your calendar and reminder settings stay the same. No dates will be removed.':
+    'تنظیمات تقویم و یادآور تغییر نمی‌کنند و هیچ تاریخی حذف نمی‌شود.',
+  'Flow and cycle changes can shift or pause estimates.':
+    'خون‌ریزی و تغییرات چرخه ممکن است تخمین‌ها را تغییر دهند یا متوقف کنند.',
+  'Your current app passphrase stays the same.': 'عبارت عبور فعلی برنامه تغییر نمی‌کند.',
+  'Set a passphrase to encrypt the combined journal on this device.':
+    'برای رمزگذاری دفترچه ترکیب‌شده در این دستگاه، یک عبارت عبور تعیین کنید.',
+  'Replace the selected local values with the backup values.':
+    'مقادیر انتخاب‌شده در این دستگاه با مقادیر نسخه پشتیبان جایگزین شوند.',
+  'Confirm the replacements first.': 'ابتدا جایگزینی‌ها را تأیید کنید.',
+  'Selected details imported': 'موارد انتخابی وارد شدند',
+  'The journal changed in another window. Check your backup again.':
+    'دفترچه در پنجره دیگری تغییر کرد. نسخه پشتیبان را دوباره بررسی کنید.',
+  Previous: 'قبلی',
+  Next: 'بعدی',
+  Back: 'بازگشت',
   'Date range': 'بازه زمانی',
   'Last 30 days': '۳۰ روز اخیر',
   'Last 90 days': '۹۰ روز اخیر',

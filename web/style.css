@@ -62,6 +62,130 @@
   font: 28px var(--display);
   color: var(--ink);
 }
+.importOffer {
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff4f3;
+  border: 1px solid #f3dadd;
+}
+.importOffer button {
+  margin-top: 14px;
+  width: 100%;
+}
+#applyRestore > .body > h3 {
+  margin-bottom: -7px;
+}
+#selectImport .body, #applyImport .body {
+  gap: 14px;
+}
+.importTools {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+.importTools .row, .importPages {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.importPages {
+  font-size: 14px;
+  margin-bottom: 10px;
+  border-block: 1px solid var(--line);
+  padding-block: 5px;
+}
+.importTools button:disabled, .importPages button:disabled {
+  color: var(--muted);
+  opacity: .65;
+}
+.importList {
+  scroll-margin-top: 16px;
+  min-width: 0;
+}
+.importList h3 {
+  color: var(--wine);
+  margin: 18px 0 7px;
+  font-size: 16px;
+}
+.importList h3:first-child {
+  margin-top: 0;
+}
+.importRow {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  padding: 13px;
+  border-radius: 15px;
+  margin: 7px 0;
+  font-size: 15px;
+  font-weight: 400;
+}
+label.importRow {
+  cursor: pointer;
+}
+.importRow:has(:checked) {
+  background: #fff4f6;
+  border-color: var(--berry);
+}
+.importRow input[type=checkbox] {
+  margin: 2px 0 0;
+  padding: 0;
+}
+.importField, .importField > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.importField {
+  flex: 1;
+  gap: 7px;
+}
+.importField strong {
+  font-weight: 650;
+}
+.importField .was {
+  border-bottom: 1px solid #ebdcdf;
+  padding-bottom: 8px;
+}
+.importField small {
+  font-weight: 600;
+}
+.importField .proposed small {
+  color: #236661;
+}
+.importStatus {
+  flex: 1;
+  color: var(--wine);
+  font-weight: 600;
+}
+#selectImport .end, #applyImport .end {
+  flex-wrap: wrap;
+  align-items: center;
+}
+#selectImport .primary:disabled {
+  background: #ede6e8;
+  color: #6c5a63;
+  box-shadow: none;
+}
+@media (max-width: 500px) {
+  .importStatus {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  #selectImport .end, #applyImport .end {
+    gap: 6px;
+  }
+  #selectImport .end button, #applyImport .end button {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+    white-space: normal;
+  }
+  #applyImport .changes {
+    gap: 6px;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
 .card.visit {
   background: linear-gradient(120deg, #fff1ee, #fffaf6);
 }

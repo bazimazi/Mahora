@@ -69,6 +69,9 @@ import { icon } from './icons.js';
 import { visitSummary, summaryPreview, summaryText } from './summary.js';
 import { readBackup, describeBackup } from './recovery.js';
 import {
+  importPlan, importDetails, selectedChanges, selectionIntro, reviewIntro, mountTransfer,
+} from './transfer.js';
+import {
   screenKey,
   lockSignal,
   screenPolicy,
@@ -548,6 +551,13 @@ function refreshFromStorage() {
     return;
   }
   if (dialog.open) {
+    if (pendingRestore) {
+      pendingRestore = null;
+      dialog.close();
+      dialog.innerHTML = '';
+      notify('The journal changed in another window. Check your backup again.');
+      return;
+    }
     // Read-only panels can pick up the latest snapshot on close. Keep the
     // current filter draft or update status while another window saves.
     if ($('#appStorage') || $('#journalFilters')) {
@@ -736,11 +746,21 @@ function download(text, isReport = false) {
 function reviewBackup(result) {
   const { coverage, total, counts } = describeBackup(result.data, data);
   pendingRestore = result;
+  const canUnlock = !data && !!$('#unlock');
+  const plan = data && total ? importPlan(data, result.data) : [];
+  result.draft = { plan, selected: new Set(), kind: 'all', index: 0 };
+  const selective = canUnlock ? btn('compareLocked', icon('lock') + 'Unlock to compare', 'secondary')
+    : plan.length ? btn('selectImport', icon('plus') + 'Choose details to import', 'secondary')
+    : '<p>No new or different details to import.</p>';
   restartTimer();
   show(
     'Review backup',
     `<div class="privacyIntro">${icon('check')}<p>Backup verified. Your local records haven’t changed.</p></div>
     <section><h3>${total} logged ${total === 1 ? 'day' : 'days'}</h3><p>${coverage}</p></section>
+    ${total && (canUnlock || data) ? `<section class="importOffer"><h3>Combine journals</h3>
+      ${plan.length || canUnlock ? '<p>Keep your journal and choose individual details from this backup.</p>' : ''}
+      ${selective}</section>` : ''}
+    <h3>Full restore</h3>
     ${
       counts
         ? `<div class="changes">${[
@@ -757,6 +777,37 @@ function reviewBackup(result) {
     'Restore backup',
     'applyRestore',
   );
+}
+
+function showImport(review = false) {
+  const draft = pendingRestore.draft;
+  const selection = review ? selectedChanges(draft.plan, draft.selected) : null;
+  const protection = secret
+    ? '<p>Your current app passphrase stays the same.</p>'
+    : '<p>Set a passphrase to encrypt the combined journal on this device.</p>' + pass(true, 'New passphrase');
+  show(
+    review ? 'Review import' : 'Choose details',
+    (review ? reviewIntro(selection) : selectionIntro()) +
+      '<div class="importList"></div>' +
+      (review
+        ? protection + (selection.replace
+          ? '<label class="option"><input type="checkbox" required name="replace">Replace the selected local values with the backup values.</label>'
+          : '')
+        : ''),
+    review ? 'Import details' : 'Review changes',
+    review ? 'applyImport' : 'selectImport',
+  );
+  const form = dialog.querySelector('form');
+  const back = form.querySelector('.end .secondary');
+  back.dataset.do = review ? 'editImport' : 'backToBackup';
+  back.textContent = t(review ? 'Edit selection' : 'Back');
+  if (!review) {
+    const status = document.createElement('small');
+    status.className = 'importStatus';
+    status.setAttribute('role', 'status');
+    form.querySelector('.end').prepend(status);
+  }
+  mountTransfer(form, draft, review, () => busy || cover.active);
 }
 
 function configureReport(previous) {
@@ -1159,6 +1210,15 @@ async function act(button) {
         'Check backup',
         'restore',
       );
+    case 'compareLocked':
+      return show('Unlock to compare',
+        '<p>Enter the app passphrase for this device to unlock your journal.</p>' +
+        pass(false, 'Current passphrase'), 'Unlock', 'compareLocked');
+    case 'selectImport':
+    case 'editImport':
+      return showImport();
+    case 'backToBackup':
+      return reviewBackup(pendingRestore);
   }
   render();
 }
@@ -1207,6 +1267,29 @@ async function submit(form) {
   }
   const password = f.get('password');
   if (f.has('repeat') && password !== f.get('repeat')) throw Error('The passphrases do not match.');
+  if (form.id === 'compareLocked') {
+    let result;
+    try {
+      result = await openVault(JSON.parse(snapshot), password);
+    } catch {
+      throw Error('The current passphrase is incorrect.');
+    }
+    if (lockPending || !pendingRestore) return;
+    data = result.data;
+    secret = result.secret;
+    render();
+    if (cover.active) cover.show(true);
+    return reviewBackup(pendingRestore);
+  }
+  if (form.id === 'selectImport') return showImport(true);
+  if (form.id === 'applyImport') {
+    const { plan, selected } = pendingRestore.draft;
+    const { items, replace } = selectedChanges(plan, selected);
+    if (replace && !f.has('replace')) throw Error('Confirm the replacements first.');
+    const appKey = secret || await makeKey(password);
+    if (lockPending) return;
+    return commit(importDetails(data, items), 'Selected details imported', appKey);
+  }
   if (f.has('current')) {
     try {
       await openVault(JSON.parse(snapshot), f.get('current'));
