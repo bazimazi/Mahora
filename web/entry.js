@@ -89,7 +89,7 @@ function when(state, d, field) {
     <div class="entryPrecise">${field('date','Jump to date',d)}</div>
     <div class="entryShortcuts">
       ${btn('openWeek',icon('Calendar')+'<span>'+t('Log several days')+'</span>','weekOpen',
-        `aria-haspopup="dialog" aria-label="${t('Log several days')} · ${t('Mood, pain and symptoms')}"`)}
+        `aria-haspopup="dialog" aria-label="${t('Log several days')} · ${t('Mood, pain, symptoms and daily impact')}"`)}
     </div>
     <small id="weekBlocked" class="weekBlocked" role="status" hidden>${t('Finish this entry before logging several days.')}</small>
   </div>`;
@@ -208,7 +208,7 @@ export function updateEntry(form) {
     week.removeAttribute('aria-describedby');
     form.querySelector('.weekBlocked').hidden=true;
   }
-  week.title = t(changed ? 'Finish this entry before logging several days.' : 'Mood, pain and symptoms');
+  week.title = t(changed ? 'Finish this entry before logging several days.' : 'Mood, pain, symptoms and daily impact');
   if (form.moveOrigin && !canUndoMove(form,draft)) {
     delete form.moveOrigin;
     form.querySelector('.moveNotice')?.remove();

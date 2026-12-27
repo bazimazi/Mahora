@@ -143,7 +143,7 @@ dialog:has(> #weekCheckin) { width:min(96%,560px); max-height:96dvh; }
 }
 .weekSections {
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:1.22fr 1fr .94fr;
   gap:4px;
   background:#f7f1f3;
   padding:4px;
@@ -195,13 +195,25 @@ dialog:has(> #weekCheckin) { width:min(96%,560px); max-height:96dvh; }
 .symLine[data-symptom="No symptoms"] button[aria-pressed=true] { background:#30685a; border-color:#30685a; }
 .symLine button:disabled { background:#f4f1f6; color:#725e77; border-color:transparent; cursor:default; }
 .symLine button:disabled .icon { width:14px; height:14px; }
+.showImpact .weekSymIntro { margin-bottom:12px; }
+.showImpact .symHeader { background:linear-gradient(180deg,#d9eee8ed,#f8fcf8 85%),url(dawn.jpg) center 52%/cover; }
+.showImpact .symDate,.showImpact .symLegend,.showImpact .symLine h3 .icon,
+.showImpact .weekSections button[aria-pressed=true] { color:#235b55; }
+.showImpact .symLine button:enabled { color:#32685f; background:#f4faf8; border-color:#cfe3de; }
+.showImpact .symLine button:enabled:hover { border-color:#32685f; }
+.showImpact .symDate .added,.showImpact .symLine button[aria-pressed=true] {
+  color:white; background:#25675e; border-color:#25675e;
+}
 .symMessage:not(:empty),.symRestore:not(:empty) { padding:9px 0 0; color:#723552; font-size:14px; line-height:1.45; }
 .weekReview span { text-align:start; line-height:1.45; }
 @media (max-width:560px) {
   .symHeader { padding-inline:15px; margin-inline:-15px; }
   .symColumns { gap:3px; }
   .weekSections { margin:9px auto; }
-  .weekSections button { font-size:13px; gap:5px; }
+  .weekSections button { font-size:13px; gap:5px; padding-inline:2px; }
+}
+@media (max-width:412px) {
+  .weekSections .icon { display:none; }
 }
 @media (max-height:490px) {
   .symHeader { padding-block:5px; }

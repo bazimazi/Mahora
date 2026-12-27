@@ -1302,7 +1302,7 @@ async function act(button) {
       return submit(editor,next);
     }
     case 'weekSection':
-    case 'weekSymptom':
+    case 'weekMark':
     case 'weekSelect':
     case 'weekStep':
     case 'weekAnswer':
