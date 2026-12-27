@@ -23,6 +23,14 @@ import {
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
+import {
+  version,
+  startOffline,
+  storageView,
+  mountStorage,
+  unmountStorage,
+  syncUpdate,
+} from './offline.js';
 import { mountDays, applyChanges } from './periods.js';
 import {
   startLocale,
@@ -123,6 +131,7 @@ const render = () => {
   stats = analyze(data, today);
   root.innerHTML = view(state());
   localize(root);
+  syncUpdate();
   limit = 30;
 };
 function show(title, contents, save = '', id = '') {
@@ -337,12 +346,35 @@ function settings() {
     <p>Records stay in this app or browser profile. No account, sync or analytics. Clearing site data or uninstalling can erase your records.</p>
     <p>${secret ? 'Passphrase encryption is on. Locking discards unsaved edits.' : 'Protection is off. Anyone with access to this profile may see saved records.'}</p>
     ${btn('screen', icon('hide') + '<span>' + t('Screen privacy') + '<small>' + t(policy.away === 'lock' && secret ? 'Lock immediately' : policy.away === 'off' ? 'Leave the screen as it is' : 'Cover the screen') + (secret ? ' · ' + idleLabel(policy.minutes) : '') + '</small></span>' + icon('right'), 'screenRow')}
+    ${btn('storage', icon('device') + '<span>' + t('App & storage') + '<small>Mahora ' + version + '</small></span>' + icon('right'), 'storageRow')}
     <div class="stack">${secret ? btn('change', icon('lock') + 'Change passphrase', 'secondary') + btn('disable', 'Turn off protection', 'secondary') : btn('enable', icon('lock') + 'Protect with a passphrase', 'secondary')}
     ${btn('backup', 'Create encrypted backup', 'secondary')}${btn('restore', 'Check or restore backup', 'secondary')}
     ${btn('erase', 'Erase all data', 'danger')}</div>`,
     'Save settings',
     'settings',
   );
+  syncUpdate();
+}
+function openStorage() {
+  const previous = $('#settings');
+  const dirty =
+    previous &&
+    [...previous.elements].some((input) => {
+      if (input.type === 'checkbox') return input.checked !== input.defaultChecked;
+      if (input.tagName === 'SELECT')
+        return (
+          input.selectedIndex !==
+          Math.max(
+            0,
+            [...input.options].findIndex((option) => option.defaultSelected),
+          )
+        );
+      return input.tagName === 'INPUT' && input.value !== input.defaultValue;
+    });
+  show('App & storage', storageView(snapshot, !!secret), '', 'appStorage');
+  const form = $('#appStorage');
+  if (previous) form.previousSettings = previous;
+  mountStorage(form, !!dirty);
 }
 const confirmAction = (title, message, action, value = '') =>
   show(
@@ -450,6 +482,7 @@ for (const event of ['pointerdown', 'keydown', 'wheel'])
 let incoming = false,
   refreshQueued = false;
 const editors = new Set([
+  'settings',
   'entry',
   'period',
   'periodDays',
@@ -510,6 +543,12 @@ function refreshFromStorage() {
     return;
   }
   if (dialog.open) {
+    // This read-only panel may be waiting for another tab to finish saving
+    // before an update. Pick up its snapshot on close or on the chosen restart.
+    if ($('#appStorage')) {
+      incoming = true;
+      return;
+    }
     if (!editors.has(dialog.querySelector('form')?.id)) return location.reload();
     if (review) {
       return run(async () => {
@@ -634,6 +673,15 @@ async function commit(next, message, nextSecret = secret, resolution) {
 }
 
 function closeDialog() {
+  const previous = $('#appStorage')?.previousSettings;
+  if (previous) {
+    unmountStorage();
+    dialog.replaceChildren(previous);
+    syncUpdate();
+    if (incoming) showUpdateNotice();
+    $('.storageRow').focus();
+    return;
+  }
   const resolution = $('#resolve')?.resolution;
   if (resolution) {
     const form = resolution.draft.previous;
@@ -758,6 +806,8 @@ function updateComparison(patch, focus) {
 async function act(button) {
   const action = button.dataset.do,
     value = button.value;
+  if (incoming && $('#settings') && !['close', 'language', 'storage'].includes(action))
+    throw Error('Save or close Settings to load the latest journal first.');
   switch (action) {
     case 'language': {
       const draft = $('#settings') ? new FormData($('#settings')) : null;
@@ -895,6 +945,8 @@ async function act(button) {
       return show('Tracking guide', `<div class="prose">${method}${care}</div>`);
     case 'settings':
       return settings();
+    case 'storage':
+      return openStorage();
     case 'more':
       limit += 30;
       $('#results').innerHTML = history(state(), $('#search').value, limit);
@@ -1253,6 +1305,7 @@ dialog.addEventListener('cancel', (e) => {
 });
 dialog.addEventListener('close', () => {
   if (!dialog.open) {
+    unmountStorage();
     pendingSave = pendingRestore = report = null;
     dialog.innerHTML = '';
     refreshFromStorage();
@@ -1292,9 +1345,4 @@ function init() {
   render();
 }
 init();
-if (
-  'serviceWorker' in navigator &&
-  !['appassets.androidplatform.net', 'mahora.local'].includes(location.hostname)
-) {
-  navigator.serviceWorker.register('./sw.js').catch(() => notify('Offline access unavailable'));
-}
+startOffline().catch(() => notify('Offline access unavailable'));

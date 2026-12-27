@@ -1,0 +1,252 @@
+import { t, isFa } from './language.js';
+import { icon } from './icons.js';
+
+export const version = '0.10.0';
+const platform =
+  location.hostname === 'mahora.local'
+    ? 'Windows'
+    : location.hostname === 'appassets.androidplatform.net'
+      ? 'Android'
+      : 'Web';
+const packaged = platform !== 'Web';
+const service = packaged ? null : navigator.serviceWorker;
+let registration, panel, starting;
+
+export function syncUpdate() {
+  const ready = !!registration?.waiting;
+  const banner = document.querySelector('.releaseAlert');
+  if (banner) banner.hidden = !ready;
+  const hint = document.querySelector('.storageRow small');
+  if (hint) hint.textContent = ready ? t('Update ready') : 'Mahora ' + version;
+  if (panel?.isConnected) panel.updateActions();
+}
+
+function observe(worker) {
+  if (!worker) return;
+  worker.addEventListener('statechange', () => {
+    syncUpdate();
+    if (worker.state === 'activated' && panel?.isConnected) panel.inspect();
+  });
+}
+
+export function startOffline() {
+  if (!service) return Promise.resolve();
+  if (starting) return starting;
+  starting = (async () => {
+    const reg = await service.register('./sw.js', { updateViaCache: 'none' });
+    if (registration !== reg) {
+      registration = reg;
+      reg.addEventListener('updatefound', () => {
+        observe(reg.installing);
+        syncUpdate();
+      });
+      observe(reg.installing);
+      observe(reg.waiting);
+    }
+    syncUpdate();
+  })().finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+function query(worker, action) {
+  if (!worker) return Promise.resolve('failed');
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const finish = (value) => {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish('failed'), action === 'repair' ? 30000 : 8000);
+    channel.port1.onmessage = (e) => finish(e.data);
+    try {
+      worker.postMessage(action, [channel.port2]);
+    } catch {
+      finish('failed');
+    }
+  });
+}
+
+function settled(worker, activate = false) {
+  if (!worker) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    function done(ok) {
+      worker.removeEventListener('statechange', changed);
+      clearTimeout(timer);
+      resolve(ok);
+    }
+    function changed() {
+      if (worker.state === 'activated' || (!activate && worker.state === 'installed')) done(true);
+      else if (worker.state === 'redundant') done(false);
+    }
+    const timer = setTimeout(() => done(false), 30000);
+    worker.addEventListener('statechange', changed);
+    changed();
+  });
+}
+
+const button = (id, label, primary = false) =>
+  `<button type="button" id="${id}" class="${primary ? 'primary' : 'secondary'}" hidden>${t(label)}</button>`;
+const status = (id, title) =>
+  `<section class="storageBlock"><h3>${t(title)}</h3><p role="status" id="${id}">${t('Checking…')}</p>`;
+export function storageView(snapshot, encrypted) {
+  const size = new Intl.NumberFormat(isFa() ? 'fa' : 'en', { maximumFractionDigits: 1 }).format(
+    new Blob([snapshot || '']).size / 1000,
+  );
+  return `<div class="storageTop"><img src="mark.svg" alt="" width="46" height="46"><div><b>Mahora</b>
+  <small><bdi>${version}</bdi> · ${t(platform)}</small></div></div>
+  <div class="journalSize"><span>${icon('Journal')}${t('Local journal')}</span><bdi>${size} ${t('kB')}</bdi></div>
+  <p class="journalHint">${t(!snapshot ? 'No records saved yet.' : encrypted ? 'Encrypted on this device' : 'Passphrase protection is off.')}</p>
+  ${
+    packaged
+      ? `<section class="storageBlock"><h3>${t('Available offline')}</h3><p>${t('The app files are included in this installation. Back up your journal before replacing or uninstalling the app.')}</p></section>`
+      : `
+  ${status('offlineState', 'Offline files')}${button('repairFiles', 'Repair offline files')}</section>
+  ${status('updateState', 'App updates')}${button('checkUpdate', 'Check for updates')}${button('applyUpdate', 'Update and restart', true)}</section>
+  ${status('storageState', 'Browser storage')}${button('keepStorage', 'Request persistent storage')}</section>`
+  }
+  <div class="storageHelp">${icon('lock')}<small>${t('Clearing app data can erase your journal. Keep a separate encrypted backup in a private place.')}</small></div>`;
+}
+
+export function mountStorage(form, dirty) {
+  if (packaged) return;
+  panel = form;
+  const get = (id) => form.querySelector('#' + id);
+  const say = (id, message) => {
+    get(id).textContent = t(message);
+    if (id === 'offlineState') get(id).toggleAttribute('data-ready', message === 'Available offline');
+  };
+  const check = get('checkUpdate'),
+    apply = get('applyUpdate'),
+    repair = get('repairFiles'),
+    persist = get('keepStorage');
+  const live = () => form.isConnected && panel === form;
+  const unavailable = 'Offline access unavailable';
+  let working = false,
+    lastCheck = '';
+  form.updateActions = () => {
+    if (working || !live()) return;
+    const waiting = !!registration?.waiting;
+    check.hidden = !service || waiting;
+    apply.hidden = !waiting || dirty;
+    check.disabled = !!registration?.installing;
+    say(
+      'updateState',
+      !service
+        ? 'Updates are unavailable in this browser.'
+        : waiting
+          ? dirty
+            ? 'Save or discard your settings before updating.'
+            : 'Update ready. Restarting will close this session. Encrypted journals will lock.'
+          : registration?.installing
+            ? 'Downloading and checking the update…'
+            : lastCheck || 'You can check for a newer version here.',
+    );
+  };
+  form.inspect = async () => {
+    try {
+      await starting;
+    } catch {}
+    if (!live()) return;
+    form.updateActions();
+    const result = await query(registration?.active, 'inspect');
+    if (!live()) return;
+    say(
+      'offlineState',
+      result === 'ready'
+        ? 'Available offline'
+        : result === 'missing'
+          ? 'Some app files are missing or damaged. Connect to repair them.'
+          : unavailable,
+    );
+    repair.hidden = !service || result === 'ready';
+  };
+  function task(control, handler) {
+    control.onclick = async () => {
+      if (working || !live()) return;
+      working = true;
+      for (const b of [check, apply, repair, persist]) b.disabled = true;
+      try {
+        await handler();
+      } finally {
+        working = false;
+        for (const b of [check, apply, repair, persist]) b.disabled = false;
+        if (control !== apply) form.updateActions();
+      }
+    };
+  }
+  task(check, async () => {
+    say('updateState', 'Checking…');
+    try {
+      if (!registration) await startOffline();
+      else await registration.update();
+      if (!(await settled(registration.installing))) throw Error();
+      lastCheck = 'You have the latest version.';
+    } catch {
+      lastCheck = 'Could not check for updates. Try again when connected.';
+    }
+  });
+  task(apply, async () => {
+    const worker = registration?.waiting;
+    if (!worker || dirty) return;
+    say('updateState', 'Checking…');
+    const result = await query(worker, 'apply');
+    if (!live()) return;
+    if (result === 'otherTabs')
+      return say('updateState', 'Save your work and close other Mahora tabs, then try again.');
+    if (result !== 'ready' || !(await settled(worker, true)) || !live())
+      return say('updateState', 'Update incomplete. Close and reopen Mahora when connected.');
+    if (worker.state === 'activated') location.reload();
+    else say('updateState', 'Update incomplete. Close and reopen Mahora when connected.');
+  });
+  task(repair, async () => {
+    say('offlineState', 'Checking…');
+    try {
+      if (!registration?.active) {
+        await startOffline();
+        await settled(registration.installing);
+      }
+      if ((await query(registration?.active, 'repair')) !== 'ready') throw Error();
+      say('offlineState', 'Available offline');
+      repair.hidden = true;
+    } catch {
+      say(
+        'offlineState',
+        'Repair failed. Reconnect or check for an update. Your journal was not changed.',
+      );
+    }
+  });
+  const protectedText =
+    'Persistent storage granted. Your browser can still remove data if you clear it.';
+  const normalText =
+    'Your browser may remove site data when space runs low. You can ask it to keep Mahora’s data.';
+  const unknownText = 'This browser cannot confirm whether storage is persistent.';
+  task(persist, async () => {
+    try {
+      const granted = await navigator.storage.persist();
+      say(
+        'storageState',
+        granted ? protectedText : 'The browser did not grant persistent storage. Keep a backup.',
+      );
+      persist.hidden = granted;
+    } catch {
+      say('storageState', unknownText);
+    }
+  });
+  (async () => {
+    try {
+      const granted = await navigator.storage.persisted();
+      say('storageState', granted ? protectedText : normalText);
+      persist.hidden = granted || !navigator.storage.persist;
+    } catch {
+      say('storageState', unknownText);
+    }
+  })();
+  form.inspect();
+}
+
+export function unmountStorage() {
+  panel = null;
+}

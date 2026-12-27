@@ -1,5 +1,5 @@
 import { add, moods, bleeding, symptoms, resume } from './model.js';
-import { fmt, range, firstOfMonth, monthInfo, persian } from './dates.js';
+import { fmt, range, firstOfMonth, monthInfo, persian, calendarNames } from './dates.js';
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
 import { compareCycles } from './comparison.js';
@@ -136,6 +136,8 @@ export function conflictView(conflicts) {
     context: 'Cycle change',
     entry: 'Entry',
     usual: 'Usual cycle length',
+    weekStart: 'First day of the week',
+    calendar: 'Calendar & date labels',
   };
   function valueText(field, value) {
     if (value === undefined || (field === 'usual' && !value))
@@ -146,6 +148,7 @@ export function conflictView(conflicts) {
     if (field === 'symptoms') return value.length ? value.map(t).join(' · ') : t('No symptoms');
     if (field === 'pain') return number(value) + ' / ' + number(10);
     if (field === 'usual') return count(value);
+    if (field === 'calendar') return t(calendarNames[value]);
     return t(value);
   }
   return (
@@ -429,5 +432,6 @@ export function view(state) {
     <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
     ${btn('log', icon('plus') + 'Log entry', 'primary')}</div>
     ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}
+    ${btn('storage', icon('refresh') + 'Update ready' + icon('right'), 'releaseAlert', 'hidden')}
     <footer>${btn('settings', secret ? icon('lock') + 'Encrypted on this device' : icon('info') + 'Privacy & storage', 'muted')}${languageButton()}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;
 }

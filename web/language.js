@@ -1,5 +1,55 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Save or close Settings to load the latest journal first.':
+    'برای بارگیری آخرین تغییرات دفترچه، ابتدا تنظیمات را ذخیره کنید یا ببندید.',
+  'App & storage': 'برنامه و فضای ذخیره‌سازی',
+  'Local journal': 'دفترچه روی این دستگاه',
+  kB: 'کیلوبایت',
+  Web: 'وب',
+  Windows: 'ویندوز',
+  Android: 'اندروید',
+  'Passphrase protection is off.': 'محافظت با عبارت عبور غیرفعال است.',
+  'No records saved yet.': 'هنوز اطلاعاتی ذخیره نشده است.',
+  'Available offline': 'آماده استفاده آفلاین',
+  'The app files are included in this installation. Back up your journal before replacing or uninstalling the app.':
+    'فایل‌های برنامه همراه این نسخه نصب شده‌اند. پیش از تعویض یا حذف برنامه، از دفترچه خود نسخه پشتیبان بگیرید.',
+  'Offline files': 'فایل‌های آفلاین',
+  'Checking…': 'در حال بررسی…',
+  'Repair offline files': 'ترمیم فایل‌های آفلاین',
+  'App updates': 'به‌روزرسانی برنامه',
+  'Check for updates': 'بررسی به‌روزرسانی',
+  'Update and restart': 'به‌روزرسانی و راه‌اندازی مجدد',
+  'Browser storage': 'فضای ذخیره‌سازی مرورگر',
+  'Request persistent storage': 'درخواست ذخیره‌سازی پایدار',
+  'Clearing app data can erase your journal. Keep a separate encrypted backup in a private place.':
+    'پاک کردن داده‌های برنامه ممکن است دفترچه شما را حذف کند. یک نسخه پشتیبان رمزگذاری‌شده در محلی امن نگه دارید.',
+  'Updates are unavailable in this browser.': 'به‌روزرسانی در این مرورگر در دسترس نیست.',
+  'Save or discard your settings before updating.':
+    'پیش از به‌روزرسانی، تغییرات تنظیمات را ذخیره یا لغو کنید.',
+  'Update ready. Restarting will close this session. Encrypted journals will lock.':
+    'به‌روزرسانی آماده است. با راه‌اندازی مجدد، این نشست بسته و دفترچه‌های رمزگذاری‌شده قفل می‌شوند.',
+  'Downloading and checking the update…': 'در حال دریافت و بررسی به‌روزرسانی…',
+  'You can check for a newer version here.': 'اینجا می‌توانید وجود نسخه جدید را بررسی کنید.',
+  'Some app files are missing or damaged. Connect to repair them.':
+    'برخی فایل‌های برنامه موجود نیستند یا آسیب دیده‌اند. برای ترمیم آن‌ها به اینترنت متصل شوید.',
+  'You have the latest version.': 'آخرین نسخه را دارید.',
+  'Could not check for updates. Try again when connected.':
+    'بررسی به‌روزرسانی ممکن نشد. پس از اتصال دوباره تلاش کنید.',
+  'Save your work and close other Mahora tabs, then try again.':
+    'تغییرات را ذخیره کنید و سایر برگه‌های ماهورا را ببندید، سپس دوباره تلاش کنید.',
+  'Update incomplete. Close and reopen Mahora when connected.':
+    'به‌روزرسانی کامل نشد. پس از اتصال، ماهورا را ببندید و دوباره باز کنید.',
+  'Repair failed. Reconnect or check for an update. Your journal was not changed.':
+    'ترمیم انجام نشد. اتصال یا به‌روزرسانی را بررسی کنید. دفترچه شما تغییری نکرد.',
+  'Persistent storage granted. Your browser can still remove data if you clear it.':
+    'ذخیره‌سازی پایدار فعال است. با پاک کردن داده‌های مرورگر، اطلاعات همچنان حذف می‌شوند.',
+  'Your browser may remove site data when space runs low. You can ask it to keep Mahora’s data.':
+    'در صورت کمبود فضا، مرورگر ممکن است داده‌های سایت را حذف کند. می‌توانید درخواست کنید که داده‌های ماهورا حفظ شوند.',
+  'This browser cannot confirm whether storage is persistent.':
+    'وضعیت ذخیره‌سازی پایدار در این مرورگر قابل بررسی نیست.',
+  'The browser did not grant persistent storage. Keep a backup.':
+    'مرورگر اجازه ذخیره‌سازی پایدار نداد. نسخه پشتیبان نگه دارید.',
+  'Update ready': 'به‌روزرسانی آماده است',
   'The edits no longer conflict. Save both sets of changes together?':
     'تغییرات دیگر تداخلی ندارند. هر دو مجموعه تغییرات با هم ذخیره شوند؟',
   'Choose what to keep': 'انتخاب نسخه برای ذخیره',

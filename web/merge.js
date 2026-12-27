@@ -48,12 +48,26 @@ export function mergeEdits(base, draft, saved, { deleteEntry = false, choices = 
     }
     setDay(merged, date, day);
   }
-  // Only the range editor can also change the usual cycle length.
-  if (draft.usual !== base.usual)
-    merged.usual =
-      saved.usual === base.usual || draft.usual === saved.usual
-        ? draft.usual
-        : choose(null, 'usual', draft.usual, saved.usual);
+  // The two stored weekday flags represent one preference. They must never
+  // be merged independently, even if different windows changed each flag.
+  function preference(field, read) {
+    const before = read(base),
+      mine = read(draft),
+      theirs = read(saved);
+    if (mine === before) return theirs;
+    return before === theirs || mine === theirs ? mine : choose(null, field, mine, theirs);
+  }
+  merged.usual = preference('usual', (item) => item.usual);
+  merged.estimates = preference('estimates', (item) => item.estimates);
+  const week = preference('weekStart', (item) =>
+    item.saturday ? 'Saturday' : item.monday ? 'Monday' : 'Sunday',
+  );
+  merged.monday = week === 'Monday';
+  if (week === 'Saturday') merged.saturday = true;
+  else delete merged.saturday;
+  const calendar = preference('calendar', (item) => item.calendar || 'us');
+  if (calendar === 'us') delete merged.calendar;
+  else merged.calendar = calendar;
   return {
     merged: validate(merged),
     conflicts,
