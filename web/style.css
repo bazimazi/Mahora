@@ -2381,7 +2381,74 @@ input[type='checkbox'] {
     font-size: 13px;
   }
 }
+#impact small {
+  display: block;
+  margin-bottom: 12px;
+}
+#impact .chips {
+  margin-top: 9px;
+}
+#dailyImpact .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.impactStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.impactStat {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 12px 14px;
+  text-align: start;
+  color: var(--wine);
+  background: var(--pink);
+  border-radius: 16px;
+  font-size: 14px;
+}
+.impactStat:last-child {
+  background: #e9f4f1;
+  color: #295e55;
+}
+.impactStat span {
+  grid-column: 1 / -1;
+}
+.impactStat b {
+  font-size: 26px;
+}
+.impactRow {
+  display: grid;
+  grid-template-columns: 42% 1fr auto auto;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  text-align: start;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.impactRow meter {
+  width: 100%;
+}
+#dailyImpact .icon {
+  width: 16px;
+}
+#dailyImpact small {
+  display: block;
+  margin-top: 12px;
+}
+#dailyImpact .secondary {
+  margin-top: 16px;
+}
+#dailyImpact [data-do=impactJournal]:enabled:hover span {
+  text-decoration: underline;
+}
+:root[dir=rtl] #dailyImpact [data-do=impactJournal] .icon {
+  transform: scaleX(-1);
+}
 #comparison select,
+#impactDays,
 #patterns select {
   max-width: 100%;
   font:

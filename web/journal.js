@@ -1,4 +1,4 @@
-import { add, valid, bleeding, flows, moods, symptoms, contexts } from './model.js';
+import { add, valid, bleeding, flows, moods, symptoms, contexts, activities } from './model.js';
 import { fmt } from './dates.js';
 import { t, isFa, number, searchKey } from './language.js';
 import { icon } from './icons.js';
@@ -15,6 +15,7 @@ export function summary(day, localized = isFa()) {
         : 'Pain ' + day.pain + '/10'
       : '',
     ...(day?.symptoms?.length === 0 ? ['No symptoms'] : day?.symptoms || []),
+    ...(day?.impact ? ['Daily impact', ...(day.impact.length ? day.impact : ['No disruption'])] : []),
   ]
     .filter(Boolean)
     .map((s) => (localized ? t(s) : s))
@@ -58,18 +59,21 @@ export function matchingDates({ data, stats, today }, { q = '', by = {}, oldest 
       if (day.pain == null) return false;
       if (by.pain === '0' ? day.pain !== 0 : day.pain < Number(by.pain)) return false;
     }
-    if (by.symptom) {
-      if (!day.symptoms) return false;
-      if (by.symptom === 'none' && day.symptoms.length) return false;
-      if (by.symptom === 'any' && !day.symptoms.length) return false;
-      if (!['none', 'any'].includes(by.symptom) && !day.symptoms.includes(by.symptom)) return false;
-    }
+    if (by.symptom && !matchesList(day.symptoms, by.symptom)) return false;
+    if (by.impact && !matchesList(day.impact, by.impact)) return false;
     return !query || searchable(stats, date, day).includes(query);
   });
   return oldest ? dates : dates.reverse();
 }
 
+function matchesList(list, choice) {
+  if (!list) return false;
+  if (choice === 'none') return !list.length;
+  if (choice === 'any') return list.length > 0;
+  return list.includes(choice);
+}
 const fields = {
+  impact: ['Daily impact', [['any', 'Any disruption'], ['none', 'No disruption'], ...activities.map((v) => [v, v])]],
   period: ['Date range', [['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last 365 days'], ['custom', 'Custom dates']]],
   flow: ['Flow', [['periodDays', 'Period days'], ...flows.map((v) => [v, v === 'Period' ? 'Unspecified flow' : v])]],
   symptom: ['Symptoms', [['any', 'Any symptom'], ['none', 'No symptoms'], ...symptoms.map((v) => [v, v])]],
@@ -98,6 +102,7 @@ export function journalOptions({ filters, today, stats }, field) {
       ${field('to', 'Through', by.to || today)}
     </fieldset>
     <div class="filterGrid">${['flow','symptom','pain','mood'].map(select).join('')}</div>
+    ${select('impact')}
     ${select('context')}
     <label class="option"><input type="checkbox" name="notes" ${by.notes ? 'checked' : ''}>With personal notes</label>
     <small>Blank fields stay out of filtered results. No symptoms and zero pain must be recorded explicitly.</small>`;

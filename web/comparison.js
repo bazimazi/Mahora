@@ -3,7 +3,7 @@ import { add, symptoms } from './model.js';
 // Compare two independently counted windows. Each row is bounded by two
 // observed starts in the current uninterrupted tracking history.
 export function compareCycles(data, stats, { metric = '', limit = 6 } = {}) {
-  if (![3, 6, 12].includes(limit) || (metric !== '' && metric !== 'pain' && !symptoms.includes(metric)))
+  if (![3, 6, 12].includes(limit) || (!['', 'pain', 'impact'].includes(metric) && !symptoms.includes(metric)))
     throw Error('Invalid comparison filter');
   const lengths = stats.currentCycles.slice(-limit);
   const recent = stats.periods.slice(-lengths.length - 1);
@@ -17,13 +17,13 @@ export function compareCycles(data, stats, { metric = '', limit = 6 } = {}) {
       if (offset < 0 || offset >= length) return null;
       const date = add(start, offset),
         entry = data.days[date];
-      const list = entry?.symptoms;
+      const list = metric === 'impact' ? entry?.impact : entry?.symptoms;
       // A reported zero or empty list is different from an omitted field.
       const value = pain
         ? entry?.pain
         : list === undefined
           ? undefined
-          : Number(metric ? list.includes(metric) : list.length > 0);
+          : Number(metric && metric !== 'impact' ? list.includes(metric) : list.length > 0);
       tally.total++;
       if (value !== undefined) {
         tally.recorded++;

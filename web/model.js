@@ -26,6 +26,9 @@ export const contexts = [
   resume,
 ];
 export const flows = ['Spotting', 'Light', 'Medium', 'Heavy', 'Very heavy', 'Period'];
+export const activities = [
+  'Work or school', 'Sleep', 'Exercise', 'Social plans', 'Household tasks', 'Caring for others',
+];
 export const symptoms = [
   'Cramps',
   'Bloating',
@@ -77,6 +80,10 @@ export function validate(data) {
         context: () => contexts.includes(value),
         mood: () => moods.includes(value),
         flow: () => flows.includes(value),
+        impact: () =>
+          Array.isArray(value) &&
+          new Set(value).size === value.length &&
+          value.every((x) => activities.includes(x)),
         symptoms: () =>
           Array.isArray(value) &&
           new Set(value).size === value.length &&

@@ -8,6 +8,7 @@ export function visitSummary(data, from, to, today, options) {
     throw Error('Choose a start and end date through today.');
   if (diff(to, from) > 365) throw Error('Choose up to 366 days for one summary.');
   const rows = [];
+  let impactDays = 0, disrupted = 0;
   let flowDays = 0,
     spotting = 0;
   const symptoms = new Map(),
@@ -43,11 +44,20 @@ export function visitSummary(data, from, to, today, options) {
         day.symptoms.length ? day.symptoms.map(t).join(isFa() ? '، ' : ', ') : t('No symptoms'),
       );
     }
+    if (options.impact && day.impact) {
+      impactDays++;
+      if (day.impact.length) disrupted++;
+      const detail = day.impact.map(t).join(isFa() ? '، ' : ', ') || t('No disruption');
+      parts.push(t('Daily impact') + ' · ' + detail);
+    }
     if (options.mood && day.mood) parts.push(t('Mood') + ': ' + t(day.mood));
     const note = options.notes ? day.note : undefined;
     if (parts.length || note) rows.push({ date: d, description: parts.join(' · '), note });
   }
   const lines = [];
+  if (impactDays) lines.push(isFa()
+    ? `اختلال در فعالیت‌های روزانه در ${number(disrupted)} روز از ${number(impactDays)} روز دارای ثبت تأثیر روزانه`
+    : `Days with disruption · ${disrupted} of ${impactDays} daily impact check-ins`);
   if (isFa()) {
     if (options.flow)
       lines.push('روزهای قاعدگی ثبت‌شده: ' + number(flowDays), 'روزهای لکه‌بینی: ' + number(spotting));

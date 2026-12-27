@@ -11,6 +11,7 @@ export const firstWeekday = (data) => (data.saturday ? 6 : data.monday ? 1 : 0);
 function classify(day, metric) {
   if (metric === 'Flow') return bleeding(day) ? 'hit' : day?.flow ? 'otherMark' : '';
   if (metric === 'Pain') return day?.pain == null ? '' : day.pain ? 'hit' : 'otherMark';
+  if (metric === 'Daily impact') return !day?.impact ? '' : day.impact.length ? 'hit' : 'otherMark';
   if (!day?.symptoms) return '';
   const hit = metric === 'Any symptom' ? day.symptoms.length : day.symptoms.includes(metric);
   return hit ? 'hit' : 'otherMark';
@@ -43,6 +44,7 @@ const option = (value, text, chosen) =>
 const labels = (metric) => {
   if (metric === 'Flow') return ['Period days', 'Spotting days'];
   if (metric === 'Pain') return ['Pain above zero', 'Pain score of zero'];
+  if (metric === 'Daily impact') return ['Any disruption', 'No disruption'];
   if (metric === 'Any symptom') return ['With symptoms', 'No symptoms'];
   return [metric, 'Not selected at check-in'];
 };
@@ -58,7 +60,7 @@ export function yearView({ data, today, filters }) {
   const years = Array.from({ length: max - min + 1 }, (_, i) =>
     option(max - i, yearNumber(max - i), max - i === year),
   ).join('');
-  const metrics = ['Flow', 'Pain', 'Any symptom', ...symptoms]
+  const metrics = ['Flow', 'Pain', 'Daily impact', 'Any symptom', ...symptoms]
     .map((m) => option(m, t(m), m === metric)).join('');
   const unit = (n) => isFa() ? number(n) + ' روز' : n + (n === 1 ? ' day' : ' days');
   const stat = (kind, label) =>
@@ -76,6 +78,7 @@ export function yearView({ data, today, filters }) {
         const day = data.days[date];
         if (metric === 'Pain') info = t('Pain') + ' ' + number(day.pain) + ' / ' + number(10);
         else if (metric === 'Flow') info = t(day.flow);
+        else if (metric === 'Daily impact') info = day.impact.map(t).join(' · ') || secondary;
         else if (!day.symptoms.length) info = t('No symptoms');
         else info = mark === 'hit' ? positive : secondary;
       }

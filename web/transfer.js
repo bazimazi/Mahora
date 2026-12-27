@@ -1,15 +1,16 @@
 import { validate } from './model.js';
+import { equal } from './merge.js';
 import { fmt, firstOfMonth } from './dates.js';
 import { esc } from './controls.js';
 import { number, t, isFa, localize } from './language.js';
 
 const fields = {
-  flow: 'Flow', mood: 'Mood', symptoms: 'Symptoms',
+  flow: 'Flow', mood: 'Mood', symptoms: 'Symptoms', impact: 'Daily impact',
   pain: 'Pain level', note: 'Notes', context: 'Cycle change',
 };
 
 // Backups have no common edit history. Missing fields are never deletions.
-// Symptom order does not matter, but an empty check-in is meaningful.
+// Selection order does not matter, but an empty check-in is meaningful.
 export function importPlan(local, backup) {
   const items = [];
   for (const date of Object.keys(backup.days).sort().reverse()) {
@@ -17,9 +18,7 @@ export function importPlan(local, backup) {
     for (const field of Object.keys(fields)) {
       const value = day[field];
       const before = local.days[date]?.[field];
-      if (value === undefined || value === before || (field === 'note' && !value.trim())) continue;
-      if (field === 'symptoms' && before?.length === value.length &&
-          value.every((item) => before.includes(item))) continue;
+      if (value === undefined || equal(value, before) || (field === 'note' && !value.trim())) continue;
       items.push({ id: items.length, date, field, value, before, replace: before !== undefined });
     }
   }
@@ -44,6 +43,7 @@ export function importDetails(local, items) {
 }
 
 function detail(field, value) {
+  if (field === 'impact') return value.length ? value.map(t).join(' · ') : t('No disruption');
   if (field === 'note') return `<span class="note" dir="auto">${esc(value)}</span>`;
   if (field === 'symptoms') return value.length ? value.map(t).join(' · ') : t('No symptoms');
   if (field === 'pain') return `<bdi>${number(value)} / ${number(10)}</bdi>`;

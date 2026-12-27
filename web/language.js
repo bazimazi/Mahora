@@ -1,5 +1,25 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Daily impact': 'تأثیر روزانه',
+  Impact: 'تأثیر روزانه',
+  'No disruption': 'بدون اختلال',
+  'Any disruption': 'وجود اختلال',
+  'Work or school': 'کار یا تحصیل',
+  Sleep: 'خواب',
+  Exercise: 'ورزش',
+  'Social plans': 'برنامه‌های اجتماعی',
+  'Household tasks': 'کارهای خانه',
+  'Caring for others': 'مراقبت از دیگران',
+  'What did symptoms or bleeding disrupt? Leave blank if you’re unsure.':
+    'علائم یا خون‌ریزی در کدام فعالیت‌ها اختلال ایجاد کرد؟ اگر مطمئن نیستید، خالی بگذارید.',
+  'Daily impact range': 'بازهٔ بررسی تأثیر روزانه',
+  'No impact check-ins in this range. Track how symptoms or bleeding affect your day.':
+    'در این بازه تأثیر روزانه ثبت نشده است. می‌توانید تأثیر علائم یا خون‌ریزی بر روزتان را ثبت کنید.',
+  'Log today’s impact': 'ثبت تأثیر امروز',
+  'Each activity counts once per day. A day can include several activities.':
+    'هر فعالیت در هر روز یک بار شمرده می‌شود. در یک روز می‌توان چند فعالیت ثبت کرد.',
+  'The count shows days with any disruption out of days with an impact check-in. Each day counts once.':
+    'از میان روزهایی که تأثیر روزانه ثبت شده است، تعداد روزهای دارای اختلال نشان داده می‌شود. هر روز یک بار شمرده می‌شود.',
   'Combine journals': 'ترکیب دفترچه‌ها',
   'Keep your journal and choose individual details from this backup.':
     'دفترچه فعلی را نگه دارید و موارد دلخواه را از این نسخه پشتیبان انتخاب کنید.',

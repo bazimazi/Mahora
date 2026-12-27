@@ -1,4 +1,5 @@
 import { openVault } from './vault.js';
+import { equal } from './merge.js';
 import { fmt } from './views.js';
 
 export async function readBackup(file, password, today) {
@@ -15,15 +16,7 @@ export async function readBackup(file, password, today) {
 }
 
 function sameEntry(a, b) {
-  const fields = ['flow', 'mood', 'pain', 'note', 'context'];
-  const present = new Set(a.symptoms);
-  const other = b.symptoms || [];
-  return (
-    fields.every((name) => a[name] === b[name]) &&
-    Boolean(a.symptoms) === Boolean(b.symptoms) &&
-    present.size === other.length &&
-    other.every((s) => present.has(s))
-  );
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) => equal(a[key], b[key]));
 }
 
 export function describeBackup(incoming, local) {

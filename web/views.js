@@ -1,4 +1,5 @@
 import { add, moods, bleeding, symptoms, resume } from './model.js';
+import { impactView } from './impact.js';
 import { fmt, range, firstOfMonth, monthInfo, persian, calendarNames } from './dates.js';
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
@@ -95,6 +96,7 @@ function dashboard(state) {
     ${[
       ['drop', 'Flow', day.flow],
       ['pulse', 'Pain', day.pain != null ? day.pain + '/10' : ''],
+      ['heart', 'Impact', day.impact ? (day.impact.length ? 'Any disruption' : 'No disruption') : ''],
       ['pen', 'Notes', day.note ? 'Edit note' : ''],
     ]
       .map(([ic, label, v]) =>
@@ -113,6 +115,7 @@ export function conflictView(conflicts) {
     mood: 'Mood',
     pain: 'Pain level',
     symptoms: 'Symptoms',
+    impact: 'Daily impact',
     note: 'Notes',
     context: 'Cycle change',
     entry: 'Entry',
@@ -127,6 +130,7 @@ export function conflictView(conflicts) {
       return `<span>${summary(value)}</span>${value.note ? valueText('note', value.note) : ''}`;
     if (field === 'note') return `<span dir="auto" class="note">${esc(value)}</span>`;
     if (field === 'symptoms') return value.length ? value.map(t).join(' · ') : t('No symptoms');
+    if (field === 'impact') return value.length ? value.map(t).join(' · ') : t('No disruption');
     if (field === 'pain') return number(value) + ' / ' + number(10);
     if (field === 'usual') return count(value);
     if (field === 'calendar') return t(calendarNames[value]);
@@ -234,7 +238,7 @@ export function comparisonView({ data, stats, filters }) {
   const { metric = '', limit = 6, side = 'first' } = filters.comparison || {};
   const { rows, totals, pain, overlap } = compareCycles(data, stats, { metric, limit });
   const fa = isFa();
-  const measure = pain ? 'Pain level' : metric || 'Any symptom';
+  const measure = metric === 'impact' ? 'Daily impact' : pain ? 'Pain level' : metric || 'Any symptom';
   const windowLabel = side === 'first' ? 'Cycle day' : 'Days before next period';
   const ratio = ({ recorded, positive, sum }) => {
     if (!recorded) return '—';
@@ -249,8 +253,8 @@ export function comparisonView({ data, stats, filters }) {
   const periods = [3, 6, 12]
     .map((n) => option(n, fa ? `تا ${number(n)} چرخه` : `Up to ${n} cycles`, limit))
     .join('');
-  const metrics = ['', 'pain', ...symptoms]
-    .map((m) => option(m, m === 'pain' ? 'Pain level' : m || 'Any symptom', metric))
+  const metrics = ['', 'pain', 'impact', ...symptoms]
+    .map((m) => option(m, m === 'impact' ? 'Daily impact' : m === 'pain' ? 'Pain level' : m || 'Any symptom', metric))
     .join('');
   const tab = (key, label) =>
     btn(
@@ -283,6 +287,7 @@ export function comparisonView({ data, stats, filters }) {
         ? fa
           ? `درد ${number(value)} از ۱۰`
           : `Pain ${value} of 10`
+        : metric === 'impact' ? t(value ? 'Any disruption' : 'No disruption')
         : t(measure) + ' · ' + t(value ? 'Reported' : 'Not selected');
     const title = [fmt(date, 'day'), t('Cycle day') + ' ' + number(day.day), description].join(' · ');
     return btn(
@@ -314,12 +319,12 @@ export function comparisonView({ data, stats, filters }) {
       <div class="compareRow compareNumbers" aria-hidden="true"><span></span><div class="compareDays">${header}</div></div>
       ${body}
     </div>
-    <div class="compareKey">${pain ? '<span>Scores from 0 to 10</span>' : '<span><b>✓</b>Reported</span><span><b>○</b>Not selected</span>'}<span><b>–</b>Unrecorded</span></div>
+    <div class="compareKey">${pain ? '<span>Scores from 0 to 10</span>' : metric === 'impact' ? '<span><b>✓</b>Any disruption</span><span><b>○</b>No disruption</span>' : '<span><b>✓</b>Reported</span><span><b>○</b>Not selected</span>'}<span><b>–</b>Unrecorded</span></div>
     <small class="compareHelp">Select a day to review or edit it. Only logged values count. The current cycle is excluded.</small>
     ${overlap ? '<small class="compareHelp">For cycles under 14 days the two windows overlap. Blank spaces are outside the cycle.</small>' : ''}
     <details class="compareInfo"><summary>How to read this comparison</summary>
     <p>Each row runs from one period start to the day before the next. Only completed cycles since your latest restart are included. Missing period dates may change the rows.</p>
-    <p>${pain ? 'Each average uses days with a pain score, including zero. A dash means no pain score was recorded.' : 'The top number counts days with the selected symptom out of days with a symptom check-in. An open circle means the symptom was not selected. A dash means there was no check-in.'}</p>
+    <p>${metric === 'impact' ? 'The count shows days with any disruption out of days with an impact check-in. Each day counts once.' : pain ? 'Each average uses days with a pain score, including zero. A dash means no pain score was recorded.' : 'The top number counts days with the selected symptom out of days with a symptom check-in. An open circle means the symptom was not selected. A dash means there was no check-in.'}</p>
     <p>Each window is counted separately. These observations cannot establish a cause or a diagnosis.</p></details>`;
 }
 function insights(state) {
@@ -344,6 +349,7 @@ function insights(state) {
     <section class="card" id="comparison">${comparisonView(state)}</section>
     <section class="card" id="patterns">${patternView(state)}</section>
     </div><div class="stack">
+    <section class="card" id="dailyImpact">${impactView(state)}</section>
     <section class="card context"><h2>Cycle changes</h2>
     <p>${s.paused ? (isFa() ? 'توقف تخمین از ' : 'Estimates paused since ') + fmt(s.boundary, 'dated') + '.' : s.boundary ? (isFa() ? 'محاسبه بر اساس شروع‌های قاعدگی از ' : 'Using period starts since ') + fmt(s.boundary, 'dated') + '.' : 'Record a change such as pregnancy or a new contraceptive to pause estimates.'}</p>
     ${s.changes

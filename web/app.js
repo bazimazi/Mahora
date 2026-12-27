@@ -8,6 +8,7 @@ import {
   revisePeriod,
   setDay,
   symptoms,
+  activities,
   todayKey,
   valid,
   validate,
@@ -35,6 +36,7 @@ import {
 } from './offline.js';
 import { mountDays, applyChanges, moveDate } from './periods.js';
 import { firstWeekday } from './year.js';
+import { impactView } from './impact.js';
 import {
   startLocale,
   localize,
@@ -213,7 +215,7 @@ function entry(d, focus) {
           'choose',
           v,
           'chip',
-          `name="${name}" value="${v}" aria-pressed="${name === 'symptoms' ? !!day.symptoms?.includes(v) : day[name] === v}"`,
+          `name="${name}" value="${v}" aria-pressed="${Array.isArray(day[name]) ? day[name].includes(v) : day[name] === v}"`,
         ),
       )
       .join('')}</div>`;
@@ -228,6 +230,10 @@ function entry(d, focus) {
       'pain',
       Array.from({ length: 11 }, (_, i) => i),
     )}<small>0 is no pain. 10 is the worst imaginable.</small></section>
+    <section id="impact"><h3>Daily impact</h3>
+      <small>What did symptoms or bleeding disrupt? Leave blank if you’re unsure.</small>
+      ${btn('unaffected', 'No disruption', 'chip', `aria-pressed="${day.impact?.length === 0}"`)}
+      ${choices('impact', activities)}</section>
     <label id="notes">Notes<textarea dir="auto" name="note" rows="3" maxlength="3000" spellcheck="false" placeholder="Anything you’d like to remember?">${esc(day.note || '')}</textarea></label>
     <section>${changeField(day.context)}</section>
     ${data.days[d] ? btn('delete', icon('trash') + 'Delete entry', 'danger', `value="${d}"`) : ''}`,
@@ -823,6 +829,7 @@ function configureReport(previous) {
         ['flow', 'Period flow and spotting'],
         ['pain', 'Pain scores'],
         ['symptoms', 'Symptoms'],
+        ['impact', 'Daily impact'],
         ['mood', 'Mood'],
         ['notes', 'Personal notes'],
       ]
@@ -851,8 +858,8 @@ function updatePresets() {
 const currentPass = passwordField('current', 'Current passphrase');
 function toggle(button) {
   const on = button.getAttribute('aria-pressed') === 'true';
-  if (button.name === 'symptoms') {
-    $('#symptoms [data-do=none]').setAttribute('aria-pressed', 'false');
+  if (['symptoms', 'impact'].includes(button.name)) {
+    button.closest('section').querySelector('[data-do=none],[data-do=unaffected]').setAttribute('aria-pressed', 'false');
   } else {
     const group = button.closest('.chips,.moods');
     group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
@@ -993,15 +1000,17 @@ async function act(button) {
       if (data) return entry(todayKey());
       $('#unlock input')?.focus();
       return;
+    case 'unaffected':
     case 'none': {
       const on = button.getAttribute('aria-pressed') === 'true';
-      for (const b of dialog.querySelectorAll('[name=symptoms]'))
+      for (const b of button.closest('section').querySelectorAll('[data-do=choose]'))
         b.setAttribute('aria-pressed', 'false');
       button.setAttribute('aria-pressed', String(!on));
       return;
     }
     case 'compareDay': {
-      entry(value, filters.comparison?.metric === 'pain' ? 'pain' : 'symptoms');
+      const metric = filters.comparison?.metric;
+      entry(value, ['pain', 'impact'].includes(metric) ? metric : 'symptoms');
       const stamp = document.createElement('small');
       stamp.className = 'comparisonDate';
       stamp.textContent =
@@ -1063,6 +1072,14 @@ async function act(button) {
       break;
     case 'history':
       return entry(value);
+    case 'impactJournal':
+      filters.journal = { by: { impact: value, period: String(filters.impactDays || 90) } };
+      page = 'Journal';
+      go(today);
+      render();
+      window.scrollTo(0, 0);
+      $('[data-do=filterJournal]')?.focus({ preventScroll: true });
+      return;
     case 'filterJournal':
       return configureJournal();
     case 'clearJournal':
@@ -1081,6 +1098,7 @@ async function act(button) {
     case 'entry':
       return entry(current());
     case 'symptoms':
+    case 'impact':
     case 'pain':
     case 'notes':
     case 'flow':
@@ -1340,6 +1358,7 @@ async function submit(form) {
         [...form.querySelectorAll(selector + '[aria-pressed=true]')].map((b) => b.value);
       const [pain] = chosen('[name=pain]');
       const selectedSymptoms = chosen('[name=symptoms]');
+      const impact = chosen('[name=impact]');
       const d = f.get('date');
       if (!valid(d) || d > today) throw Error('Check the entry date.');
       setDay(next, d, {
@@ -1348,6 +1367,7 @@ async function submit(form) {
         flow: chosen('[name=flow]')[0],
         symptoms:
           selectedSymptoms.length || chosen('[data-do=none]').length ? selectedSymptoms : undefined,
+        impact: impact.length || chosen('[data-do=unaffected]').length ? impact : undefined,
         pain: pain == null ? null : Number(pain),
         note: f.get('note').trim(),
       });
@@ -1483,6 +1503,12 @@ document.addEventListener('change', (e) => {
   }
   const { id, value } = e.target;
   if (id === 'journalSort') return changeJournal({ oldest: value === 'old' });
+  if (id === 'impactDays') {
+    filters.impactDays = Number(value);
+    $('#dailyImpact').innerHTML = impactView(state());
+    localize($('#dailyImpact'));
+    return $('#impactDays').focus({ preventScroll: true });
+  }
   if (id === 'calendarYear') return chooseYear(Number(value), '#calendarYear');
   if (id === 'yearMetric') {
     filters.yearMetric = value;
