@@ -10,6 +10,9 @@ dialog:has(> #entry) {
 #entry #title { font: 500 29px/1.2 var(--display); letter-spacing: -.8px; }
 #entry .editingDate {
   display: inline-flex;
+  position: relative;
+  isolation: isolate;
+  padding-inline: 10px;
   align-items: center;
   gap: 6px;
   min-height: var(--target);
@@ -19,6 +22,14 @@ dialog:has(> #entry) {
   margin-inline-end: auto;
   text-decoration: none;
   border-radius: 7px;
+}
+#entry .editingDate::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 5px 0;
+  border-radius: 12px;
+  background: #fcf0f3;
 }
 .editingDate:hover { text-decoration: underline; }
 .editingDate .icon { width: 17px; height: 17px; }
@@ -609,7 +620,7 @@ dialog:has(> #entry) {
 @media (max-width: 365px) {
   #entry .modalhead { gap: 6px; padding-inline: 12px; }
   #entry #title { font-size: 21px; }
-  #entry .editingDate { font-size: 12px; gap: 4px; }
+  #entry .editingDate { font-size: 12px; gap: 4px; padding-inline: 6px; }
   .editingDate .icon { width: 15px; }
   #entry .entryContent { padding-inline: 12px; }
   #entry .entryFlow button { font-size: 12px; gap: 2px; }
@@ -735,6 +746,14 @@ dialog:has(> #checkEntry) { width: min(96%, 548px); max-height: 94dvh; }
 }
 #checkEntry .checkinDate h3 { margin: 0; font-size: 17px; }
 .checkinRows { margin-top: 6px; }
+.reviewScope {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  background:#f7f2f3; padding:4px; border-radius:16px; margin-top:12px;
+}
+.reviewScope button { min-height:44px; border-radius:12px; color:#614754; font-weight:550; font-size:14px; }
+.reviewScope [aria-pressed=true] { color:var(--wine); background:white; box-shadow:0 1px 5px #5a1c351a; font-weight:650; }
+#checkEntry .savedReading { margin-top:4px; color:#715563; font-weight:450; }
+@media(forced-colors:active) { .reviewScope [aria-pressed=true] { outline:2px solid Highlight; } }
 .answerRow { border-bottom: 1px solid var(--line); gap: 5px; }
 .answerLink {
   display: grid;
@@ -776,8 +795,8 @@ dialog:has(> #checkEntry) { width: min(96%, 548px); max-height: 94dvh; }
 .answerUndo {
   flex: none;
   border-radius: 50%;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   color: var(--wine);
   background: #fbf3f5;
 }

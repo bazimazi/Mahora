@@ -26,7 +26,7 @@ import {
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
-import { checkinView, mountCheckin, restoreAnswer, updateReviewDay } from './checkin.js';
+import { checkinView, mountCheckin, restoreAnswer, updateReviewDay, switchReview } from './checkin.js';
 import { captureEntry, pauseButton, pausedEntry } from './paused.js';
 import { offerPastAnswers, pastView, mountPastAnswers, applyPastAnswers, topicHistoryView, useTopicAnswer } from './past-answers.js';
 import { entryView, entryViewKey, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay, updateSaveButton } from './entry.js';
@@ -1407,7 +1407,7 @@ async function act(button) {
       if (editor.querySelector('.picker:not([hidden])')) throw Error('Choose “Use date” or close the date picker first.');
       if (!editor.reportValidity()) return;
       if (editor.elements.date.value !== editor.entryDate) throw Error('Check the entry date.');
-      if (action === 'checkEntry') return reviewEntry(editor);
+      if (action === 'checkEntry') return reviewEntry(editor,editor.classList.contains('simpleEntry'));
       if (action === 'topicHistory') {
         const content=topicHistoryView(editor);
         if (!content || editor.entryDate>today) return;
@@ -1435,6 +1435,8 @@ async function act(button) {
       if (value === 'symptoms') setSymptomScope(editor,'all');
       return jumpEntry(editor,value);
     }
+    case 'reviewScope':
+      return switchReview(button);
     case 'restoreAnswer':
       return restoreAnswer(button.form,value);
     case 'reverseChoice':
@@ -1922,10 +1924,10 @@ async function act(button) {
   render();
 }
 
-function reviewEntry(editor) {
+function reviewEntry(editor,focusChanges=false) {
   show('Review entry',checkinView(editor.entryDate,today,data),'Save entry','checkEntry');
   if (secret && !incoming) $('#checkEntry .checkinStatus').insertAdjacentHTML('afterend',pauseButton());
-  mountCheckin($('#checkEntry'),editor);
+  mountCheckin($('#checkEntry'),editor,focusChanges);
   updateDayNotice($('#checkEntry'),editor);
 }
 

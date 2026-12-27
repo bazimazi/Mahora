@@ -26,12 +26,14 @@ export function answerText(field, value) {
   return t(value);
 }
 
-function answerRow([field, label, art], value, change, canRedo) {
+function answerRow([field, label, art], value, change, canRedo, previous) {
   const jump = field === 'note' ? 'notes' : field === 'context' ? 'change' : field;
   const symbol = field === 'mood' && value ? face(moods.indexOf(value),'checkin') : icon(art);
   const badge = change ? t(change) : canRedo ? t('Restored') : '';
+  const before = change && previous!=null && field!=='note'
+    ? `<small class="savedReading">${t('Saved')} · ${esc(answerText(field,previous))}</small>` : '';
   const row = `<i>${symbol}</i><span><small>${t(label)}${badge ? `<b>${badge}</b>` : ''}</small>
-    <strong>${esc(answerText(field,value))}</strong></span>${icon('right')}`;
+    <strong>${esc(answerText(field,value))}</strong>${before}</span>${icon('right')}`;
   const action = t(canRedo ? 'Redo' : 'Undo') + ' · ' + t(label);
   // A note is edited in the original textarea. No copy of it belongs in
   // review markup, a title, an accessible name or a per-field redo record.
@@ -42,13 +44,15 @@ function answerRow([field, label, art], value, change, canRedo) {
   </div>`;
 }
 
-export function checkinRows(original, draft, redo) {
+export function checkinRows(original, draft, redo, onlyChanges=false) {
   const changes = changedFields(original,draft);
   return sections.map(section => {
     const field = section[0];
+    // Keep an undone row in place so Redo stays reachable.
+    if (onlyChanges && !changes.includes(field) && !redo.has(field)) return '';
     const change = !changes.includes(field) ? '' : draft[field] == null ? 'Removed' :
       original[field] == null ? 'Added' : 'Changed';
-    return answerRow(section,draft[field],change,redo.has(field));
+    return answerRow(section,draft[field],change,redo.has(field),original[field]);
   }).join('');
 }
 
@@ -78,23 +82,42 @@ function refreshReview(form, feedback) {
   const {editor, redoFields} = form;
   const draft = readEntry(editor);
   const pause = form.querySelector('.pauseEntry');
-  if (pause) pause.hidden = !changedFields(editor.initialEntry,draft).length;
-  const canSave = hasSavableAnswers(editor.initialEntry,draft);
-  form.querySelector('.checkinRows').innerHTML = checkinRows(editor.initialEntry,draft,redoFields);
-  form.querySelector('.checkinStatus').textContent = canSave ? feedback || t('Select any row to edit it.')
+  const dirty = changedFields(editor.initialEntry,draft).length>0;
+  if (pause) pause.hidden = !dirty;
+  const restored = form.hasScope && !dirty;
+  const canSave = !restored && hasSavableAnswers(editor.initialEntry,draft);
+  form.querySelector('.checkinRows').innerHTML = checkinRows(editor.initialEntry,draft,redoFields,form.onlyChanges);
+  form.querySelector('.checkinStatus').textContent = restored ? t('All changes undone. You can redo a change or keep editing.')
+    : canSave ? feedback || t('Select any row to edit it.')
     : t('Add a detail to save, or delete an existing entry.');
   form.canSave = canSave;
   form.querySelector('.end .primary').disabled = !canSave || editor.entryDate > editor.calendarState.today;
 }
 
-export function mountCheckin(form, editor) {
+export function mountCheckin(form, editor, focusChanges=false) {
   form.editor = editor;
   form.redoFields = new Map();
+  form.hasScope = focusChanges && editor.classList.contains('hasEdits');
+  form.onlyChanges = form.hasScope;
+  if (form.hasScope) {
+    const option=(value,label)=>btn('reviewScope',t(label),'',`value="${value}" aria-pressed="${value==='changes'}"`);
+    form.querySelector('.checkinDate').insertAdjacentHTML('afterend',
+      `<div class="reviewScope" role="group" aria-label="${t('Review entry')}">
+        ${option('changes','Changes only')}${option('all','All answers')}</div>`);
+  }
   form.querySelector('.end .secondary').textContent = t('Keep editing');
   const next = form.querySelector('.nextCheckin');
   if (next) form.querySelector('.end').prepend(next);
   refreshReview(form);
-  form.querySelector('.answerLink').focus({preventScroll:true});
+  form.querySelector('.reviewScope button,.answerLink').focus({preventScroll:true});
+}
+
+export function switchReview(button) {
+  const form=button.form;
+  form.onlyChanges=button.value==='changes';
+  for (const option of form.querySelectorAll('.reviewScope button'))
+    option.setAttribute('aria-pressed',String(option===button));
+  refreshReview(form);
 }
 
 export function restoreAnswer(form, field) {

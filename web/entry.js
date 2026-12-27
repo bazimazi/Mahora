@@ -164,7 +164,9 @@ function multi(day, name, title, values, none, action, intro) {
 }
 export function entryView(state, date, field, changeField) {
   const day = state.data.days[date] || {};
-  const links = groups.map(([id,label,art])=>btn('entryJump',icon(art)+`<span>${t(label)}</span><i></i><small></small>`,'',
+  const links = groups.map(([id,label,art])=>btn('entryJump',
+    `<b class="topicArt" aria-hidden="true">${icon(art)}<em>${icon('check')}${icon('pen')}</em></b>`+
+    `<span>${t(label)}</span><i></i><small></small>`,'',
     `value="${id}" aria-controls="${id}"`)).join('');
   return `${when(state,date,field)}
     <div class="entryFields">
@@ -235,6 +237,32 @@ export function updateSaveButton(form) {
 
 const answeredTopic=(draft,id)=>id==='notes' ? !!(draft.note || draft.context) : draft[id]!=null;
 
+// Notes and cycle changes share one tile but are independent changes in Review.
+export function topicSummary(id,draft,changes) {
+  const edited = id==='notes' ? changes.includes('note') || changes.includes('context') : changes.includes(id);
+  const filled = answeredTopic(draft,id);
+  const value = draft[id];
+  const total = Array.isArray(value) ? value.length : 0;
+  let text='';
+  if (!filled) text=edited ? t('Cleared') : '';
+  else if (id==='notes') text=t(draft.note && draft.context ? 'Note and change' : draft.note ? 'Note included' : 'Cycle change');
+  else if (id==='pain') text=number(value)+' / '+number(10);
+  else if (Array.isArray(value)) {
+    if (!total) text=t(id==='impact'?'No disruption':'No symptoms');
+    else if (id==='impact') text=isFa() ? number(total)+' فعالیت' : total+(total===1?' activity':' activities');
+    else text=isFa() ? number(total)+' علامت' : total+(total===1?' symptom':' symptoms');
+  } else text=t(value);
+  return {filled,edited,total,text};
+}
+
+function updatePickerHeading(form,changes) {
+  const title=form.querySelector('.pickTitle');
+  const n=changes.length;
+  const text=!n ? t('What would you like to log?') :
+    isFa() ? number(n)+' تغییر ذخیره‌نشده' : n+(n===1?' unsaved change':' unsaved changes');
+  updateLabel(title,text);
+}
+
 function updateTopic(form,draft) {
   const id=form.simpleSection || form.guideStep;
   form.querySelector('.emptyEntryHint').hidden=!id || !form.classList.contains('hasEdits') || form.canSaveAnswers;
@@ -270,7 +298,9 @@ function updateTopic(form,draft) {
 export function updateEntry(form) {
   const draft = readEntry(form);
   const week = form.querySelector('.weekOpen');
-  const changed = changedFields(form.initialEntry,draft).length>0;
+  const changes = changedFields(form.initialEntry,draft);
+  const changed = changes.length>0;
+  updatePickerHeading(form,changes);
   form.classList.toggle('hasEdits',changed);
   form.canSaveAnswers=hasSavableAnswers(form.initialEntry,draft);
   updateSaveButton(form);
@@ -293,15 +323,13 @@ export function updateEntry(form) {
   updateLabel(form.querySelector('.entryCount'), count ? text : empty);
   for (const [id] of groups) {
     const link = form.querySelector(`[data-do=entryJump][value=${id}]`);
-    const filled = answeredTopic(draft,id);
+    const {filled,edited,total,text}=topicSummary(id,draft,changes);
     link.classList.toggle('filled',filled);
-    const value = draft[id];
-    const total = Array.isArray(value) ? value.length : 0;
-    const summary = id==='notes' ? [draft.note && t('Note included'),draft.context && t('Cycle change')].filter(Boolean).join(' · ') :
-      value==null ? '' : id==='pain' ? number(value)+' / '+number(10) :
-      Array.isArray(value) ? total ? t('Selected')+' · '+number(total) : t(id==='impact'?'No disruption':'No symptoms') : t(value);
-    updateLabel(link.querySelector('small'),summary);
-    if (filled) link.setAttribute('aria-description',t('Answered'));
+    link.classList.toggle('edited',edited);
+    if (id==='notes' && form.classList.contains('simpleEntry'))
+      updateLabel(link.querySelector('span'),t(filled || edited ? 'Notes':'Notes and cycle changes'));
+    updateLabel(link.querySelector('small'),text);
+    if (edited || filled) link.setAttribute('aria-description',t(edited?'Unsaved changes':'Saved'));
     else link.removeAttribute('aria-description');
     const badge = link.querySelector('i');
     if (total) badge.dataset.count = number(total);
@@ -431,9 +459,13 @@ function simpleSection(form,id,focus=true) {
   updateTopic(form,draft);
   updateSaveButton(form);
   const nav=form.querySelector('.entryNav');
-  nav.querySelector('[value=notes] span').textContent=t('Notes and cycle changes');
+  const notes=nav.querySelector('[value=notes]');
+  updateLabel(notes.querySelector('span'),t(notes.matches('.filled,.edited')?'Notes':'Notes and cycle changes'));
+  // Keep the keyboard sequence aligned with the visual order. Bulk tools
+  // follow the six topics in Simple and stay by the date in the other views.
+  const tools=form.querySelector('.entryShortcuts');
   const modes=form.querySelector('.entryModes');
-  if (nav.nextElementSibling!==modes) nav.after(modes);
+  if (nav.nextElementSibling!==tools) nav.after(tools,form.querySelector('.weekBlocked'),modes);
   for (const mode of form.querySelectorAll('.entryModes button')) {
     if (mode.value==='simple') mode.setAttribute('aria-current','true');
     else mode.removeAttribute('aria-current');
@@ -443,7 +475,9 @@ function simpleSection(form,id,focus=true) {
   const remove=form.querySelector('[data-do=delete]');
   if (remove) remove.hidden=!!section;
   highlight(form,section);
-  form.querySelector('.entryFields').scrollTop=0;
+  const fields=form.querySelector('.entryFields');
+  fields.classList.remove('focusQuestion');
+  fields.scrollTop=0;
   form.querySelector('.entryContent').scrollTop=0;
   if (!focus) return;
   const target=!section ? form.querySelector('.pickTitle') : id==='change'?form.elements.context :
@@ -452,9 +486,10 @@ function simpleSection(form,id,focus=true) {
   const body=form.querySelector('.body');
   body.scrollTop=0;
   if (section && matchMedia('(max-width:780px)').matches) {
-    const fields=form.querySelector('.entryFields');
-    if (form.classList.contains('monthOpen') || body.clientHeight<600 || ['symptoms','notes'].includes(section))
+    if (form.classList.contains('monthOpen') || body.clientHeight<600 || ['symptoms','notes'].includes(section)) {
+      fields.classList.add('focusQuestion');
       body.scrollTop=fields.getBoundingClientRect().top-body.getBoundingClientRect().top;
+    }
   }
   if (id==='change') target.scrollIntoView({block:'nearest'});
 }
@@ -552,6 +587,7 @@ export function entryAction(button, state) {
     if (form.classList.contains('simpleEntry')) {
       orderTopics(form,false);
       form.querySelector('.entryNav [value=notes] span').textContent=t('Notes');
+      form.querySelector('.entryWhen').append(form.querySelector('.entryShortcuts'),form.querySelector('.weekBlocked'));
       form.querySelector('.entryNav').before(form.querySelector('.entryModes'));
       form.simpleSection=undefined;
       form.querySelector('.entryFields').scrollTop=0;

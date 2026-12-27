@@ -105,29 +105,60 @@
 }
 #entry .entryModes { grid-template-columns: .8fr 1.12fr 1.08fr; }
 #entry :is(.pickTitle,.topicBar,.viewHint,.entryNav small) { display:none; }
+#entry .topicArt { display:contents; }
+#entry .topicArt em { display:none; }
 #entry.picking .entryFields { display:flex; flex-direction:column; padding:24px; overflow-y:auto; }
-#entry.picking .pickTitle { display:block; font-size:21px; margin:0 0 16px; }
+#entry.picking .pickTitle { display:block; flex:none; font-size:21px; margin:0 0 16px; }
+#entry.picking.hasEdits .pickTitle { color:var(--wine); }
 #entry.picking .entryNav {
   display:grid; position:static; grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px; border:none; padding:0;
+  grid-auto-rows:1fr; gap:12px; border:none; padding:0;
 }
 #entry.picking .entryNav button {
   --ink:#aa3657; --wash:#fce8ed;
-  min-height:104px; background:#fff; border:1px solid #ecdee3;
-  color:#482333; font-size:16px; gap:7px; padding:13px 6px; border-radius:18px;
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-content:center;
+  min-height:94px; background:white; border:1px solid #e8dce1;
+  text-align:start; color:#482333; font-size:16px; font-weight:600;
+  gap:3px 14px; padding:12px 16px; border-radius:18px;
 }
 #entry.picking .entryNav [value=mood] { --ink:#99531a; --wash:#fff0d9; }
 #entry.picking .entryNav [value=pain] { --ink:#755196; --wash:#efe8fb; }
 #entry.picking .entryNav [value=symptoms] { --ink:#296859; --wash:#dff3ea; }
 #entry.picking .entryNav [value=impact] { --ink:#435d90; --wash:#e7eeff; }
 #entry.picking .entryNav [value=notes] { --ink:#87415a; --wash:#fce9e1; }
-#entry.picking .entryNav .icon { display:block; width:42px; height:42px; color:var(--ink); background:var(--wash); padding:10px; border-radius:15px; }
-#entry.picking .entryNav :is(.filled,button:hover) { background:var(--wash); border-color:var(--ink); }
+#entry.picking .entryNav .topicArt {
+  position:relative; grid-row:1 / span 2; align-self:center;
+  display:grid; place-items:center; width:44px; height:44px;
+  color:var(--ink); background:var(--wash); border-radius:15px;
+}
+#entry.picking .topicArt > .icon { display:block; width:23px; height:23px; }
+#entry.picking .entryNav span { grid-row:1 / span 2; grid-column:2; overflow-wrap:anywhere; }
+#entry.picking .entryNav :is(.filled,.edited) span { grid-row:1; align-self:end; }
+#entry.picking .entryNav .filled { background:var(--wash); border-color:transparent; }
+#entry.picking .entryNav .filled .topicArt { background:#ffffffd9; }
+#entry.picking .entryNav .edited { border-color:var(--ink); }
+#entry.picking .entryNav :is(.filled,.edited) em {
+  position:absolute; inset-inline-end:-4px; bottom:-3px;
+  display:grid; place-items:center; width:18px; height:18px;
+  color:white; background:var(--ink); border:2px solid white; border-radius:50%;
+}
+#entry.picking .entryNav em .icon { display:block; width:10px; height:10px; stroke-width:2.8; }
+#entry.picking .entryNav .edited em .icon:first-child,
+#entry.picking .entryNav button:not(.edited) em .icon:last-child { display:none; }
 #entry.picking .entryNav .filled i { display:none; }
-#entry.picking .entryNav small:not(:empty) { display:block; color:var(--ink); font-size:13px; font-weight:550; }
+#entry.picking .entryNav small:not(:empty) {
+  grid-row:2; grid-column:2; align-self:start; display:block;
+  color:var(--ink); font-size:14px; font-weight:550; overflow-wrap:anywhere;
+}
+#entry.picking .entryNav [value=pain] small { direction:ltr; }
+:root[dir=rtl] #entry.picking .entryNav [value=pain] small { text-align:right; }
+@media(hover:hover) {
+  #entry.picking .entryNav button:hover { border-color:var(--ink); box-shadow:0 3px 10px #6e20300b; }
+}
 #entry.picking .pickTitle:focus { outline:none; }
 #entry.picking .entryNav button:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
-#entry.picking .entryModes { order:2; margin:20px 0 0; }
+#entry.picking .entryModes { order:2; margin:14px 0 0; }
+#entry.picking .entryModes button { min-height:44px; }
 #entry.picking .viewHint { display:block; order:3; text-align:center; margin:8px 0; color:#755c68; }
 #entry.picking .entryContent { order:4; flex:none; padding:0; text-align:center; }
 #entry.simpleEntry:not(.picking) :is(.entryModes,.entryNav) { display:none; }
@@ -143,15 +174,24 @@
 #entry.simpleEntry.picking:not(.hasEdits):not(:has([data-do=delete])) .end { display:none; }
 #entry.simpleEntry:not(.picking) .entryShortcuts { display:none; }
 #entry.simpleEntry .entryShortcuts button { background:transparent; min-height:44px; margin:0; }
-#entry.simpleEntry .entryShortcuts { margin:2px 0 0; }
+#entry.picking .entryShortcuts { margin:14px 0 0; flex:none; }
+#entry.picking .entryShortcuts button { font-size:14px; font-weight:550; border:1px solid var(--line); }
+#entry.picking .weekBlocked { flex:none; }
+@media(min-width:781px) and (max-width:900px) {
+  #entry.picking .entryNav button { gap:3px 10px; font-size:15px; padding-inline:10px; }
+  #entry.picking .entryNav .topicArt { width:35px; height:35px; border-radius:12px; }
+}
 @media(max-width:780px) {
-  #entry.picking .entryFields { overflow:visible; padding:18px 18px 28px; }
-  #entry.picking .pickTitle { font-size:18px; margin-bottom:13px; }
+  #entry.picking .entryFields { overflow:visible; padding:17px 16px 24px; }
+  #entry.picking .pickTitle { font-size:18px; margin-bottom:12px; line-height:1.35; }
   #entry.picking .entryNav { gap:9px; }
-  #entry.picking .entryNav button { min-height:86px; font-size:15px; gap:5px; padding:10px 4px; }
-  #entry.picking .entryNav .icon { width:36px; height:36px; padding:8px; border-radius:13px; }
+  #entry.picking .entryNav button { min-height:79px; font-size:15px; gap:2px 10px; padding:10px; border-radius:16px; }
+  #entry.picking .entryNav .topicArt { width:36px; height:36px; border-radius:13px; }
+  #entry.picking .topicArt > .icon { width:20px; height:20px; }
+  #entry.picking .entryNav small:not(:empty),#entry.picking .entryShortcuts button { font-size:13px; }
   #entry .entryModes button { font-size:13px; min-height:44px; gap:4px; }
-  #entry.simpleEntry .entryWhen { padding-bottom:2px; }
+  #entry.simpleEntry .entryWhen { padding-bottom:10px; }
+  #entry.simpleEntry:not(.picking) .entryFields.focusQuestion { min-height:100%; }
   #entry.simpleEntry .body { scroll-padding-top:0; }
   #entry.simpleEntry:not(.picking) .topicBar { position:sticky; top:0; z-index:2; padding:0 16px; }
   #entry.simpleEntry:not(.picking) .body { scroll-padding-top:48px; }
@@ -159,12 +199,32 @@
 }
 @media(max-width:480px) {
   #entry .entryModes .icon { display:none; }
-  #entry.picking .entryModes { margin-top:16px; }
+  #entry.picking .entryModes { margin-top:12px; }
 }
-@media(max-width:360px) {
+@media(max-width:780px) and (max-height:690px) {
+  #entry.picking .entryFields { padding-top:11px; }
+  #entry.picking .pickTitle { margin-bottom:9px; }
+  #entry.picking .entryNav button { min-height:67px; padding-block:6px; }
+  #entry.picking .entryNav { gap:7px; }
+  #entry.picking .entryShortcuts { margin-top:10px; }
+}
+@media(max-width:365px) {
   #entry.picking .entryFields { padding-inline:12px; }
-  #entry .entryModes button { font-size:12px; }
-  #entry.picking .entryNav button { min-height:76px; }
+  #entry .entryModes button,#entry.picking .entryShortcuts button { font-size:12px; }
+  #entry.picking .entryNav button { padding-inline:8px; gap:2px 8px; font-size:14px; }
+  #entry.picking .entryNav .topicArt { width:32px; height:32px; border-radius:11px; }
+  #entry.picking .entryNav small:not(:empty) { font-size:12px; }
+  #entry.picking .pickTitle { font-size:17px; }
+}
+@media(max-width:780px) and (max-height:610px) {
+  #entry.picking .entryStrip .entryDay { height:54px; gap:2px; }
+  #entry.picking .entryWhen { padding-bottom:6px; }
+  #entry.picking .entryNav button { min-height:64px; padding-block:4px; }
+  #entry.picking .entryFields { padding-top:9px; }
+}
+:root[lang=fa] #entry.picking .entryNav button { font-size:15px; }
+@media(max-width:365px) {
+  :root[lang=fa] #entry.picking .entryNav button { font-size:14px; }
 }
 @media(forced-colors:active) {
   #entry.picking .entryNav .filled { outline:2px solid Highlight; }
