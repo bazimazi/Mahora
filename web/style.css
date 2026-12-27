@@ -289,6 +289,227 @@ h1 {
   width: 17px;
   height: 17px;
 }
+.calendarMode {
+  width: fit-content;
+  display: flex;
+  padding: 4px;
+  background: #f1e8e9;
+  border-radius: 24px;
+  margin-bottom: 18px;
+}
+.calendarMode button {
+  font-size: 15px;
+  color: #68515c;
+  border-radius: 20px;
+  padding: 7px 24px;
+  min-height: 38px;
+}
+.calendarMode [aria-pressed='true'] {
+  background: white;
+  color: var(--wine);
+  box-shadow: 0 1px 4px #4f0d2520;
+}
+.annual {
+  --mark: #ad2d53;
+}
+.annual[data-metric='Pain'] {
+  --mark: #724397;
+}
+.annual:not([data-metric='Flow'], [data-metric='Pain']) {
+  --mark: #136c68;
+}
+.annual .yearTools {
+  padding: 17px 22px;
+  margin-bottom: 16px;
+  background: linear-gradient(110deg, #fff1f0, #fffaf6);
+}
+.yearHead,
+.yearStats,
+.yearStats span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.yearHead select {
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 8px 12px;
+  min-height: 42px;
+  min-width: 0;
+  border: 1px solid #d8c7cc;
+  background-color: white;
+}
+.yearHead .arrows {
+  margin-inline-end: auto;
+}
+.yearHead .arrows .tool {
+  width: 42px;
+  height: 42px;
+}
+.yearHead button:disabled {
+  opacity: .35;
+}
+.yearHead #calendarYear {
+  border: 0;
+  background-color: transparent;
+  font: 28px var(--display);
+  padding-block: 0;
+}
+.yearStats {
+  margin: 12px 0 6px;
+  gap: 8px 25px;
+  font-size: 15px;
+}
+.yearStats span {
+  gap: 8px;
+}
+.yearStats b {
+  font-size: 18px;
+  color: var(--mark);
+}
+.yearStats i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.yearTools p {
+  color: #66535c;
+  font-size: 14px;
+}
+.yearMonths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(222px, 1fr));
+  gap: 15px;
+}
+.yearMonth {
+  background: white;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+}
+.yearMonth .row {
+  margin: 0 4px 9px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.yearMonth h2 {
+  font-size: 17px;
+}
+.yearGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(24px, 1fr));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  align-items: center;
+}
+.yearGrid[lang=fa] {
+  font-family: Vazirmatn, Tahoma, sans-serif;
+}
+.yearGrid > span {
+  font-size: 12px;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+.yearDay {
+  height: 30px;
+  font-size: 14px;
+  font-weight: 500;
+  scroll-margin-block: 16px 100px;
+  border-radius: 12px;
+}
+.yearDay span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+}
+.yearDay[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 750;
+}
+.yearDay:disabled {
+  color: #aa9ea4;
+}
+.yearStats .hit,
+.yearDay.hit span {
+  background: var(--mark);
+  color: white;
+}
+.yearStats .otherMark,
+.yearDay.otherMark span {
+  box-shadow: inset 0 0 0 1.5px var(--mark);
+  color: var(--mark);
+}
+.yearDay:focus-visible {
+  outline-offset: 0;
+  z-index: 1;
+}
+@media (hover: hover) {
+  .yearDay:hover:enabled {
+    background: var(--pink);
+  }
+}
+@media (max-width: 700px) {
+  .yearHead {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .yearHead .arrows {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    margin: 0;
+  }
+  .annual .yearTools {
+    padding: 12px;
+  }
+  .yearHead select {
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+  .yearStats {
+    font-size: 14px;
+  }
+}
+@media (min-width: 390px) and (max-width: 515px) {
+  .yearMonths {
+    grid-template-columns: repeat(auto-fit, minmax(174px, 1fr));
+    gap: 8px;
+  }
+  .yearMonth {
+    padding: 10px 2px;
+    border-radius: 14px;
+  }
+  .yearMonth h2 {
+    font-size: 15px;
+  }
+  .yearDay {
+    height: 26px;
+    font-size: 13px;
+  }
+  .yearDay span {
+    width: 23px;
+    height: 23px;
+  }
+}
+@media (max-width: 369px) {
+  .yearHead {
+    grid-template-columns: 1fr;
+  }
+}
+@media (forced-colors: active) {
+  .yearDay.hit span, .yearStats .hit {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .yearDay.otherMark span, .yearStats .otherMark {
+    border: 2px solid ButtonText;
+  }
+}
 .dashboard,
 .split {
   display: grid;

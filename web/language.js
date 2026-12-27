@@ -1,5 +1,17 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Calendar view': 'نمای تقویم',
+  'Previous year': 'سال قبل',
+  'Next year': 'سال بعد',
+  'Jump to month': 'رفتن به ماه',
+  Highlight: 'نمایش بر اساس',
+  'Spotting days': 'روزهای لکه‌بینی',
+  'Pain above zero': 'درد بیشتر از صفر',
+  'Pain score of zero': 'امتیاز درد صفر',
+  'With symptoms': 'دارای علامت',
+  'Not selected at check-in': 'در ثبت علائم انتخاب نشده',
+  'Monthly counts show filled circles. A dash means no records for this category. Select a day to review it.':
+    'عدد هر ماه تعداد دایره‌های توپر است. خط تیره یعنی برای این مورد چیزی ثبت نشده است. برای دیدن جزئیات، روز مورد نظر را انتخاب کنید.',
   'Save or close Settings to load the latest journal first.':
     'برای بارگیری آخرین تغییرات دفترچه، ابتدا تنظیمات را ذخیره کنید یا ببندید.',
   'App & storage': 'برنامه و فضای ذخیره‌سازی',

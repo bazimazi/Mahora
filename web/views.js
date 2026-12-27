@@ -3,6 +3,7 @@ import { fmt, range, firstOfMonth, monthInfo, persian, calendarNames } from './d
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
 import { compareCycles } from './comparison.js';
+import { yearView } from './year.js';
 import { icon, face } from './icons.js';
 import { t, isFa, number, languageButton, searchKey } from './language.js';
 
@@ -164,11 +165,16 @@ export function conflictView(conflicts) {
   );
 }
 function calendarView(state) {
+  const annual = !!state.filters.year;
+  const mode = `<div class="calendarMode" role="group" aria-label="Calendar view">
+    ${btn('monthView', 'Month', '', `aria-pressed="${!annual}"`)}
+    ${btn('yearView', 'Year', '', `aria-pressed="${annual}"`)}</div>`;
+  if (annual) return mode + yearView(state);
   const { selected: d, data, today, stats } = state;
   const day = data.days[d];
   const w = stats.window;
   const period = stats.periods.find((p) => p.start <= d && p.end >= d);
-  return `<div class="split">${calendar(state)}<section class="card detail"><h2>${fmt(d, 'day')}</h2>
+  return mode + `<div class="split">${calendar(state)}<section class="card detail"><h2>${fmt(d, 'day')}</h2>
     ${w && d >= w.from && d <= w.to ? '<p>Estimated period start window</p>' : ''}
     ${day ? `<p>${summary(day)}</p><p class="note">${esc(day.note || '')}</p>` : '<p>' + (d > today ? 'You can log this day once it arrives.' : 'No entry for this day.') + '</p>'}
     ${

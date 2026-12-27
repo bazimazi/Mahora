@@ -14,6 +14,8 @@ import {
 } from './model.js';
 import {
   useDates,
+  monthStart,
+  persian,
   solar,
   firstOfMonth,
   nextMonth,
@@ -31,7 +33,8 @@ import {
   unmountStorage,
   syncUpdate,
 } from './offline.js';
-import { mountDays, applyChanges } from './periods.js';
+import { mountDays, applyChanges, moveDate } from './periods.js';
+import { firstWeekday } from './year.js';
 import {
   startLocale,
   localize,
@@ -116,7 +119,7 @@ let today = todayKey(),
   month = today,
   page = 'Today';
 const state = () => ({ today, selected, month, page, data, stats, secret, filters });
-const current = () => (page === 'Calendar' ? selected : today);
+const current = () => (page === 'Calendar' && !filters.year ? selected : today);
 const go = (d) => {
   selected = d;
   month = d;
@@ -803,6 +806,16 @@ function updateComparison(patch, focus) {
   localize(card);
   card.querySelector(focus)?.focus({ preventScroll: true });
 }
+function drawYear(anchor, focus) {
+  filters.year = { anchor, metric: filters.yearMetric };
+  render();
+  $(focus)?.focus({ preventScroll: true });
+}
+function chooseYear(year, focus) {
+  const start = monthStart(year, 1);
+  drawYear(start < '1900-01-01' ? '1900-01-01' : start, focus);
+  if (document.activeElement === document.body) $('#calendarYear').focus({ preventScroll: true });
+}
 async function act(button) {
   const action = button.dataset.do,
     value = button.value;
@@ -902,13 +915,34 @@ async function act(button) {
       localize($('#patterns'));
       document.querySelector('#patterns [aria-pressed=true]')?.focus({ preventScroll: true });
       return;
+    case 'yearView':
+      if (filters.year) return;
+      return drawYear(selected > today ? today : selected, '[data-do=yearView]');
+    case 'yearStep':
+      return chooseYear(Number($('#calendarYear').value) + Number(value), `[data-do=yearStep][value="${value}"]`);
+    case 'monthView':
+      if (!filters.year) return;
+      go(filters.year.anchor);
+      delete filters.year;
+      render();
+      $('[data-do=monthView]').focus({ preventScroll: true });
+      return;
+    case 'yearDay':
+      delete filters.year;
+      go(value);
+      render();
+      window.scrollTo(0, 0);
+      $('.date.selected').focus({ preventScroll: true });
+      return;
     case 'page':
+      delete filters.year;
       page = value;
       go(today);
       window.scrollTo(0, 0);
       break;
     case 'date':
     case 'pastPeriod':
+      delete filters.year;
       page = 'Calendar';
       go(value);
       break;
@@ -1273,6 +1307,19 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (!cover.active) run(() => submit(e.target));
 });
+document.addEventListener('keydown', (e) => {
+  if (!e.target.matches('.yearDay') || e.ctrlKey || e.metaKey || e.altKey || cover.active || busy) return;
+  const next = moveDate(e.target.value, e.key, today, firstWeekday(data), persian());
+  if (!next) return;
+  e.preventDefault();
+  const selector = `.yearDay[value="${next}"]`;
+  if (!$(selector)) drawYear(next, selector);
+  const cell = $(selector);
+  cell.closest('.yearGrid').querySelector('[tabindex="0"]').tabIndex = -1;
+  cell.tabIndex = 0;
+  cell.focus();
+  cell.scrollIntoView({ block: 'nearest' });
+});
 document.addEventListener('change', (e) => {
   if (e.target.dataset.part) {
     const group = e.target.closest('.dateParts');
@@ -1282,6 +1329,18 @@ document.addEventListener('change', (e) => {
     return;
   }
   const { id, value } = e.target;
+  if (id === 'calendarYear') return chooseYear(Number(value), '#calendarYear');
+  if (id === 'yearMetric') {
+    filters.yearMetric = value;
+    return drawYear(filters.year.anchor, '#yearMetric');
+  }
+  if (id === 'yearJump' && value) {
+    const card = $(`.yearMonth[data-first="${value}"]`);
+    e.target.value = '';
+    card.scrollIntoView({ block: 'center' });
+    card.querySelector('[tabindex="0"]').focus({ preventScroll: true });
+    return;
+  }
   if (id === 'cycleLimit') return updateComparison({ limit: Number(value) }, '#cycleLimit');
   if (id === 'cycleMetric') return updateComparison({ metric: value }, '#cycleMetric');
   if (id !== 'patternWeeks' && id !== 'patternFocus') return;
