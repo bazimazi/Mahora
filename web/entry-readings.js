@@ -39,12 +39,12 @@ export function dayReading(step, day, prefix) {
   return {kind, label, mark:number(score)};
 }
 
-export function paintReadings(form) {
+export function paintReadings(form, surface = form) {
   const {guideStep:step, calendarState:{today,data}} = form;
   const key = form.querySelector('.readingKey');
   key.hidden = !step;
   if (step) key.querySelector('strong').textContent = t(captions[step]);
-  for (const button of form.querySelectorAll('.entryDay:not(:disabled)')) {
+  for (const button of surface.querySelectorAll('.entryDay:not(:disabled)')) {
     if (!step) {
       if (button.baseLabel) button.setAttribute('aria-label',button.baseLabel);
       button.querySelector('.reading')?.remove();

@@ -9,6 +9,7 @@ const labels = {
   'No answers will be copied to the next day.': 'هیچ پاسخی به روز بعد منتقل نمی‌شود.',
   Yesterday: 'دیروز',
   'Nearby days': 'روزهای نزدیک',
+  'Back to entry': 'بازگشت به ثبت روزانه',
   'Saved flow': 'خون‌ریزی ثبت‌شده',
   'Saved mood': 'حال روحی ثبت‌شده',
   'Saved pain scores': 'شدت درد ثبت‌شده',

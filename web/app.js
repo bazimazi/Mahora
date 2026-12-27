@@ -1,3 +1,4 @@
+import { listenDateSwipes } from './date-swipe.js';
 import {
   add,
   analyze,
@@ -1275,6 +1276,8 @@ async function act(button) {
     case 'guideMove':
     case 'entryDate':
     case 'entryReturn':
+    case 'entryWeek':
+    case 'weekReturn':
     case 'entryStep':
     case 'expandDates':
     case 'entryJump':
@@ -1964,23 +1967,9 @@ async function run(fn) {
     updateDraftWarning();
   }
 }
-// Listen only on the date surface. Keep vertical scrolling and pinch zoom native.
-let swipe;
-root.addEventListener('touchstart', e => {
-  const grid = e.target.closest('.monthGrid');
-  swipe = grid && e.touches.length === 1 ? { grid, x:e.touches[0].clientX, y:e.touches[0].clientY } : null;
-}, { passive:true });
-root.addEventListener('touchcancel', () => { swipe = null; });
-root.addEventListener('touchend', e => {
-  const start = swipe;
-  swipe = null;
-  if (!start?.grid.isConnected || cover.active || busy || dialog.open || e.touches.length) return;
-  const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
-  if (Math.abs(dx) < 52 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
-  if (e.cancelable) e.preventDefault();
-  const next = (dx < 0) !== (start.grid.dir === 'rtl');
-  $(next ? '.monthCard [data-do=next]' : '.monthCard [data-do=prev]').click();
-}, { passive:false });
+listenDateSwipes(root,'.monthGrid',()=>cover.active || busy || dialog.open,(_,direction)=>{
+  $(direction > 0 ? '.monthCard [data-do=next]' : '.monthCard [data-do=prev]').click();
+});
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-do]');
   if (target && !cover.active) run(() => act(target));

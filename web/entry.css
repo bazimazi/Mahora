@@ -65,7 +65,8 @@ dialog:has(> #entry) {
 :root[dir=rtl] .entryBanner { flex-direction: row-reverse; }
 .entryBanner strong { display: block; font: normal 31px/1.25 var(--display); letter-spacing: -.8px; }
 .entryBanner span { font-size: 14px; font-weight: 600; }
-.entryStrip, .expandDates, .returnToday { display: none; }
+.entryStrip, .expandDates, .returnToday, .entryWeekNav { display: none; }
+.entryStrip, .entryGrid { touch-action: pan-y pinch-zoom; }
 #entryMonth {
   margin-block: 14px;
   background: white;
@@ -518,12 +519,30 @@ dialog:has(> #entry) {
   .expandDates .icon { width: 16px; }
   .expandDates .icon:last-child { transform: rotate(90deg); }
   .monthOpen .expandDates .icon:last-child { transform: rotate(-90deg); }
-  .entryStrip.grid { display: grid; margin: 7px 0 0; gap: 4px; }
+  #entry:not(.monthOpen) .entryWeekNav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 2px -5px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .entryWeekNav .tool { width: 44px; height: 44px; color: var(--wine); }
+  .entryWeekNav .tool:disabled { opacity: .35; }
+  .entryWeekNav[dir=rtl] .icon { transform: scaleX(-1); }
+  .entryWeekNav > div { flex: 1; position: relative; min-height: 44px; display: grid; align-content: center; }
+  .entryWeekNav > div:has(.weekReturn:not([hidden])) { font-size: 13px; }
+  .weekReturn { gap: 5px; font-size: 13px; font-weight: 600; color: var(--wine); }
+  .weekReturn .icon { width: 15px; height: 15px; }
+  .weekReturn::after { content: ''; position: absolute; inset: 0; }
+  #entry:not(.monthOpen) .readingKey { margin: 0 3px 4px; }
+  .entryStrip.grid { display: grid; margin: 0; gap: 4px; }
   #entry .entryStrip .entryDay { height: 63px; }
   .entryStrip small { font-size: 11px; color: inherit; }
   .entryStrip b { font-size: 16px; }
   #entryMonth { margin: 8px 0; }
-  #entry:not(.monthOpen) #entryMonth, #entry.monthOpen .entryStrip { display: none; }
+  #entry:not(.monthOpen) :is(#entryMonth,.entryPrecise), #entry.monthOpen .entryStrip { display: none; }
   #entryMonth .entryDay { height: 42px; }
   .entryPrecise { margin-top: 5px; padding: 0 4px; }
   .entryPrecise > label, .entryPrecise .dateButton, .entryPrecise .dateButton span {

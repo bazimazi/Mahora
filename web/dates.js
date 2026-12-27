@@ -46,6 +46,12 @@ export function fmt(key, pattern = 'short') {
   if (persian() && pattern !== 'number' && pattern !== 'name') return '\u2067' + value + '\u2069';
   return mode === 'solar' ? value.replace(/ AP$/, '') : value;
 }
+export function datedRange(a,b) {
+  const display = formatter('dated');
+  if (!display.formatRange) return fmt(a,'dated') + ' – ' + fmt(b,'dated');
+  const value = display.formatRange(dateOf(a),dateOf(b));
+  return mode === 'solar' ? value.replace(/ AP$/, '') : value;
+}
 export function range(a, b) {
   if (a === b) return fmt(a);
   if (!isFa() && mode === 'us' && a.slice(0, 7) === b.slice(0, 7))

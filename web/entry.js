@@ -1,5 +1,6 @@
 import { add, bleeding, dateOf, flows, moods, symptoms, activities } from './model.js';
-import { fmt, firstOfMonth, nextMonth, persian } from './dates.js';
+import { fmt, datedRange, firstOfMonth, nextMonth, persian } from './dates.js';
+import { listenDateSwipes } from './date-swipe.js';
 import { visibleDates } from './month.js';
 import { firstWeekday } from './year.js';
 import { moveDate } from './periods.js';
@@ -23,7 +24,7 @@ const groups = [
 const dayName = (date,today) => date === today ? t('Today') :
   date === add(today,-1) ? t('Yesterday') : fmt(date,'weekday');
 
-// The phone strip always includes the day being edited. Near today we show
+// The initial strip includes the day being edited. Near today we show
 // recent days instead of filling the row with unavailable future dates.
 export function nearbyDays(date,today) {
   const end = add(date,3) > today ? today : add(date,3);
@@ -63,6 +64,9 @@ export function dateGrid(state, selected, cursor) {
 
 function when(state, d, field) {
   const {today} = state;
+  const days = nearbyDays(d,today);
+  const arrow = (direction,label,art,disabled)=>btn('entryWeek',icon(art),'tool',
+    `value="${direction}" aria-label="${t(label)}" aria-controls="entryWeek" ${disabled?'disabled':''}`);
   const cycle = cycleAt(state.stats,today,d);
   return `<div class="entryWhen" id="entryWhen">
     <div class="entryBanner"><div><strong>${dayName(d,today)}</strong>
@@ -70,9 +74,15 @@ function when(state, d, field) {
       ${btn('entryDate',t('Today'),'returnToday',`value="${today}" aria-label="${t('Go to today')}" ${d===today?'hidden':''}`)}
       ${btn('expandDates',icon('Calendar')+'<span>'+t('Month')+'</span>'+icon('right'),'expandDates','aria-controls="entryMonth" aria-expanded="false"')}
     </div>
+    <div class="entryWeekNav" dir="${persian() ? 'rtl' : 'ltr'}">
+      ${arrow(-1,'Previous week','left',days[0] <= minimum)}
+      <div><bdi aria-live="polite" aria-atomic="true">${datedRange(days[0],days[6])}</bdi>
+        ${btn('weekReturn',icon('undo')+t('Back to entry')+' · <bdi>'+fmt(d)+'</bdi>','weekReturn','hidden')}</div>
+      ${arrow(1,'Next week','right',days[6] >= today)}
+    </div>
     <div class="readingKey" hidden><strong></strong><span>– ${t('Not recorded')}</span></div>
-    <div class="entryStrip grid" role="group" aria-label="${t('Nearby days')}" dir="${persian() ? 'rtl' : 'ltr'}">
-      ${nearbyDays(d,today).map(day=>dateKey(day,state,d,d,true)).join('')}
+    <div class="entryStrip grid" id="entryWeek" role="group" aria-label="${t('Nearby days')}" dir="${persian() ? 'rtl' : 'ltr'}">
+      ${days.map(day=>dateKey(day,state,d,d,true)).join('')}
     </div>
     <div id="entryMonth">${dateGrid(state,d,d)}</div>
     <div class="entryPrecise">${field('date','Jump to date',d)}</div>
@@ -100,11 +110,13 @@ export function updateEntryDay(form,state) {
   reset.hidden = date===today;
   if (form.elements.date.type==='date') form.elements.date.max = today;
   const active = date > today ? today : date;
-  strip.innerHTML = nearbyDays(active,today).map(day=>dateKey(day,state,date,active,true)).join('');
+  const anchor = strip.querySelector('.editingDay') ? active : strip.children[3].value;
+  const days = nearbyDays(anchor,today);
+  renderWeek(form,state,days,days.includes(cursor) ? cursor : days[3]);
   calendar.innerHTML = dateGrid(state,date,cursor);
   localize(calendar);
   if (form.guideStep) {
-    paintReadings(form);
+    paintReadings(form,calendar);
     updateAdvance(form,readEntry(form));
   }
   if (oldPanel) {
@@ -315,14 +327,62 @@ export function jumpEntry(form,id) {
 }
 
 // Keep browsing separate from editing. Only activating a date requests a switch.
-function browse(form, state, cursor, focus) {
+function renderWeek(form,state,days,cursor) {
+  const bar = form.querySelector('.entryWeekNav');
+  const strip = form.querySelector('.entryStrip');
+  bar.querySelector('[value="-1"]').disabled = days[0] <= minimum;
+  bar.querySelector('[value="1"]').disabled = days[6] >= state.today;
+  bar.querySelector('div > bdi').textContent = datedRange(days[0],days[6]);
+  bar.querySelector('.weekReturn').hidden = days.includes(form.entryDate) || form.entryDate > state.today;
+  strip.innerHTML = days.map(day=>dateKey(day,state,form.entryDate,cursor,true)).join('');
+  if (form.guideStep) paintReadings(form,strip);
+}
+
+function renderMonth(form,state,cursor) {
   form.cursor = cursor;
   const calendar = form.querySelector('#entryMonth');
   calendar.innerHTML = dateGrid(state,form.entryDate,cursor);
   localize(calendar);
-  if (form.guideStep) paintReadings(form);
+  if (form.guideStep) paintReadings(form,calendar);
+  return calendar;
+}
+
+function browse(form, state, cursor, focus) {
+  if (cursor > state.today) cursor = state.today;
+  const calendar = renderMonth(form,state,cursor);
+  renderWeek(form,state,nearbyDays(cursor,state.today),cursor);
+  if (focus === false) return;
   const target = focus && calendar.querySelector(focus);
   (target && !target.disabled ? target : calendar.querySelector('[tabindex="0"]')).focus();
+}
+
+function browseWeek(form,state,dir,focusDate) {
+  const strip = form.querySelector('.entryStrip');
+  const center = dir ? add(strip.children[3].value,dir*7) : form.entryDate;
+  const days = nearbyDays(center,state.today);
+  const cursor = focusDate || (days.includes(form.entryDate) ? form.entryDate : days[3]);
+  renderWeek(form,state,days,cursor);
+  syncMonth(form,state,cursor);
+  if (focusDate || !dir || form.querySelector(`.entryWeekNav [value="${dir}"]`).disabled)
+    strip.querySelector('[tabindex="0"]').focus({preventScroll:true});
+}
+
+function syncMonth(form,state,cursor) {
+  // Keep the wider layout in sync if the device rotates.
+  if (firstOfMonth(cursor) !== firstOfMonth(form.cursor)) renderMonth(form,state,cursor);
+  else {
+    form.cursor = cursor;
+    const calendar = form.querySelector('#entryMonth');
+    calendar.querySelector('[tabindex="0"]').tabIndex = -1;
+    calendar.querySelector(`.entryDay[value="${cursor}"]`).tabIndex = 0;
+  }
+}
+
+function pageMonth(form,state,dir,swipe = false) {
+  const cursor = moveDate(form.cursor,dir > 0 ? 'PageDown' : 'PageUp',
+    state.today,firstWeekday(state.data),persian());
+  if (cursor !== form.cursor)
+    browse(form,state,cursor,swipe ? false : `[data-do=entryStep][value="${dir}"]`);
 }
 
 export function entryAction(button, state) {
@@ -378,11 +438,9 @@ export function entryAction(button, state) {
     return;
   }
   if (action === 'entryReturn') return browse(form,state,form.entryDate);
-  if (action === 'entryStep') {
-    const cursor = moveDate(form.cursor,button.value === '1' ? 'PageDown' : 'PageUp',
-      state.today,firstWeekday(state.data),persian());
-    return browse(form,state,cursor,`[data-do=entryStep][value="${button.value}"]`);
-  }
+  if (action === 'entryStep') return pageMonth(form,state,Number(button.value));
+  if (action === 'entryWeek') return browseWeek(form,state,Number(button.value));
+  if (action === 'weekReturn') return browseWeek(form,state,0);
   const input = form.elements.date;
   if (form.entryDate === button.value) {
     input.value = form.entryDate;
@@ -397,6 +455,13 @@ export function mountEntry(form, state, focus, blocked, step) {
   form.openedOn = state.today;
   form.calendarState = state;
   form.cursor = form.entryDate;
+  listenDateSwipes(form,'.entryStrip,.entryGrid',blocked,(grid,dir)=>{
+    const week = grid.classList.contains('entryStrip');
+    const control = form.querySelector(`[data-do=${week?'entryWeek':'entryStep'}][value="${dir}"]`);
+    if (control.disabled) return;
+    if (week) browseWeek(form,state,dir);
+    else pageMonth(form,state,dir,true);
+  });
   const title = form.querySelector('#title');
   title.insertAdjacentHTML('afterend',`<a class="editingDate" href="#entryWhen" aria-label="${t('Jump to date')} · ${fmt(form.entryDate,'day')}">
     ${icon('Calendar')}<bdi>${fmt(form.entryDate,'day')}</bdi></a>`);
@@ -426,18 +491,25 @@ export function mountEntry(form, state, focus, blocked, step) {
       return;
     }
     if (!event.target.matches('.entryDay')) return;
-    const next = moveDate(event.target.value,event.key,state.today,firstWeekday(state.data),persian());
+    const strip = event.target.closest('.entryStrip');
+    const next = strip && event.key === 'Home' ? strip.firstElementChild.value :
+      strip && event.key === 'End' ? strip.lastElementChild.value :
+      moveDate(event.target.value,event.key,state.today,firstWeekday(state.data),persian());
     if (!next) return;
     event.preventDefault();
-    if (event.target.closest('.entryStrip')) {
-      const target = form.querySelector(`.entryStrip [value="${next}"]`);
-      if (target) {
-        event.target.tabIndex = -1;
-        target.tabIndex = 0;
-        target.focus();
-        return;
+    if (strip) {
+      if (event.key === 'PageUp' || event.key === 'PageDown') {
+        browse(form,state,next,false);
+        return strip.querySelector('[tabindex="0"]').focus();
       }
-      entryAction(form.querySelector('.expandDates'), state);
+      const direction = next < strip.firstElementChild.value ? -1 : next > strip.lastElementChild.value ? 1 : 0;
+      if (direction) return browseWeek(form,state,direction,next);
+      event.target.tabIndex = -1;
+      const target = strip.querySelector(`[value="${next}"]`);
+      target.tabIndex = 0;
+      syncMonth(form,state,next);
+      target.focus();
+      return;
     }
     browse(form,state,next);
   });
