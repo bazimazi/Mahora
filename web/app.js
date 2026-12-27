@@ -37,6 +37,7 @@ import {
 import { mountDays, applyChanges, moveDate } from './periods.js';
 import { firstWeekday } from './year.js';
 import { impactView } from './impact.js';
+import { estimateView, reviewHistory } from './estimates.js';
 import {
   startLocale,
   localize,
@@ -1108,8 +1109,20 @@ async function act(button) {
     case 'periodDays':
       show('Edit period days', '', 'Review changes', 'periodDays');
       return mountDays($('#periodDays'), state(), () => busy || cover.active);
+    case 'estimateReview':
+      return show('Estimate review', estimateView(state()), '', 'estimateReview');
+    case 'reviewDate':
+      dialog.close();
+      delete filters.year;
+      page = 'Calendar';
+      go(value);
+      render();
+      $('.date.selected')?.focus();
+      return;
     case 'method':
-      return show('Tracking guide', `<div class="prose">${method}${care}</div>`);
+      return show('Tracking guide', `<div class="prose">${method}
+        ${data.estimates && !stats.paused && stats.last ? btn('estimateReview', icon('Insights') + 'Review estimates' + icon('right'), 'link reviewLink') : ''}
+        ${care}</div>`);
     case 'settings':
       return settings();
     case 'storage':
@@ -1503,6 +1516,12 @@ document.addEventListener('change', (e) => {
   }
   const { id, value } = e.target;
   if (id === 'journalSort') return changeJournal({ oldest: value === 'old' });
+  if (id === 'reviewLimit') {
+    const history = $('#reviewHistory');
+    history.innerHTML = reviewHistory(state(), Number(value));
+    localize(history);
+    return $('#reviewLimit').focus({ preventScroll: true });
+  }
   if (id === 'impactDays') {
     filters.impactDays = Number(value);
     $('#dailyImpact').innerHTML = impactView(state());

@@ -1,5 +1,40 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Review estimates': 'مرور تخمین‌ها',
+  'Estimate review': 'مرور تخمین‌ها',
+  'Next period start': 'شروع قاعدگی بعدی',
+  'Median cycle length': 'میانهٔ طول چرخه',
+  'Recent lengths in days': 'طول چرخه‌های اخیر به روز',
+  'Past cycles': 'چرخه‌های گذشته',
+  'Cycles to review': 'تعداد چرخه‌ها برای مرور',
+  'Logged starts': 'شروع‌های ثبت‌شده',
+  'logged starts in range': 'شروع ثبت‌شده در بازه بوده است',
+  'No ranges to compare yet': 'هنوز بازه‌ای برای مقایسه وجود ندارد',
+  'No earlier cycle length': 'طول چرخهٔ قبلی در دسترس نیست',
+  'Earlier lengths were too variable or outside the limits': 'طول چرخه‌های قبلی نوسان زیاد داشته یا خارج از محدوده بوده است',
+  'Earlier lengths in days': 'طول چرخه‌های قبلی به روز',
+  'Previous start': 'شروع قبلی',
+  'View logged start': 'نمایش شروع ثبت‌شده',
+  Earlier: 'زودتر',
+  Later: 'دیرتر',
+  Range: 'بازه',
+  'In range': 'در بازه',
+  'No estimate': 'بدون تخمین',
+  'How this review works': 'روش انجام این مرور',
+  'These ranges are recalculated from your current records. They can differ from what you saw at the time.':
+    'این بازه‌ها بر اساس سوابق فعلی شما دوباره محاسبه شده‌اند و ممکن است با آنچه در آن زمان دیده‌اید تفاوت داشته باشند.',
+  'Only cycles with a range count toward the total. Early and late are measured from the nearest edge of the range.':
+    'چرخه‌های بدون تخمین در این نسبت حساب نمی‌شوند. مبنای زودتر یا دیرتر بودن، نزدیک‌ترین مرز بازه است.',
+  'Log three period starts to compare a past range with the next recorded start. Only starts since your latest restart count.':
+    'برای مقایسهٔ بازهٔ گذشته با شروع بعدی، سه شروع قاعدگی ثبت کنید. فقط شروع‌های پس از آخرین ازسرگیری تخمین‌ها محاسبه می‌شوند.',
+  'Each range uses up to six earlier cycle lengths available on day one. The review ignores your usual length and cycles before your latest restart.':
+    'هر بازه بر پایهٔ طول حداکثر شش چرخهٔ قبلی در روز اول محاسبه می‌شود. در این مرور، طول معمول واردشده و چرخه‌های پیش از آخرین ازسرگیری در نظر گرفته نمی‌شوند.',
+  'A range is skipped when there is no earlier cycle, a length falls outside 10–120 days, or the lengths differ by more than 14 days. These limits are only for estimates.':
+    'اگر چرخهٔ قبلی در دسترس نباشد، طول چرخه‌ای خارج از محدودهٔ ۱۰ تا ۱۲۰ روز باشد یا اختلاف طول چرخه‌ها بیش از ۱۴ روز باشد، بازه‌ای محاسبه نمی‌شود. این حدود فقط برای تخمین هستند.',
+  'Missing or edited dates can change the results. Past matches cannot tell you the chance of a future match.':
+    'تاریخ‌های ثبت‌نشده یا ویرایش‌شده می‌توانند نتیجه را تغییر دهند. تطابق در گذشته احتمال تطابق در آینده را نشان نمی‌دهد.',
+  'For planning only. Never use these ranges for contraception, fertility timing or diagnosis.':
+    'فقط برای برنامه‌ریزی است. هرگز از این بازه‌ها برای جلوگیری از بارداری، تعیین زمان باروری یا تشخیص پزشکی استفاده نکنید.',
   'Daily impact': 'تأثیر روزانه',
   Impact: 'تأثیر روزانه',
   'No disruption': 'بدون اختلال',

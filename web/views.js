@@ -333,6 +333,7 @@ function insights(state) {
     <section class="card"><div class="row"><h2>Cycle history</h2>${tool('method', 'info', 'About cycle estimates')}</div>
     <div class="metrics"><div>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></div><div>Last period start<b>${s.last ? fmt(s.last.start) : '—'}</b></div></div>
     <p>${s.window ? (isFa() ? 'شروع احتمالی بعدی · ' : 'Estimated next start · ') + range(s.window.from, s.window.to) : s.reason}</p>
+    ${state.data.estimates && !s.paused && s.last ? btn('estimateReview', icon('Insights') + 'Review estimates' + icon('right'), 'link reviewLink') : ''}
     ${trend(s)}
     ${
       s.periods.length

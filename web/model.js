@@ -125,6 +125,23 @@ export function revisePeriod(data, original, start, end, today) {
   }
 }
 
+// The live estimate and the retrospective review use the same start-day rule.
+// Only completed intervals that precede this start may be passed here.
+export function estimateAtStart(start, lengths, usual = 0) {
+  const recent = lengths.slice(-6).sort((a, b) => a - b);
+  const count = recent.length;
+  const median = count
+    ? Math.round((recent[Math.floor(count / 2)] + recent[Math.floor((count - 1) / 2)]) / 2)
+    : 0;
+  const center = median || usual;
+  if (!start || !center) return { median, withheld: 'history' };
+  if (count && (recent[0] < 10 || recent.at(-1) > 120 || recent.at(-1) - recent[0] > 14))
+    return { median, withheld: 'variation' };
+  const low = Math.min(center - 3, recent[0] ?? center);
+  const high = Math.max(center + 3, recent.at(-1) ?? center);
+  return { median, window: { from: add(start, low), to: add(start, high), center, count } };
+}
+
 export function analyze(data, today) {
   const periods = [];
   const changes = [];
@@ -154,9 +171,9 @@ export function analyze(data, today) {
     return diff(p.start, start);
   });
   const currentCycles = active.length > 1 ? cycles.slice(1 - active.length) : [];
-  const recent = currentCycles.slice(-6).sort((a, b) => a - b);
-  const n = recent.length;
-  const median = n ? Math.round((recent[Math.floor(n / 2)] + recent[Math.floor((n - 1) / 2)]) / 2) : 0;
+  const n = currentCycles.length;
+  const basis = estimateAtStart(active.at(-1)?.start, currentCycles, boundary ? 0 : data.usual);
+  const { median } = basis;
   const day = active.length ? diff(today, last.start) + 1 : undefined;
   let window, reason;
   if (paused) reason = 'Keep logging as usual. Restart estimates in Insights when you’re ready.';
@@ -166,17 +183,12 @@ export function analyze(data, today) {
   else if (!last) reason = 'Add a period to start tracking.';
   else if (!n && !data.usual)
     reason = 'Log another period or enter your usual cycle length in Settings.';
-  else if (n && (recent[0] < 10 || recent.at(-1) > 120 || recent.at(-1) - recent[0] > 14))
+  else if (basis.withheld === 'variation')
     reason =
       'Recent start dates are too far apart or variable for a useful estimate. Check for missing days.';
-  else {
-    const center = median || data.usual;
-    const low = Math.min(center - 3, recent[0] ?? center);
-    const high = Math.max(center + 3, recent.at(-1) ?? center);
-    if (day > high + 1 || last.length >= low)
-      reason = 'Check your last period dates. There’s no current estimate.';
-    else window = { from: add(last.start, low), to: add(last.start, high), center, count: n };
-  }
+  else if (today > basis.window.to || last.length >= diff(basis.window.from, last.start))
+    reason = 'Check your last period dates. There’s no current estimate.';
+  else window = basis.window;
   return {
     periods,
     cycles,

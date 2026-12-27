@@ -2153,6 +2153,159 @@ input[type='checkbox'] {
 #checkinAlert > .icon {
   color: var(--wine);
 }
+.reviewLink {
+  margin: 8px 0;
+  min-height: 42px;
+}
+#estimateReview .body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.reviewNow {
+  padding: 18px;
+  background: linear-gradient(115deg, #fff2ef, #fce9ee);
+  border-radius: 18px;
+}
+.reviewNow strong {
+  display: block;
+  font-size: 19px;
+  line-height: 1.4;
+  color: var(--wine);
+}
+.reviewNow strong bdi, .estimateRow small bdi {
+  display: inline-block;
+  max-width: 100%;
+}
+.reviewNow small {
+  display: block;
+  margin-top: 6px;
+}
+#estimateReview summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--wine);
+  font-weight: 600;
+  font-size: 14px;
+}
+.reviewInputs {
+  margin: 12px 0 -10px;
+  border-top: 1px solid #e8cfd5;
+}
+.reviewInputs .link {
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 0;
+  flex-wrap: wrap;
+  text-align: start;
+}
+.reviewInputs b, .estimateTag {
+  margin-inline-start: auto;
+}
+.reviewHeading {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+#estimateReview .reviewHeading h3 {
+  margin: 0;
+}
+#estimateReview #reviewLimit {
+  width: auto;
+  font-size: 14px;
+  padding: 9px;
+}
+.reviewScore {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 12px;
+  margin: 14px 0 8px;
+  font-size: 14px;
+  text-align: center;
+}
+.reviewScore strong {
+  color: #295e55;
+  font-size: 21px;
+}
+.reviewTotals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 6px;
+}
+.reviewTotals b {
+  display: block;
+  padding: 6px 0;
+  border-radius: 10px;
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+.reviewTotals .inside b, .inside .estimateTag {
+  background: #e5f4ed;
+  color: #225d50;
+}
+.reviewTotals .early b, .early .estimateTag {
+  background: #f0ebfb;
+  color: #62428d;
+}
+.reviewTotals .late b, .late .estimateTag {
+  background: #ffefdc;
+  color: #834716;
+}
+.reviewTotals .skipped b, .skipped .estimateTag {
+  background: #f4f1f1;
+  color: #61545a;
+}
+.reviewRowsLabel {
+  margin-top: 20px;
+}
+.estimateRow {
+  border-bottom: 1px solid var(--line);
+}
+#estimateReview .estimateRow summary {
+  list-style: none;
+  color: var(--ink);
+  font-size: 15px;
+}
+.estimateRow summary::-webkit-details-marker {
+  display: none;
+}
+.estimateRow .row {
+  gap: 6px;
+}
+.estimateTag {
+  padding: 4px 8px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
+}
+.estimateRow small {
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.estimateRow .icon {
+  width: 16px;
+}
+:root[dir=rtl] .estimateRow summary .icon {
+  transform: scaleX(-1);
+}
+.estimateRow[open] summary .icon,
+:root[dir=rtl] .estimateRow[open] summary .icon {
+  transform: rotate(90deg);
+}
+.estimateDetail {
+  display: grid;
+  gap: 4px;
+  padding: 0 0 8px;
+  font-size: 14px;
+}
+.estimateDetail .link {
+  justify-self: start;
+  min-height: 42px;
+}
+.reviewMethod p + p {
+  margin-top: 10px;
+}
 .periodHistory {
   max-height: 270px;
   overflow: auto;
