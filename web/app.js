@@ -22,6 +22,7 @@ import {
   readParts,
 } from './dates.js';
 import { makeKey, openVault, seal } from './vault.js';
+import { mountDays, applyChanges } from './periods.js';
 import {
   startLocale,
   localize,
@@ -470,6 +471,7 @@ async function commit(next, message, nextSecret = secret) {
     localStorage.setItem(screenKey, JSON.stringify(policy));
   }
   data = next || blank();
+  const savedDays = !!dialog.querySelector('#periodDays') || pendingSave?.previous?.id === 'periodDays';
   pendingSave = pendingRestore = report = null;
   secret = nextSecret;
   clearTimeout(idle);
@@ -477,6 +479,7 @@ async function commit(next, message, nextSecret = secret) {
   dialog.close();
   dialog.innerHTML = '';
   render();
+  if (savedDays) $('.batchOpen')?.focus({ preventScroll: true });
   if (cover.active && !lockPending) cover.show(!!secret);
   notify(message);
 }
@@ -726,6 +729,9 @@ async function act(button) {
       return entry(today, action);
     case 'period':
       return period(current());
+    case 'periodDays':
+      show('Edit period days', '', 'Review changes', 'periodDays');
+      return mountDays($('#periodDays'), state(), () => busy || cover.active);
     case 'method':
       return show('Tracking guide', `<div class="prose">${method}${care}</div>`);
     case 'settings':
@@ -890,6 +896,12 @@ async function submit(form) {
   }
   const next = structuredClone(data);
   switch (form.id) {
+    case 'periodDays': {
+      const changes = form.reviewedDays();
+      if (!changes) return;
+      applyChanges(next, changes);
+      return commit(next, 'Period days saved');
+    }
     case 'context': {
       const d = f.get('date'),
         context = f.get('context');

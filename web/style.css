@@ -381,6 +381,207 @@ small {
 .calendar h2 {
   font-size: 20px;
 }
+.batchOpen {
+  margin-top: 16px;
+  background: #fff2f5;
+  color: var(--wine);
+  border-radius: 14px;
+  min-height: 43px;
+  font-size: 14px;
+}
+.batchOpen:hover {
+  background: var(--pink);
+}
+.batchOpen .icon {
+  width: 17px;
+}
+#periodDays .body {
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.batchMonth {
+  flex-wrap: wrap;
+  gap: 0 5px;
+}
+.batchMonth bdi {
+  font-size: 18px;
+  font-weight: 650;
+}
+.batchMonth .tool:disabled,
+.batchTotal button:disabled {
+  opacity: 0.42;
+}
+.batchGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 3px;
+}
+.batchGrid[dir='rtl'] {
+  font-family: Vazirmatn, Tahoma, sans-serif;
+}
+.spoken {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.batchDay {
+  min-height: 44px;
+  font-size: 15px;
+  border-radius: 50%;
+  font-weight: 500;
+}
+.batchDay span {
+  display: grid;
+  place-items: center;
+  height: auto;
+  width: min(40px, 88%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: relative;
+}
+.batchDay:disabled {
+  color: #b7adb2;
+}
+.batchDay[aria-current] span {
+  outline: 1.5px solid var(--wine);
+  outline-offset: 2px;
+  font-weight: 750;
+}
+.batchDay i,
+.batchKey i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font:
+    bold 14px/1 Arial,
+    sans-serif;
+  height: 16px;
+  width: 16px;
+}
+.batchDay i {
+  position: absolute;
+  bottom: -2px;
+  right: -3px;
+  background: white;
+  color: var(--wine);
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 0 0 1px currentColor;
+}
+.batchDay.kept span,
+.batchKey span:first-child i {
+  background: #fac3d0;
+  color: #771739;
+}
+.batchDay.Added span,
+.batchKey span:nth-child(3) i {
+  background: var(--wine);
+  color: white;
+}
+.batchDay.Removed span,
+.batchKey span:last-child i {
+  border: 1.5px dashed var(--wine);
+  color: var(--wine);
+}
+.batchDay.Removed span {
+  text-decoration: line-through;
+}
+.batchDay.spot i,
+.batchKey span:nth-child(2) i {
+  background: #ede7f9;
+  color: #594186;
+  font-size: 19px;
+  box-shadow: none;
+}
+.batchDay.spot i {
+  line-height: 14px;
+}
+.batchDay:focus-visible {
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+@media (hover: hover) {
+  .batchDay:not(:disabled):hover span {
+    box-shadow: 0 0 0 2px #db91a8;
+  }
+}
+.batchKey {
+  display: flex;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--muted);
+  padding-block: 6px;
+}
+.batchKey span,
+.batchReview span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.batchTotal {
+  background: var(--paper);
+  padding: 7px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+#periodDays .primary:disabled {
+  background: #eee5e7;
+  color: #73646c;
+  box-shadow: none;
+}
+.batchReview {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.batchReview li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 12px;
+  flex-wrap: wrap;
+  padding-block: 13px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.batchReview bdi {
+  font-weight: 650;
+}
+.batchReview span {
+  color: var(--wine);
+  flex-wrap: wrap;
+}
+.batchReview .icon {
+  width: 16px;
+}
+:root[lang='fa'] .batchReview .icon {
+  transform: scaleX(-1);
+}
+@media (max-width: 400px) {
+  #periodDays .body {
+    gap: 9px;
+  }
+  .batchKey {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 28px;
+  }
+  .batchDay {
+    min-height: 39px;
+    font-size: 14px;
+  }
+  .batchMonth bdi {
+    font-size: 16px;
+  }
+  #periodDays .end button {
+    padding-inline: 12px;
+  }
+}
 .arrows .tool {
   width: 33px;
   height: 38px;

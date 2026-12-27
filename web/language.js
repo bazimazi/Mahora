@@ -1,5 +1,16 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Edit period days': 'ویرایش روزهای قاعدگی',
+  'Period days': 'روزهای قاعدگی',
+  'Select days to add or remove period flow. Tap again to undo.':
+    'برای افزودن یا حذف خون‌ریزی قاعدگی، روزها را انتخاب کنید. برای لغو، دوباره روی همان روز بزنید.',
+  'Only flow will change. Other details stay. Consecutive days count as one period.':
+    'فقط خون‌ریزی تغییر می‌کند. سایر اطلاعات حفظ می‌شود. روزهای پشت سر هم یک دوره قاعدگی محسوب می‌شوند.',
+  'Save changes': 'ذخیره تغییرات',
+  'No flow logged': 'بدون ثبت خون‌ریزی',
+  'Period days saved': 'روزهای قاعدگی ذخیره شد',
+  'Select at least one day.': 'دست‌کم یک روز را انتخاب کنید.',
+  Reset: 'بازنشانی',
   'Screen privacy': 'حریم خصوصی صفحه',
   'Hide screen': 'پنهان کردن صفحه',
   'Show screen': 'نمایش صفحه',

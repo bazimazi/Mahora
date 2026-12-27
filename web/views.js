@@ -60,6 +60,7 @@ function calendar({ month, today, data, stats, selected, page }) {
       .map((s) => `<span class="weekday">${s}</span>`)
       .join('')}${cells.join('')}</div>
     <div class="legend"><span><i></i>Period</span>${data.estimates && !stats.paused ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>
+    ${btn('periodDays', icon('Calendar') + 'Edit period days', 'batchOpen')}
   </section>`;
 }
 
