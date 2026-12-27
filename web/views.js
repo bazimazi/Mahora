@@ -4,7 +4,7 @@ import { fmt, range, firstOfMonth, monthInfo, persian, calendarNames } from './d
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
 import { compareCycles } from './comparison.js';
-import { monthView } from './month.js';
+import { monthView, markPrompt } from './month.js';
 import { dayLabel } from './cycle.js';
 import { yearView } from './year.js';
 import { icon, face } from './icons.js';
@@ -156,7 +156,7 @@ export function conflictView(conflicts) {
 }
 function calendarView(state) {
   const { year, weekView, marking } = state.filters;
-  const mode = marking ? '<strong class="markTitle">Select period dates</strong>' :
+  const mode = marking ? `<strong class="markTitle" role="status">${markPrompt(marking)}</strong>` :
     `<div class="calendarMode" role="group" aria-label="Calendar view">
       ${btn('weekView', 'Week', '', `aria-pressed="${!!weekView && !year}"`)}
       ${btn('monthView', 'Month', '', `aria-pressed="${!weekView && !year}"`)}

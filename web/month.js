@@ -5,6 +5,7 @@ import { cycleAt, dayLabel } from './cycle.js';
 import { t, number, isFa } from './language.js';
 import { btn, esc } from './controls.js';
 import { face, icon } from './icons.js';
+import { flowDates, flowShortcut } from './flow-days.js';
 
 const layers = { overview: 'Overview', mood: 'Mood', pain: 'Pain', symptoms: 'Symptoms', impact: 'Daily impact' };
 const flowLabel = flow => t(flow === 'Period' ? 'Unspecified flow' : flow);
@@ -14,11 +15,23 @@ const within = (d, w) => w && d >= w.from && d <= w.to;
 
 export function chooseRange(draft, date, today) {
   if (!valid(date) || date > today) throw Error('Choose up to 366 days, ending today or earlier.');
-  if (!draft.start || draft.end) return { start: date };
-  if (date === draft.start) return draft;
-  if (Math.abs(diff(date, draft.start)) > 365) throw Error('Choose up to 366 days, ending today or earlier.');
-  const [start, end] = [draft.start, date].sort();
-  return { start, end };
+  if (!draft.start) return {start:date};
+  let {start,end = start,edge,amounts} = draft;
+  // The first two taps work in either order. Later taps move the nearer
+  // boundary. A tie moves the last day. Reset is the only full restart.
+  if (!edge && start === end && date === start) return draft;
+  if (edge === 'start' && !draft.end) end = date;
+  if (!edge) {
+    const nearerStart = Math.abs(diff(date,start)) < Math.abs(diff(date,end));
+    edge = nearerStart || (start === end && date < start) ? 'start' : 'end';
+  }
+  if (edge === 'start') start = date;
+  else end = date;
+  if (end < start) throw Error('Choose a last day on or after the first day.');
+  if (diff(end,start) > 365) throw Error('Choose up to 366 days, ending today or earlier.');
+  const next = start === end ? {start} : {start,end};
+  if (amounts?.size) next.amounts = amounts;
+  return next;
 }
 
 export function visibleDates(key, data, week) {
@@ -76,14 +89,17 @@ function grid(state, visible, layer) {
   });
   const cells = dates.map((d, i) => {
     const day = data.days[d], band = bands[i], active = d === selected;
+    const pending = band === 'previewBand' && marking.amounts?.get(d);
     const label = join([fmt(d, 'full'), d === today && t('Today'),
       band === 'previewBand' && t('Selected dates'), band === 'forecast' && t('Estimated start'),
-      day?.flow && flowLabel(day.flow), ...readings(day, layer)]);
+      day?.flow && flowLabel(day.flow), pending && t('Draft flow'), pending && flowLabel(pending),
+      ...readings(day, layer)]);
     const cls = ['date', band, other(d) && 'other', active && 'selected', d === today && 'today',
       band && (i % 7 === 0 || bands[i - 1] !== band) && 'begins',
       band && (i % 7 === 6 || bands[i + 1] !== band) && 'ends'].filter(Boolean).join(' ');
     const disabled = d < '1900-01-01' || d > '9998-12-31' || (marking && d > today);
-    return btn('date', `<b>${fmt(d, 'number')}</b><em aria-hidden="true">${marker(day, layer, d)}</em>`,
+    const marks = pending ? flowMark(pending) + (day?.flow === 'Spotting' ? flowMark('Spotting') : '') : marker(day, layer, d);
+    return btn('date', `<b>${fmt(d, 'number')}</b><em aria-hidden="true">${marks}</em>`,
       cls, `value="${d}" aria-label="${esc(label)}" tabindex="${active ? 0 : -1}"
       aria-pressed="${marking ? band === 'previewBand' : active}" ${d === today ? 'aria-current="date"' : ''} ${disabled ? 'disabled' : ''}`);
   });
@@ -100,13 +116,26 @@ function keyView(layer, estimates) {
       : `<span>${layer === 'mood' ? face(0,'key') : icon('Insights')}${t(help[layer])}</span>`}</div>`;
 }
 
-function rangeEditor({start, end = start}) {
-  const message = !start ? 'Select the first day of your period.' :
-    start === end ? 'Pick the other end, or review just this day.' : 'Pick another day to start over.';
+export function markPrompt({start,end,edge}) {
+  if (!start) return t('Select the first day of your period.');
+  if (edge) return t(edge === 'start' ? 'Choose the first day on the calendar.' : 'Choose the last day on the calendar.');
+  return t(end ? 'Tap a date to move the nearer end.' : 'Pick the other end, or review just this day.');
+}
+
+function rangeEditor({start,end = start,edge,amounts},days,today) {
+  const dates = flowDates(start,end,today);
+  const bound = (key,label,date) => btn('markEdge',
+    `<span>${t(label)}</span><bdi>${fmt(date,'dated')}</bdi>${icon('pen')}`,'',
+    `value="${key}" aria-pressed="${key===edge}"`);
+  const through = end < today && diff(today,start) <= 365;
   return `<section class="rangeBar">
-    <div role="status"><strong>${start ? join([range(start,end), count(diff(end,start)+1)]) : t('Mark period')}</strong>
-    <div>${t(message)}</div></div>
-    <div>${btn('cancelMark','Cancel','secondary')}${btn('reviewMark','Review changes','primary',start ? '' : 'disabled')}</div>
+    ${start ? `<div class="markSummary" role="status"><strong>${icon('Calendar')}${count(diff(end,start)+1)}</strong>
+      ${through ? btn('markThrough',t('Through today')+icon('right'),'link') : ''}</div>
+      <div class="bounds" role="group" aria-label="${t('Period days')}">
+        ${bound('start','First day',start)}${bound('end','Last day logged',end)}
+      </div>
+      ${dates.length ? flowShortcut(days,amounts,dates) : `<p role="alert">${t('This date is ahead of your device date. Check the date before saving.')}</p>`}` : ''}
+    <div class="markActions">${btn('cancelMark','Cancel','secondary')}${btn('reviewMark','Review changes','primary',dates.length ? '' : 'disabled')}</div>
   </section>`;
 }
 
@@ -191,7 +220,7 @@ export function monthView(state, mode, cycleLink) {
         ${step('next','right',week ? 'Next week' : 'Next month',week ? dates.at(-1) >= max : nextMonth(visible.first) > max)}</div>
       </div>
       ${grid(state,visible,layer)}
-      ${marking ? rangeEditor(marking) : keyView(layer,!!stats.window)}
+      ${marking ? rangeEditor(marking,data.days,today) : keyView(layer,!!stats.window)}
     </section>
     ${marking ? '' : `${week ? agenda(state, dates) : ''}${periodLinks(state)}`}
     </div>${marking ? '' : dayPanel(state,cycleLink)}

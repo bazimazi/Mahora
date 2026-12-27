@@ -209,8 +209,40 @@ main:has(.monthLayout) .heading { margin-bottom: 16px; }
 .agendaDay[aria-pressed=true] { border-radius: 10px; background: #fff1f4; color: var(--wine); }
 .monthLayout.marking { display: block; max-width: 800px; margin: auto; }
 .monthTools:has(.markTitle) { max-width: 800px; margin-inline: auto; color: var(--wine); }
-.rangeBar { background: #fff3f6; border-radius: 15px; padding: 14px; font-size: 14px; }
-.rangeBar strong { color: var(--wine); font-size: 16px; }
+.markTitle { font-size: 15px; font-weight: 550; line-height: 1.4; }
+.rangeBar {
+  display: grid;
+  grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
+  gap: 10px;
+  padding: 0 14px 14px;
+  border-radius: 18px;
+  background: linear-gradient(110deg,#fff1f4,#fff8f6);
+  font-size: 14px;
+}
+.rangeBar .markSummary, .rangeBar .markActions { grid-column: 1/-1; }
+.markSummary, .markSummary strong { display: flex; gap: 7px; align-items: center; color: var(--wine); }
+.markSummary { justify-content: space-between; min-height: 44px; margin-bottom: -8px; }
+.markSummary strong { font-size: 15px; }
+.markSummary .icon { width: 17px; height: 17px; }
+.markSummary .link { font-size: 14px; min-height: 44px; }
+[dir=rtl] .markSummary .link .icon { transform: scaleX(-1); }
+.rangeBar .bounds button { background: white; padding: 8px 10px; min-height: 61px; }
+.rangeBar .bounds button[aria-pressed=true] { background: #ffdee8; }
+.rangeBar .bounds bdi { color: var(--ink); font-size: 15px; font-weight: 600; }
+.rangeBar .bounds .icon { position: absolute; top: 10px; inset-inline-end: 10px; color: var(--wine); width: 14px; height: 14px; }
+.rangeBar .flowDaysOpen { padding: 8px 10px; background: white; min-height: 61px; gap: 7px; }
+.rangeBar .flowDaysOpen > .icon { width: 16px; color: var(--wine); }
+.rangeBar .markActions { justify-content: end; }
+.rangeBar .markActions:only-child { padding-top: 12px; }
+.rangeBar .markActions button { min-height: 44px; }
+.rangeBar button { scroll-margin-block: 84px; }
+@media (max-width:780px) {
+  .rangeBar { grid-template-columns: minmax(0,1fr); gap: 8px; padding: 0 10px 10px; }
+  .rangeBar .markActions .primary { flex: 1; }
+  .rangeBar .bounds button span { font-size: 12px; padding-inline-end: 15px; }
+  .rangeBar .bounds .icon { inset-inline-end: 7px; }
+  .rangeBar .bounds bdi { font-size: 14px; }
+}
 .monthGrid .previewBand::before { background: var(--wine); }
 .monthGrid .previewBand { color: white; }
 .previewBand .amount i, .previewBand .logMark { background: white; }
@@ -262,11 +294,14 @@ main:has(.monthLayout) .heading { margin-bottom: 16px; }
   .dayHead h2 { font-size: 18px; }
   .dayActions { margin: 10px 0; }
   .dayPanel .dayField { min-height: 47px; gap: 6px; }
-  .rangeBar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; }
-  .rangeBar > div:last-child { justify-content: flex-end; }
+  .markTitle { font-size: 14px; }
   .periodLinks { padding: 0 3px; }
 }
 @media (max-width: 375px) {
+  .rangeBar .bounds button { padding: 7px; }
+  .rangeBar .bounds bdi { font-size: 13px; }
+  .rangeBar .flowDaysOpen .amountIcon { display: none; }
+  .rangeBar .markActions button { padding-inline: 12px; }
   .monthTools .calendarMode button { padding-inline: 9px; font-size: 13px; }
   .layerPick .icon { display: none; }
   .layerPick select { padding-inline: 6px 0; font-size: 13px; }
@@ -287,5 +322,10 @@ main:has(.monthLayout) .heading { margin-bottom: 16px; }
   .monthGrid .selected::after { border: 3px double Highlight; }
   .monthGrid .previewBand::before { border: 3px solid Highlight; }
   .monthGrid .today b, .periodKey { border: 1px solid ButtonText; }
-  .amount i, .logMark { background: ButtonText; }
+  .monthGrid .amount i, .monthGrid .logMark, .rangeBar .flowDaysOpen > i i {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .rangeBar .flowDaysOpen > i [data-level="0"] { background: GrayText; }
+  .monthGrid .date.previewBand .spotMark { border-color: ButtonText; }
 }

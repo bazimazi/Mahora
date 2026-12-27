@@ -41,7 +41,7 @@ import {
 import { chooseRange } from './month.js';
 import { mountDays, applyChanges, moveDate } from './periods.js';
 import { periodCalendar, mountPeriodCalendar } from './period-picker.js';
-import { flowShortcut, flowDaysView, mountFlowDays } from './flow-days.js';
+import { flowDates, flowShortcut, flowDaysView, mountFlowDays } from './flow-days.js';
 import {
   planPeriods, periodReview, historyEditor, addRange, renumberRanges, toggleLastDay, readRanges,
 } from './history.js';
@@ -1332,8 +1332,23 @@ async function act(button) {
     case 'cancelMark':
       delete filters.marking;
       return drawCalendar('[data-do=markPeriod]');
+    case 'markEdge': {
+      const range = filters.marking;
+      range.edge = range.edge === value ? undefined : value;
+      const target = range[value] || range.start;
+      go(target > today ? today : target);
+      drawCalendar();
+      $('.monthGrid .selected')?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    case 'markThrough':
+      filters.marking = chooseRange({...filters.marking,edge:'end'},today,today);
+      go(today);
+      drawCalendar('.rangeBar [data-do=markEdge][value=end]');
+      $('.rangeBar')?.scrollIntoView({block:'nearest'});
+      return;
     case 'reviewMark': {
-      const plan = planPeriods(data, [filters.marking], today);
+      const plan = planPeriods(data, [filters.marking], today, undefined, filters.marking.amounts);
       if (!plan.changes.length) throw Error('All of these dates already have period flow.');
       return reviewRanges(null, plan, { date: filters.marking.start, calendarRange: true });
     }
@@ -1360,6 +1375,17 @@ async function act(button) {
       if (page === 'Calendar') {
         go(value);
         drawCalendar();
+        if (filters.marking) {
+          // Leave the grid in reach for the second tap. A keyboard user
+          // must also be able to see the cell that keeps focus.
+          const cell = $('.monthGrid .selected');
+          if (!filters.marking.end || cell.matches(':focus-visible')) {
+            if (matchMedia('(max-height:740px)').matches)
+              $('.monthTools').scrollIntoView({block:'start'});
+            cell.scrollIntoView({block:'nearest'});
+            return;
+          }
+        }
         const target = filters.marking ? '.rangeBar' : value <= today ? '.dayActions' : '.dayHead';
         if (matchMedia('(max-width: 940px)').matches || !button.closest('.monthGrid'))
           $(target)?.scrollIntoView({ block: 'nearest' });
@@ -1429,12 +1455,13 @@ async function act(button) {
       return period(current());
     case 'flowDays': {
       const previous = button.form;
-      if (previous.querySelector('.picker:not([hidden])')) throw Error('Choose “Use date” or close the date picker first.');
-      const dates = previous.amountDates;
+      const range = previous ? null : filters.marking;
+      if (previous?.querySelector('.picker:not([hidden])')) throw Error('Choose “Use date” or close the date picker first.');
+      const dates = previous ? previous.amountDates : flowDates(range.start,range.end || range.start,today);
       if (!dates.length) throw Error('Choose up to 366 days, ending today or earlier.');
-      previous.amountScroll = previous.querySelector('.body').scrollTop;
-      show('Flow by day',flowDaysView(dates),'Apply amounts','flowDays');
-      return mountFlowDays($('#flowDays'),previous,data.days,dates,()=>busy || cover.active);
+      if (previous) previous.amountScroll = previous.querySelector('.body').scrollTop;
+      show('Flow by day',flowDaysView(dates,!!range),'Apply amounts','flowDays');
+      return mountFlowDays($('#flowDays'),previous,data.days,dates,()=>busy || cover.active,range);
     }
     case 'addPeriods': {
       const previous = $('#period');
@@ -1686,6 +1713,14 @@ async function submit(form, openDate) {
     return reviewRanges(form, plan);
   }
   if (form.id === 'flowDays') {
+    if (form.calendarRange) {
+      if (filters.marking !== form.calendarRange) return dialog.close();
+      filters.marking.amounts = form.amounts;
+      dialog.close();
+      drawCalendar('.rangeBar .flowDaysOpen');
+      $('.rangeBar .flowDaysOpen')?.scrollIntoView({block:'nearest'});
+      return;
+    }
     const previous = form.previousPeriod;
     previous.amounts = form.amounts;
     previous.refreshAmounts();

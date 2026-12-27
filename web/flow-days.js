@@ -35,24 +35,28 @@ function progress(days,edits,dates) {
     `${count} of ${dates.length} days filled`;
 }
 
-export function flowShortcut() {
-  return btn('flowDays',`<span class="amountIcon">${icon('drop')}</span>
-    <span><b>${t('Flow by day')}</b><small></small></span><i aria-hidden="true"></i>${icon('right')}`,
-    'flowDaysOpen','aria-haspopup="dialog"');
+function shortcutContents(days,edits,dates) {
+  const measured = dates.some(date=>edits.has(date) || baseline(days,date) !== 'Period');
+  const label = !dates.length ? t('Choose date') :
+    measured ? progress(days,edits,dates) : t('Add amounts (optional)');
+  const bars = dates.length > 7 ? '' :
+    dates.map(date=>`<i data-level="${levels.indexOf(valueAt(days,edits,date))+1}"></i>`).join('');
+  return `<span class="amountIcon">${icon('drop')}</span>
+    <span><b>${t('Flow by day')}</b><small>${label}</small></span><i aria-hidden="true">${bars}</i>${icon('right')}`;
+}
+
+export function flowShortcut(days,edits = new Map(),dates = []) {
+  return btn('flowDays',shortcutContents(days,edits,dates),'flowDaysOpen',
+    'aria-haspopup="dialog"'+(dates.length ? '' : ' disabled'));
 }
 
 export function updateFlowShortcut(form,days,dates) {
   const open = form.querySelector('.flowDaysOpen');
   open.disabled = !dates.length;
-  const values = dates.map(date=>valueAt(days,form.amounts,date));
-  const measured = values.some(flow=>flow !== 'Period');
-  open.querySelector('small').textContent = !dates.length ? t('Choose date') :
-    measured || dates.some(date=>form.amounts.has(date)) ? progress(days,form.amounts,dates) : t('Add amounts (optional)');
-  open.querySelector('i').innerHTML = values.length > 7 ? '' :
-    values.map(flow=>`<i data-level="${levels.indexOf(flow)+1}"></i>`).join('');
+  open.innerHTML = shortcutContents(days,form.amounts,dates);
 }
 
-export function flowDaysView(dates) {
+export function flowDaysView(dates,calendar = false) {
   const action = (name,label,art) => `<button type="button" class="tool" data-flow-page="${name}"
     aria-label="${t(label)}">${icon(art)}</button>`;
   return `<div class="amountSummary">
@@ -67,16 +71,17 @@ export function flowDaysView(dates) {
     <div class="amountHead"><span>${t('Date')}</span>${levels.map(flow=>`<span>${t(flow)}</span>`).join('')}</div>
     <div class="amountRows"></div>
   </div>
-  <div class="amountActions"><small>${t('Amounts are saved when you save the period.')}</small>
+  <div class="amountActions"><small>${t(calendar ? 'Review and save the changes on Calendar.' : 'Amounts are saved when you save the period.')}</small>
     <button type="button" class="link" data-reset-amounts>${t('Reset amounts')}</button>
   </div>`;
 }
 
-export function mountFlowDays(form,previous,days,dates,blocked) {
+export function mountFlowDays(form,previous,days,dates,blocked,calendarRange) {
   // Cancel drops only the inner edits, including a reset. The original form
   // retains its date boundaries, manual inputs and any earlier applied edits.
   form.previousPeriod = previous;
-  const edits = form.amounts = new Map(previous.amounts);
+  form.calendarRange = calendarRange;
+  const edits = form.amounts = new Map((previous || calendarRange).amounts);
   const $ = selector=>form.querySelector(selector);
   const rows = $('.amountRows');
   const prev = $('[data-flow-page="-1"]'), next = $('[data-flow-page="1"]');
