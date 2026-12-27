@@ -1,5 +1,10 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Change mood': 'تغییر حال روحی',
+  'Choose the same mood again to clear it.': 'برای پاک کردن، همان حال روحی را دوباره انتخاب کنید.',
+  'Add pain': 'ثبت درد',
+  'Impact logged': 'تأثیر ثبت شد',
+  'Note saved': 'یادداشت ذخیره شد',
   'Open backup': 'باز کردن نسخه پشتیبان',
   'Manual dates & cycle length': 'ورود دستی تاریخ و طول چرخه',
   'When did your period start?': 'قاعدگی‌تان کی شروع شد؟',

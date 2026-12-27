@@ -1,4 +1,4 @@
-import { add, moods, bleeding, symptoms, resume } from './model.js';
+import { add, bleeding, symptoms, resume } from './model.js';
 import { impactView } from './impact.js';
 import { fmt, range, firstOfMonth, monthInfo, persian, calendarNames } from './dates.js';
 export { fmt, range };
@@ -7,20 +7,19 @@ import { compareCycles } from './comparison.js';
 import { monthView, markPrompt } from './month.js';
 import { dayLabel } from './cycle.js';
 import { yearView } from './year.js';
-import { icon, face } from './icons.js';
+import { icon } from './icons.js';
 import { t, isFa, number, languageButton } from './language.js';
 
 import { journal, summary } from './journal.js';
 import { btn, esc } from './controls.js';
 import { firstUse, startCard } from './first-use.js';
+import { todayCheckin, quickLog } from './today.js';
 export { btn, esc, summary };
 
 export const brand = '<div class="brand"><img width="39" height="39" src="mark.svg" alt="">Mahora</div>';
 export const tool = (action, name, label) =>
   btn(action, icon(name), 'tool', `aria-label="${label}" title="${label}"`);
 export const pages = ['Today', 'Calendar', 'Insights', 'Journal'];
-export const moodRow = (mood) =>
-  `<div class="moods">${moods.map((m, i) => btn('mood', face(i) + m, 'mood', `value="${m}" aria-pressed="${m === mood}"`)).join('')}</div>`;
 const count = (n) => (isFa() ? number(n) + ' روز' : n + ' day' + (n === 1 ? '' : 's'));
 
 function calendar({ month, today, data, stats }) {
@@ -85,7 +84,7 @@ function hero({ stats, today, data }) {
     copy = w
       ? isFa()
         ? `شروع احتمالی قاعدگی بعدی <strong>${range(w.from, w.to)}</strong><br>${w.count ? 'بر اساس ' + number(w.count) + ' چرخه اخیر' : 'بر اساس طول معمول چرخه شما'}`
-        : `Next period may start <strong>${range(w.from, w.to)}</strong>.<br>${w.count ? 'Based on ' + w.count + ' recent cycle' + (w.count === 1 ? '' : 's') : 'Based on your usual cycle length'}.`
+        : `Next period may start <strong>${range(w.from, w.to)}</strong><br>${w.count ? 'Based on ' + w.count + ' recent cycle' + (w.count === 1 ? '' : 's') : 'Based on your usual cycle length'}.`
       : reason;
   }
   return `<section class="hero">
@@ -96,29 +95,13 @@ function hero({ stats, today, data }) {
 }
 function dashboard(state) {
   const day = state.data.days[state.today] || {};
-  return `<div class="dashboard">
-    ${firstUse(state) ? startCard(state.today) : hero(state)}
-    <section class="card checkin"><h2>How are you feeling?</h2>
-    ${moodRow(day.mood)}
-    <div class="symptoms">${btn('symptoms', icon('leaf') + t(day.symptoms?'Symptoms':'Add symptoms')+icon('right'), 'link')}
-    ${day.symptoms ? `<div class="tags">${(day.symptoms.length ? day.symptoms : ['No symptoms']).map((s) => `<span>${s}</span>`).join('')}</div>` : ''}</div></section>
+  const starting = firstUse(state);
+  return `<div class="dashboard${starting ? '' : ' returning'}">
+    ${starting ? startCard(state.today) : hero(state)}
+    ${todayCheckin(day, starting)}
     ${calendar(state)}
-    <details class="card quick"><summary>${icon('pen')}${t('Quick log')}${icon('right')}</summary>
-    ${[
-      ['drop', 'Flow', day.flow],
-      ['pulse', 'Pain', day.pain != null ? day.pain + '/10' : ''],
-      ['heart', 'Impact', day.impact ? (day.impact.length ? 'Any disruption' : 'No disruption') : ''],
-      ['pen', 'Notes', day.note ? 'Edit note' : ''],
-    ]
-      .map(([ic, label, v]) =>
-        btn(
-          label.toLowerCase(),
-          `<span class="badge">${icon(ic)}</span>${label}<small>${v || ''}</small>${icon('right')}`,
-          'quickrow',
-        ),
-      )
-      .join('')}
-    </details></div>`;
+    ${quickLog(day, starting)}
+  </div>`;
 }
 export function conflictView(conflicts) {
   const labels = {

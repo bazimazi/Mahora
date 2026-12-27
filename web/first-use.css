@@ -5,7 +5,6 @@
 .startDates button { min-height:46px; }
 .startDates .secondary { background:#fffcfa; border-color:#f0d7d9; }
 header .language { font-size:14px; padding-inline:10px; }
-.dashboard:has(.startCard) .homeDates details:not([open]) + .batchOpen { display:none; }
 #period.firstPeriod .periodLegend,
 #period.firstPeriod .periodShortcuts:has(button:disabled + button:disabled) { display:none; }
 #period.firstPeriod .periodShortcuts:has(button:enabled) button:disabled { display:none; }

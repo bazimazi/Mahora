@@ -1,0 +1,69 @@
+/* Today's shortcuts stay the same height regardless of how many symptoms were logged. */
+.dashboard .homeDates details:not([open]) + .batchOpen { display:none; }
+.dashboard :is(.quick,.savedMood,.homeDates) { scroll-margin-block:12px; }
+.returning .hero p strong { display:block; font-size:1.17em; line-height:1.45; color:#572035; }
+.returning .hero p strong + br { display:none; }
+.returning .hero p { max-width:min(330px,68%); }
+.returning .hero .actions { margin-top:17px; }
+.returning .checkin { gap:0; }
+.savedMood summary { width:100%; min-height:67px; }
+.savedMood summary .face { width:56px; flex:none; }
+.savedMood strong,.savedMood small { display:block; }
+.savedMood strong { font-size:20px; font-weight:600; }
+.savedMood small { font-size:14px; color:var(--muted); line-height:1.55; font-weight:400; }
+.savedMood .changeMood { margin-inline-start:auto; color:var(--wine); font-size:14px; font-weight:500; }
+.dashboard .savedMood summary > .icon:last-child { margin-inline-start:0; width:17px; height:17px; }
+.savedMood .moods { margin:12px 0 6px; }
+.savedMood > small { text-align:center; }
+.checkinLinks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.savedMood + .checkinLinks { border-top:1px solid var(--line); margin-top:19px; padding-top:20px; }
+.todayLink { gap:8px; border-radius:16px; padding:11px 6px; min-height:52px; line-height:1.4; font-weight:550; font-size:15px; }
+.todayLink .icon { width:20px; height:20px; flex:none; }
+.todayLink[data-do=symptoms] { color:#285f51; background:#e9f5ef; }
+.todayLink[data-do=pain] { color:#684694; background:#f3eefb; }
+.returning .quick summary small { display:block; color:var(--muted); font-weight:400; font-size:14px; line-height:1.45; margin-top:3px; }
+.returning .quick summary { min-height:52px; padding-block:8px; }
+.returning .quick summary .icon { flex:none; }
+.returning .quickrow > small { text-align:end; }
+.returning .quickrow[data-do=impact] .badge { background:#eeeafa; color:#67449b; }
+.returning .quickrow[data-do=notes] .badge { background:#e8f4ef; color:#295e51; }
+@media(hover:hover) {
+  .todayLink:hover,.savedMood summary:hover .changeMood { text-decoration:underline; }
+}
+@media(min-width:851px) {
+  .returning .hero,.returning .checkin { min-height:290px; }
+  .returning .checkin:has(.savedMood) { min-height:0; }
+  .returning:has(.savedMood) .hero { min-height:260px; padding-block:29px; }
+  .returning .savedMood summary .face { width:66px; }
+  .returning .savedMood strong { font-size:24px; }
+  .returning .homeDates { min-height:68px; }
+  .returning:not(:has(.quick[open],.homeDates [open])) :is(.homeDates,.quick) { align-self:stretch; }
+}
+@media(max-width:850px) {
+  .dashboard :is(.quick,.savedMood,.homeDates) { scroll-margin-block-end:calc(86px + env(safe-area-inset-bottom)); }
+  .dashboard.returning { gap:12px; }
+  .returning .hero { min-height:214px; padding-block:20px; justify-content:center; }
+  .returning .hero h2 { margin-block:9px 7px; }
+  .returning .hero .actions { margin-top:13px; }
+  .returning .checkin { padding-block:16px; }
+  .returning .checkin .moods { margin-block:7px 9px; }
+  .savedMood + .checkinLinks { margin-top:12px; padding-top:14px; }
+  .returning .todayLink { min-height:48px; font-size:14px; }
+  .returning .quick { border-radius:18px 18px 0 0; border-bottom:none; padding-block:4px; }
+  .returning .quick[open] { padding-bottom:12px; }
+  .returning .homeDates { border-radius:0 0 18px 18px; margin-top:-12px; padding-block:4px; }
+  .returning .homeDates summary { min-height:48px; }
+}
+@media(max-width:390px) {
+  .returning .hero p { max-width:76%; }
+  .returning .checkin { padding-inline:16px; }
+  .returning .quick summary small { font-size:13px; }
+  .savedMood summary .face { width:48px; }
+  .savedMood summary { min-height:54px; gap:8px; }
+}
+@media(max-width:355px) {
+  .checkinLinks { gap:6px; }
+  .returning .todayLink { font-size:13px; gap:5px; }
+  .todayLink .icon { width:17px; }
+  .savedMood .changeMood { font-size:13px; }
+}

@@ -1,5 +1,6 @@
 import { listenDateSwipes } from './date-swipe.js';
 import { firstUse, firstSaveView, mountFirstSave } from './first-use.js';
+import { mountToday } from './today.js';
 import { mountWeek, weekAction, weekBack, reviewWeek, applyWeek } from './week-checkin.js';
 import {
   add,
@@ -174,6 +175,7 @@ const render = (reuseStats = false) => {
   if (filters.journal?.month && firstOfMonth(filters.journal.month)!==filters.journal.month)
     delete filters.journal.month;
   const monthWasOpen=!!$('.homeDates details[open]');
+  const quickWasOpen=!!$('.dashboard .quick[open]');
   const recordsOpen=!!$('.cycleRecords[open]');
   const emptyCharts=$('.emptyCharts');
   if (page!=='Insights') delete filters.chart;
@@ -191,6 +193,8 @@ const render = (reuseStats = false) => {
   }
   if (emptyCharts && $('.emptyCharts')) $('.emptyCharts').open=emptyCharts.open;
   if (monthWasOpen && page==='Today') $('.homeDates details').open=true;
+  if (quickWasOpen && page==='Today') $('.dashboard .quick').open=true;
+  if (page==='Today') mountToday(root);
   localize(root);
   syncUpdate();
 };
@@ -1242,7 +1246,7 @@ async function act(button) {
     value = button.value;
   const changedDay = syncLocalDay();
   if (changedDay && action === 'mood' && !dialog.open) {
-    $('.checkin .mood[value="'+value+'"]')?.focus({preventScroll:true});
+    ($('.savedMood summary') || $('.checkin .mood[value="'+value+'"]'))?.focus({preventScroll:true});
     return notify('The date changed. Check today’s mood and tap again to save.');
   }
   // Date controls may have been replaced while resuming a suspended window.
@@ -1729,7 +1733,10 @@ async function act(button) {
       const next = structuredClone(data),
         day = next.days[today] || {};
       setDay(next, today, { ...day, mood: day.mood === value ? null : value });
-      return saveEdit(next, day.mood === value ? 'Mood cleared' : 'Mood saved');
+      await saveEdit(next, day.mood === value ? 'Mood cleared' : 'Mood saved');
+      if (!dialog.open && !cover.active)
+        ($('.savedMood summary') || $('.checkin .mood[value="'+value+'"]'))?.focus({preventScroll:true});
+      return;
     }
     case 'delete': {
       const editor = $('#entry');
