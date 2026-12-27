@@ -174,6 +174,21 @@ const notify = (message, offerRevision = false, action = '') => {
     else toast.replaceChildren();
   }, action ? 10000 : offerRevision ? 5000 : 3200);
 };
+function storageNotice() {
+  const issue = recordsStore.issue;
+  const old = $('.storageAttention');
+  if (!issue || !data) return old?.remove();
+  if (old?.dataset.issue === issue) return;
+  old?.remove();
+  const message = issue === 'cleanup'
+    ? 'Your journal is saved, but an older copy may remain in app storage. Retry cleanup before sharing this device.'
+    : 'Your previous journal is readable, but the storage transfer is incomplete. Make a backup, free up space and retry. Don’t clear app data.';
+  $('#root main .heading')?.insertAdjacentHTML('afterend',
+    `<section class="storageAttention notice" data-issue="${issue}">
+      <p role="alert">${t(message)}</p><div>
+      ${snapshot ? btn('backup', t('Create encrypted backup'), 'secondary') : ''}
+      ${btn('retryStorage', t('Try again'), 'primary')}</div></section>`);
+}
 const render = (reuseStats = false) => {
   useDates(data.calendar);
   if (reuseStats !== true) stats = analyze(data, today);
@@ -212,6 +227,7 @@ const render = (reuseStats = false) => {
   if (quickWasOpen && page==='Today') $('.dashboard .quick').open=true;
   if (page==='Today') mountToday(root);
   localize(root);
+  storageNotice();
   syncUpdate();
 };
 function show(title, contents, save = '', id = '') {
@@ -741,6 +757,7 @@ function refreshFromStorage() {
   let raw;
   try {
     raw = recordsStore.read();
+    storageNotice();
   } catch {
     return reloadJournal();
   }
@@ -1370,6 +1387,14 @@ async function act(button) {
   if (button.form?.id==='settings' && ['backup','restore','erase','enable','change','disable','todaySetup'].includes(action) &&
       settingsChanged(button.form)) return confirmSettingsExit(button);
   switch (action) {
+    case 'retryStorage': {
+      if (!data || !recordsStore.issue) return;
+      if (recordsStore.read() !== snapshot) return refreshFromStorage();
+      storageNotice();
+      if (recordsStore.issue) return notify('Storage still needs attention. Keep your backup.');
+      $('main h1')?.focus({preventScroll:true});
+      return notify('Storage check complete.');
+    }
     case 'resetSettings':
       button.form.reset();
       refreshSettings(button.form);

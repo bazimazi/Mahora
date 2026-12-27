@@ -1,7 +1,7 @@
 import { t, isFa } from './language.js';
 import { icon } from './icons.js';
 
-export const version = '0.61.0';
+export const version = '0.62.0';
 const platform =
   location.hostname === 'mahora.local'
     ? 'Windows'
@@ -99,6 +99,17 @@ export function storageView(snapshot, encrypted) {
   <small><bdi>${version}</bdi> · ${t(platform)}</small></div></div>
   <div class="journalSize"><span>${icon('Journal')}${t('Local journal')}</span><bdi>${size} ${t('kB')}</bdi></div>
   <p class="journalHint">${t(!snapshot ? 'No records saved yet.' : encrypted ? 'Encrypted on this device' : 'Passphrase protection is off.')}</p>
+  <details class="storageBlock dataGuide">
+    <summary>${t('What stays private?')}</summary>
+    <h3>${t('On this device')}</h3>
+    <p>${t('Entries and cycle settings stay in this app or browser profile. Mahora has no account, advertising or analytics. Other devices don’t sync automatically.')}</p>
+    <p>${t('Language, screen settings and reminders are separate from journal encryption. A notification can reveal that you use Mahora.')}</p>
+    <h3>${t('When you save a file')}</h3>
+    <p>${t('A backup is encrypted and includes all saved notes. A visit summary is readable text. Your chosen folder may sync files to the cloud.')}</p>
+    <h3>${t('When you erase data')}</h3>
+    <p>${t('Erasing this journal does not remove exported files or copies on other devices. Delete those separately.')}</p>
+    ${packaged ? '' : `<h3>${t('When you go online')}</h3><p>${t('The site hosting Mahora receives requests for app files and updates. Your journal is not part of those requests.')}</p>`}
+  </details>
   ${
     packaged
       ? `<section class="storageBlock"><h3>${t('Available offline')}</h3><p>${t('The app files are included in this installation. Back up your journal before replacing or uninstalling the app.')}</p></section>`
