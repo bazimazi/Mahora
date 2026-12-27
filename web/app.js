@@ -52,12 +52,33 @@ import { reminderService, reminderText, reminderKey } from './reminders.js';
 import { icon } from './icons.js';
 import { visitSummary, summaryPreview, summaryText } from './summary.js';
 import { readBackup, describeBackup } from './recovery.js';
+import {
+  screenKey,
+  lockSignal,
+  screenPolicy,
+  readPolicy,
+  screenForm,
+  screenCover,
+  idleLabel,
+} from './screen.js';
 
 startLocale();
 const $ = (selector) => document.querySelector(selector);
 const root = $('#root'),
   dialog = $('dialog');
 const key = 'mahora-v1';
+let policy = readPolicy(),
+  lockPending = false;
+const cover = screenCover({
+  onLock: lockEverywhere,
+  onResume: () => {
+    if (lockPending) return;
+    if (checkExpiry()) return;
+    cover.dismiss();
+    restartTimer();
+    refreshDate();
+  },
+});
 const alertBox = $('#checkinAlert');
 const reminders = reminderService((message) => {
   alertBox.innerHTML =
@@ -107,8 +128,10 @@ function show(title, contents, save = '', id = '') {
     <div class="body">${contents}<div role="alert" class="error"></div></div>
     ${save ? `<div class="end">${btn('close', 'Cancel', 'secondary')}<button class="primary">${save}</button></div>` : ''}</form>`;
   localize(dialog);
-  if (!dialog.open) dialog.showModal();
-  else dialog.querySelector('.modalhead button').focus();
+  if (!dialog.open) {
+    dialog.showModal();
+    if (cover.active) cover.raise();
+  } else dialog.querySelector('.modalhead button').focus();
   dialog.scrollTop = 0;
   for (const group of dialog.querySelectorAll('.dateParts')) readParts(group);
 }
@@ -298,7 +321,8 @@ function settings() {
     <small>Saved files use Gregorian dates.</small>
     <h3>Privacy & data</h3>
     <p>Records stay in this app or browser profile. No account, sync or analytics. Clearing site data or uninstalling can erase your records.</p>
-    <p>${secret ? 'Passphrase encryption is on. Mahora locks after five inactive minutes. Unsaved edits are discarded.' : 'Protection is off. Anyone with access to this profile may see saved records.'}</p>
+    <p>${secret ? 'Passphrase encryption is on. Locking discards unsaved edits.' : 'Protection is off. Anyone with access to this profile may see saved records.'}</p>
+    ${btn('screen', icon('hide') + '<span>' + t('Screen privacy') + '<small>' + t(policy.away === 'lock' && secret ? 'Lock immediately' : policy.away === 'off' ? 'Leave the screen as it is' : 'Cover the screen') + (secret ? ' · ' + idleLabel(policy.minutes) : '') + '</small></span>' + icon('right'), 'screenRow')}
     <div class="stack">${secret ? btn('change', icon('lock') + 'Change passphrase', 'secondary') + btn('disable', 'Turn off protection', 'secondary') : btn('enable', icon('lock') + 'Protect with a passphrase', 'secondary')}
     ${btn('backup', 'Create encrypted backup', 'secondary')}${btn('restore', 'Check or restore backup', 'secondary')}
     ${btn('erase', 'Erase all data', 'danger')}</div>`,
@@ -312,6 +336,8 @@ const confirmAction = (title, message, action, value = '') =>
     `<p>${message}</p><div class="end">${btn('close', 'Cancel', 'secondary')}${btn(action, title, 'primary', `value="${value}"`)}</div>`,
   );
 function locked() {
+  cover.dismiss();
+  deadline = undefined;
   useDates();
   filters = { weeks: 8, focus: '', week: null };
   clearTimeout(idle);
@@ -326,29 +352,83 @@ function locked() {
   localize(root);
 }
 function expireSession() {
-  if (secret) locked();
-  else if (pendingRestore) {
+  clearTimeout(idle);
+  deadline = undefined;
+  if (secret) return locked();
+  if (pendingRestore) {
     pendingRestore = null;
     dialog.close();
+    dialog.innerHTML = '';
+    if (!data) cover.dismiss();
   }
 }
-function restartTimer() {
-  if (!secret && !pendingRestore) return;
-  clearTimeout(idle);
-  deadline = Date.now() + 300000;
-  idle = setTimeout(() => {
-    if (busy) restartTimer();
-    else expireSession();
-  }, 300000);
+function requestLock() {
+  if (busy) {
+    lockPending = true;
+    cover.show(!!secret, true);
+    return;
+  }
+  expireSession();
 }
+function lockEverywhere() {
+  requestLock();
+  // A short-lived, content-free signal reaches other windows on this origin.
+  try {
+    localStorage.setItem(lockSignal, '1');
+    localStorage.removeItem(lockSignal);
+  } catch {
+    /* Local locking must still work with storage disabled. */
+  }
+}
+function checkExpiry() {
+  if (deadline === undefined || Date.now() < deadline) return false;
+  requestLock();
+  return true;
+}
+function restartTimer(keepActivity = false) {
+  clearTimeout(idle);
+  if (!secret && !pendingRestore) {
+    deadline = undefined;
+    return;
+  }
+  if (!keepActivity) lastActivity = Date.now();
+  deadline = lastActivity + policy.minutes * 60000;
+  idle = setTimeout(requestLock, Math.max(0, deadline - Date.now()));
+}
+let lastActivity = Date.now();
+function away() {
+  if (checkExpiry() || policy.away === 'off') return;
+  if (policy.away === 'lock' && (secret || pendingRestore || busy)) {
+    requestLock();
+    return;
+  }
+  if (data || dialog.open || busy) cover.show(!!secret, lockPending, !!$('#unlock'));
+  else if ($('#unlock input')) $('#unlock input').value = '';
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) away();
+});
+window.addEventListener('pagehide', away);
+window.addEventListener('pageshow', refreshDate);
+window.addEventListener('mahora-background', away);
+window.chrome?.webview?.addEventListener('message', (e) => {
+  if (e.data === 'background') away();
+  if (e.data === 'clock' || e.data === 'foreground') refreshDate();
+});
 for (const event of ['pointerdown', 'keydown', 'wheel'])
   document.addEventListener(
     event,
-    () => {
-      if (Date.now() >= deadline && !busy) expireSession();
-      else restartTimer();
+    (e) => {
+      if (cover.active && e.key === 'Escape') e.preventDefault();
+      if (checkExpiry() || cover.active) return;
+      if (e.key === 'Escape' && !e.repeat && !dialog.open && data) {
+        e.preventDefault();
+        cover.show(!!secret);
+        return;
+      }
+      restartTimer();
     },
-    { passive: true },
+    { passive: event !== 'keydown' },
   );
 
 async function commit(next, message, nextSecret = secret) {
@@ -358,7 +438,7 @@ async function commit(next, message, nextSecret = secret) {
     show(
       'Protect your records',
       `<div class="privacyIntro">${icon('lock')}<p>Your entry is ready. Choose how Mahora should save it on this device.</p></div>
-      <p>A passphrase encrypts your records and locks the app after five inactive minutes.</p>
+      <p>A passphrase encrypts your records and turns on automatic locking.</p>
       ${pass(true)}
       <div class="alternative">${btn('plain', 'Save without encryption', 'link')}<small>Anyone with access to this profile could read your records. You can turn on protection later.</small></div>`,
       'Encrypt & save',
@@ -380,8 +460,14 @@ async function commit(next, message, nextSecret = secret) {
   else write();
   snapshot = value;
   if (!next) {
+    localStorage.removeItem(screenKey);
+    policy = readPolicy();
     localStorage.removeItem(languageKey);
     setLocale('en');
+  }
+  if (!nextSecret && next && policy.away === 'lock') {
+    policy = { ...policy, away: 'cover' };
+    localStorage.setItem(screenKey, JSON.stringify(policy));
   }
   data = next || blank();
   pendingSave = pendingRestore = report = null;
@@ -391,6 +477,7 @@ async function commit(next, message, nextSecret = secret) {
   dialog.close();
   dialog.innerHTML = '';
   render();
+  if (cover.active && !lockPending) cover.show(!!secret);
   notify(message);
 }
 
@@ -705,8 +792,12 @@ async function act(button) {
       for (let d = value; d <= end; d = add(d, 1)) setDay(next, d, { ...next.days[d], flow: null });
       return commit(next, 'Period removed');
     }
+    case 'hide':
+      return cover.show(!!secret);
+    case 'screen':
+      return show('Screen privacy', screenForm(policy, !!secret), 'Save privacy settings', 'screen');
     case 'lock':
-      return locked();
+      return lockEverywhere();
     case 'enable':
       return show('Protect your records', pass(true), 'Enable protection', 'enable');
     case 'change':
@@ -742,6 +833,9 @@ async function act(button) {
         'backup',
       );
     case 'restore':
+      // Strict mode may lock when the native file picker takes focus.
+      // Start from the locked state so the selected file still reaches the form.
+      if (secret && policy.away === 'lock') locked();
       return show(
         'Check or restore backup',
         `<p>Verify your file and review the dates before deciding whether to restore it.</p>
@@ -757,6 +851,17 @@ async function submit(form) {
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
+  if (form.id === 'screen') {
+    const next = screenPolicy(
+      JSON.stringify({ away: f.get('away'), minutes: Number(f.get('minutes') || policy.minutes) }),
+    );
+    localStorage.setItem(screenKey, JSON.stringify(next));
+    policy = next;
+    restartTimer();
+    dialog.close();
+    notify('Screen privacy saved');
+    return;
+  }
   if (form.id === 'jump') {
     const d = readParts(form);
     if (!valid(d)) throw Error('Choose a date from January 1900 onward.');
@@ -880,6 +985,7 @@ async function submit(form) {
       secret = result.secret;
       restartTimer();
       render();
+      if (cover.active && !lockPending) cover.show(true);
       return;
     }
     case 'backup': {
@@ -913,15 +1019,23 @@ async function run(fn) {
     } else notify(message);
   } finally {
     busy = false;
+    if (lockPending) {
+      lockPending = false;
+      expireSession();
+      if (cover.active) {
+        if (data || dialog.open) cover.show(!!secret);
+        else cover.dismiss();
+      }
+    }
   }
 }
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-do]');
-  if (target) run(() => act(target));
+  if (target && !cover.active) run(() => act(target));
 });
 document.addEventListener('submit', (e) => {
   e.preventDefault();
-  run(() => submit(e.target));
+  if (!cover.active) run(() => submit(e.target));
 });
 document.addEventListener('change', (e) => {
   if (e.target.dataset.part) {
@@ -960,11 +1074,17 @@ dialog.addEventListener('close', () => {
   }
 });
 window.addEventListener('storage', (e) => {
+  if (e.key === lockSignal && e.newValue && (secret || pendingRestore || busy)) requestLock();
+  if (e.key === screenKey) {
+    policy = readPolicy();
+    restartTimer(true);
+    checkExpiry();
+  }
   if (e.key === reminderKey && !e.newValue) alertBox.hidden = true;
   if (e.key === key || e.key === null) location.reload();
 });
 function refreshDate() {
-  if (Date.now() >= deadline && !busy) expireSession();
+  checkExpiry();
   if (today !== todayKey() && !busy && !dialog.open) {
     today = todayKey();
     go(today);

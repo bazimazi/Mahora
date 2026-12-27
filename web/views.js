@@ -390,7 +390,7 @@ export function view(state) {
     )
     .join('');
   return `<header><div class="wrap">${brand}<nav aria-label="Main">${nav}</nav>
-    <div class="actions">${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('reminder', 'bell', 'Daily reminder')}${tool('settings', 'settings', 'Settings')}</div></div></header>
+    <div class="actions">${tool('hide', 'hide', 'Hide screen')}${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('reminder', 'bell', 'Daily reminder')}${tool('settings', 'settings', 'Settings')}</div></div></header>
     <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
     ${btn('log', icon('plus') + 'Log entry', 'primary')}</div>
     ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}

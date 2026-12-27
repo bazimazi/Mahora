@@ -1,5 +1,36 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Screen privacy': 'حریم خصوصی صفحه',
+  'Hide screen': 'پنهان کردن صفحه',
+  'Show screen': 'نمایش صفحه',
+  'Screen hidden': 'صفحه پنهان است',
+  'Locking…': 'در حال قفل شدن…',
+  'The inactivity timer is still running.': 'زمان‌سنج قفل خودکار همچنان فعال است.',
+  'Anyone can uncover this screen. Set a passphrase in Settings for protection.':
+    'هر کسی می‌تواند این صفحه را ببیند. برای محافظت از اطلاعات، در تنظیمات عبارت عبور تعیین کنید.',
+  'When I switch away': 'هنگام خروج از صفحه',
+  'Cover the screen': 'پنهان کردن صفحه',
+  'Keep drafts open. Anyone can uncover the screen until the app locks.':
+    'پیش‌نویس‌ها باز می‌مانند. تا زمان قفل شدن برنامه، هر کسی می‌تواند صفحه را نمایش دهد.',
+  'Lock immediately': 'قفل فوری',
+  'Require the passphrase on return. Unsaved changes will be lost.':
+    'هنگام بازگشت، عبارت عبور لازم است. تغییرات ذخیره‌نشده از دست می‌روند.',
+  'Leave the screen as it is': 'بدون تغییر',
+  'Records may stay visible when you leave.': 'ممکن است پس از خروج از صفحه، سوابق همچنان دیده شوند.',
+  'Lock after inactivity': 'قفل پس از بی‌فعالیتی',
+  'The timer keeps running under the cover. Locking discards unsaved edits. “Lock now” also locks other open Mahora tabs in this profile.':
+    'زمان‌سنج در حالت پنهان هم فعال است. با قفل شدن، تغییرات ذخیره‌نشده از دست می‌روند. «قفل کردن» سایر برگه‌های باز ماهورا در این نمایه را هم قفل می‌کند.',
+  'Your records are still locked.': 'اطلاعات شما همچنان قفل است.',
+  'Enable passphrase protection in Settings to require a password or set an inactivity timer.':
+    'برای قفل خودکار و درخواست رمز، محافظت با عبارت عبور را در تنظیمات فعال کنید.',
+  'Use the eye button or press Escape outside a dialog to hide the screen. This preference stays on this device.':
+    'برای پنهان کردن صفحه، دکمه چشم را بزنید یا بیرون از پنجره گفت‌وگو کلید Escape را فشار دهید. این تنظیم فقط روی این دستگاه ذخیره می‌شود.',
+  'Passphrase encryption is on. Locking discards unsaved edits.':
+    'رمزگذاری با عبارت عبور فعال است. هنگام قفل شدن، تغییرات ذخیره‌نشده از دست می‌روند.',
+  'A passphrase encrypts your records and turns on automatic locking.':
+    'با عبارت عبور، اطلاعات رمزگذاری و قفل خودکار فعال می‌شود.',
+  'Save privacy settings': 'ذخیره تنظیمات حریم خصوصی',
+  'Screen privacy saved': 'تنظیمات حریم خصوصی صفحه ذخیره شد',
   'Compare cycles': 'مقایسه چرخه‌ها',
   'Comparisons are paused. After a restart, two new period starts will create the first row.':
     'مقایسه متوقف است. پس از شروع دوباره، با ثبت دو شروع قاعدگی جدید اولین ردیف نمایش داده می‌شود.',

@@ -1752,6 +1752,137 @@ input[type='checkbox'] {
     transition: none !important;
   }
 }
+.screenRow {
+  justify-content: flex-start;
+  text-align: start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  color: var(--wine);
+}
+.screenRow .icon:last-child {
+  margin-inline-start: auto;
+  width: 16px;
+}
+[dir='rtl'] .screenRow .icon:last-child {
+  transform: scaleX(-1);
+}
+.screenRow small,
+.awayChoice small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 3px;
+  line-height: 1.5;
+}
+.awayOptions {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.awayOptions legend {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.awayChoice {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  cursor: pointer;
+  margin-top: 10px;
+  align-items: flex-start;
+}
+.awayChoice:has(:checked) {
+  background: #fff2f5;
+  border-color: #c44e6f;
+}
+.awayChoice input {
+  width: 19px;
+  height: 19px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--wine);
+}
+body.covered > :not(#screenCover) {
+  visibility: hidden !important;
+}
+body.covered > dialog:not(#screenCover)::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+#screenCover {
+  width: min(92%, 390px);
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  box-shadow: 0 14px 60px #69344912;
+  padding: 0;
+  background: white;
+}
+#screenCover::backdrop {
+  background: #fcf9f8;
+  backdrop-filter: none;
+}
+.coverCard {
+  display: grid;
+  text-align: center;
+  padding: clamp(20px, 5vw, 36px);
+  gap: 12px;
+}
+.coverCard h1 {
+  font-size: 30px;
+  line-height: 1.25;
+  letter-spacing: -0.7px;
+}
+.coverCard p {
+  font-size: 15px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.coverIcon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  margin: 0 auto 6px;
+  color: var(--wine);
+  background: var(--pink);
+}
+.coverIcon .icon {
+  width: 28px;
+  height: 28px;
+}
+@media (max-width: 400px) {
+  header .actions {
+    gap: 4px;
+  }
+  header .tool {
+    width: 36px;
+    height: 36px;
+  }
+  header .brand {
+    font-size: 24px;
+    gap: 3px;
+  }
+}
+@media (max-width: 345px) {
+  header .brand {
+    font-size: 21px;
+  }
+  header .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  header .actions {
+    gap: 3px;
+  }
+}
 footer {
   flex-wrap: wrap;
 }

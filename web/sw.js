@@ -1,4 +1,4 @@
-const cacheName = 'mahora-shell-v10';
+const cacheName = 'mahora-shell-v11';
 const shell = [
   './',
   'index.html',
@@ -7,6 +7,7 @@ const shell = [
   'model.js',
   'dates.js',
   'language.js',
+  'screen.js',
   'vazirmatn.woff2',
   'vazirmatn-license.txt',
   'icons.js',
