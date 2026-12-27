@@ -214,7 +214,8 @@ function insights({ stats: s, data }) {
     ${btn('period', icon('plus') + 'Log period', 'secondary')}</section>
     <section class="card"><h2>Symptom patterns</h2><p>${ordered.length ? 'Days reported across ' + s.entries.length + ' logged days.' : 'Log symptoms to see which ones recur most often.'}</p>
     ${ordered.map(([label, n]) => `<div class="bar"><span>${label}</span><meter min="0" max="${s.entries.length}" value="${n}"></meter>${count(n)}</div>`).join('')}</section>
-    </div><div class="stack"><section class="card prose">${method}</section><section class="card prose">${care}</section></div></div>`;
+    </div><div class="stack"><section class="card visit"><h2>${icon('Journal')} Visit summary</h2><p>Review selected entries together or save a copy for your appointment.</p>${btn('report', 'Create summary ' + icon('arrow'), 'secondary')}</section>
+    <section class="card prose">${method}</section><section class="card prose">${care}</section></div></div>`;
 }
 export function view(state) {
   const { page, secret, today } = state;
@@ -233,5 +234,5 @@ export function view(state) {
     <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
     ${btn('log', icon('plus') + 'Log entry', 'primary')}</div>
     ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}
-    <footer>${btn('settings', icon('lock') + (secret ? 'Encrypted on this device' : 'Saved on this device'), 'muted')}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;
+    <footer>${btn('settings', secret ? icon('lock') + 'Encrypted on this device' : icon('info') + 'Privacy & storage', 'muted')}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;
 }

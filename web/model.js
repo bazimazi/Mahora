@@ -44,6 +44,10 @@ export function validate(data) {
   };
   if (
     data?.version !== 1 ||
+    Object.keys(data).some(
+      (name) => !['version', 'days', 'usual', 'estimates', 'monday', 'storage'].includes(name),
+    ) ||
+    (Object.hasOwn(data, 'storage') && data.storage !== 'plain') ||
     !isUsual(data.usual) ||
     typeof data.estimates !== 'boolean' ||
     typeof data.monday !== 'boolean' ||
@@ -52,7 +56,7 @@ export function validate(data) {
   )
     fail();
   for (const [key, day] of Object.entries(data.days)) {
-    if (!valid(key) || !day || day.constructor !== Object) fail();
+    if (!valid(key) || !day || day.constructor !== Object || !Object.keys(day).length) fail();
     for (const [field, value] of Object.entries(day)) {
       const ok = {
         mood: () => moods.includes(value),

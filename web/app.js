@@ -13,11 +13,14 @@ import {
 import { makeKey, openVault, seal } from './vault.js';
 import { brand, btn, care, esc, fmt, history, method, moodRow, tool, view } from './views.js';
 import { icon } from './icons.js';
+import { visitSummary, summaryPreview, summaryText } from './summary.js';
+import { readBackup, describeBackup } from './recovery.js';
 
 const $ = (selector) => document.querySelector(selector);
 const root = $('#root'),
   dialog = $('dialog');
 const key = 'mahora-v1';
+let pendingSave, pendingRestore, report;
 let snapshot,
   data,
   secret,
@@ -53,12 +56,13 @@ function show(title, contents, save = '', id = '') {
     <div class="body">${contents}<div role="alert" class="error"></div></div>
     ${save ? `<div class="end">${btn('close', 'Cancel', 'secondary')}<button class="primary">${save}</button></div>` : ''}</form>`;
   if (!dialog.open) dialog.showModal();
+  else dialog.querySelector('.modalhead button').focus();
   dialog.scrollTop = 0;
 }
 const field = (name, label, value) =>
   `<label>${label}<input type="date" name="${name}" required min="1900-01-01" max="${today}" value="${value}"></label>`;
-const pass = (newPass = false) =>
-  `<label>Passphrase<input name="password" type="password" required autocomplete="${newPass ? 'new' : 'current'}-password" ${newPass ? 'minlength="12"' : ''}></label>${newPass ? '<label>Repeat passphrase<input name="repeat" type="password" required autocomplete="new-password"></label><p>Use at least 12 characters. Keep it safe. There is no recovery if you forget it.</p>' : ''}`;
+const pass = (newPass = false, label = 'Passphrase') =>
+  `<label>${label}<input name="password" type="password" required autocomplete="${newPass ? 'new' : 'current'}-password" ${newPass ? 'minlength="12"' : ''}></label>${newPass ? '<label>Repeat passphrase<input name="repeat" type="password" required autocomplete="new-password"></label><p>Use at least 12 characters. Keep it safe. There is no recovery if you forget it.</p>' : ''}`;
 
 function entry(d, focus) {
   const day = data.days[d] || {};
@@ -154,9 +158,9 @@ function settings() {
     ${option('estimates', 'Show next period estimates')}${option('monday', 'Start weeks on Monday')}
     <h3>Privacy & data</h3>
     <p>Records stay in this app or browser profile. No account, sync or analytics. Clearing site data or uninstalling can erase your records.</p>
-    <p>${secret ? 'Passphrase encryption is on. Mahora locks after five inactive minutes. Unsaved edits are discarded.' : 'Records are unencrypted by default. Anyone with access to this profile may see them. Enable protection before logging sensitive information.'}</p>
-    <div class="stack">${btn(secret ? 'disable' : 'enable', icon('lock') + (secret ? 'Turn off protection' : 'Protect with a passphrase'), 'secondary')}
-    ${btn('backup', 'Create encrypted backup', 'secondary')}${btn('restore', 'Restore from backup', 'secondary')}
+    <p>${secret ? 'Passphrase encryption is on. Mahora locks after five inactive minutes. Unsaved edits are discarded.' : 'Protection is off. Anyone with access to this profile may see saved records.'}</p>
+    <div class="stack">${secret ? btn('change', icon('lock') + 'Change passphrase', 'secondary') + btn('disable', 'Turn off protection', 'secondary') : btn('enable', icon('lock') + 'Protect with a passphrase', 'secondary')}
+    ${btn('backup', 'Create encrypted backup', 'secondary')}${btn('restore', 'Check or restore backup', 'secondary')}
     ${btn('erase', 'Erase all data', 'danger')}</div>`,
     'Save settings',
     'settings',
@@ -169,26 +173,57 @@ const confirmAction = (title, message, action, value = '') =>
   );
 function locked() {
   clearTimeout(idle);
+  pendingSave = pendingRestore = report = null;
+  $('#toast').textContent = '';
   secret = data = stats = null;
   dialog.close();
   dialog.innerHTML = '';
   page = 'Today';
   go(today);
-  root.innerHTML = `<main class="gate card">${brand}<h1>Welcome back</h1><form id="unlock">${pass()}<div class="error" role="alert"></div><button class="primary">Unlock</button></form>${btn('erase', 'Erase local data', 'danger')}</main>`;
+  root.innerHTML = `<main class="gate card">${brand}<h1>Welcome back</h1><form id="unlock">${pass()}<div class="error" role="alert"></div><button class="primary">Unlock</button></form><div class="stack">${btn('restore', 'Check or restore backup', 'secondary')}${btn('erase', 'Erase local data', 'danger')}</div></main>`;
+}
+function expireSession() {
+  if (secret) locked();
+  else if (pendingRestore) {
+    pendingRestore = null;
+    dialog.close();
+  }
 }
 function restartTimer() {
-  if (!secret) return;
+  if (!secret && !pendingRestore) return;
   clearTimeout(idle);
   deadline = Date.now() + 300000;
   idle = setTimeout(() => {
     if (busy) restartTimer();
-    else locked();
+    else expireSession();
   }, 300000);
 }
 for (const event of ['pointerdown', 'keydown', 'wheel'])
-  document.addEventListener(event, restartTimer, { passive: true });
+  document.addEventListener(
+    event,
+    () => {
+      if (Date.now() >= deadline && !busy) expireSession();
+      else restartTimer();
+    },
+    { passive: true },
+  );
 
 async function commit(next, message, nextSecret = secret) {
+  // Keep the first edit in memory until a storage decision has been made.
+  if (next && !nextSecret && next.storage !== 'plain' && (next.usual || Object.keys(next.days).length)) {
+    pendingSave = { next, message, previous: dialog.open ? dialog.querySelector('form') : null };
+    show(
+      'Protect your records',
+      `<div class="privacyIntro">${icon('lock')}<p>Your entry is ready. Choose how Mahora should save it on this device.</p></div>
+      <p>A passphrase encrypts your records and locks the app after five inactive minutes.</p>
+      ${pass(true)}
+      <div class="alternative">${btn('plain', 'Save without encryption', 'link')}<small>Anyone with access to this profile could read your records. You can turn on protection later.</small></div>`,
+      'Encrypt & save',
+      'privacy',
+    );
+    return;
+  }
+  if (nextSecret) delete next.storage;
   const value = next
     ? JSON.stringify(nextSecret ? await seal(validate(next), nextSecret) : validate(next))
     : null;
@@ -202,6 +237,7 @@ async function commit(next, message, nextSecret = secret) {
   else write();
   snapshot = value;
   data = next || blank();
+  pendingSave = pendingRestore = report = null;
   secret = nextSecret;
   clearTimeout(idle);
   restartTimer();
@@ -210,6 +246,100 @@ async function commit(next, message, nextSecret = secret) {
   render();
   notify(message);
 }
+
+function closeDialog() {
+  if (pendingSave?.previous) {
+    const form = pendingSave.previous;
+    pendingSave = null;
+    dialog.replaceChildren(form);
+    form.querySelector('button').focus();
+  } else dialog.close();
+}
+
+function download(text, isReport = false) {
+  if (location.hostname === 'mahora.local' && window.chrome?.webview) {
+    window.chrome.webview.postMessage(text);
+    return;
+  }
+  if (window.MahoraFiles) {
+    if (isReport) window.MahoraFiles.saveReport(text);
+    else window.MahoraFiles.save(text);
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(
+    new Blob([text], { type: isReport ? 'text/plain;charset=utf-8' : 'application/json' }),
+  );
+  a.download = isReport ? 'Visit-summary-' + today + '.txt' : 'Mahora-' + today + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+function reviewBackup(result) {
+  const { coverage, total, counts } = describeBackup(result.data, data);
+  pendingRestore = result;
+  restartTimer();
+  show(
+    'Review backup',
+    `<div class="privacyIntro">${icon('check')}<p>Backup verified. Your local records haven’t changed.</p></div>
+    <section><h3>${total} logged ${total === 1 ? 'day' : 'days'}</h3><p>${coverage}</p></section>
+    ${
+      counts
+        ? `<div class="changes">${[
+            ['Added', counts.add],
+            ['Changed', counts.replace],
+            ['Removed', counts.remove],
+          ]
+            .map(([name, n]) => `<div><b>${n}</b>${name}</div>`)
+            .join('')}</div>`
+        : '<p>Current records are locked or unreadable. A comparison is unavailable.</p>'
+    }
+    <p>Restoring replaces <strong>all records and settings</strong> in this profile. The backup passphrase will become your app lock.</p>
+    ${snapshot ? '<label>Type REPLACE to continue<input required name="confirmation" pattern="REPLACE" spellcheck="false"></label>' : '<label class="option"><input type="checkbox" required>Use this backup on this device</label>'}`,
+    'Restore backup',
+    'applyRestore',
+  );
+}
+
+function configureReport(previous) {
+  const opts = previous?.options || { flow: true, pain: true, symptoms: true };
+  const from = previous?.from || add(today, -89);
+  show(
+    'Visit summary',
+    `<p>Choose what to show at your appointment. You can review every line before saving a copy.</p>
+    <div class="chips presets">${[30, 90, 180, 365].map((n) => btn('preset', n + ' days', 'chip', `value="${n}"`)).join('')}</div>
+    <div class="dateRange">${field('from', 'From', from)}${field('to', 'Through', previous?.to || today)}</div>
+    <fieldset class="include"><legend>Include in summary</legend>
+      ${[
+        ['flow', 'Period flow and spotting'],
+        ['pain', 'Pain scores'],
+        ['symptoms', 'Symptoms'],
+        ['mood', 'Mood'],
+        ['notes', 'Personal notes'],
+      ]
+        .map(
+          ([key, label]) =>
+            `<label class="option"><input type="checkbox" name="${key}" ${opts[key] ? 'checked' : ''}>${label}</label>`,
+        )
+        .join('')}
+    </fieldset>`,
+    'Preview summary',
+    'summary',
+  );
+  updatePresets();
+  dialog.querySelector('.dateRange').oninput = updatePresets;
+}
+function updatePresets() {
+  const { from, to } = $('#summary').elements;
+  for (const b of dialog.querySelectorAll('.presets button'))
+    b.setAttribute(
+      'aria-pressed',
+      String(to.value === today && from.value === add(today, 1 - Number(b.value))),
+    );
+}
+
+const currentPass =
+  '<label>Current passphrase<input name="current" type="password" required autocomplete="current-password"></label>';
 function toggle(button) {
   const on = button.getAttribute('aria-pressed') === 'true';
   if (button.name !== 'symptoms') {
@@ -265,8 +395,21 @@ async function act(button) {
       $('#results').innerHTML = history(state(), $('#search').value, limit);
       return;
     case 'close':
-      dialog.close();
-      return;
+      return closeDialog();
+    case 'plain':
+      return commit({ ...pendingSave.next, storage: 'plain' }, pendingSave.message, null);
+    case 'report':
+      return configureReport();
+    case 'revise':
+      return configureReport(report);
+    case 'preset': {
+      const { from, to } = $('#summary').elements;
+      from.value = add(today, 1 - Number(value));
+      to.value = today;
+      return updatePresets();
+    }
+    case 'saveReport':
+      return download(summaryText(report.result), true);
     case 'choose':
       return toggle(button);
     case 'mood': {
@@ -305,14 +448,23 @@ async function act(button) {
       return locked();
     case 'enable':
       return show('Protect your records', pass(true), 'Enable protection', 'enable');
-    case 'disable':
-      return confirmAction(
-        'Turn off protection',
-        'Your records will be stored without passphrase encryption.',
-        'confirmedDisable',
+    case 'change':
+      return show(
+        'Change passphrase',
+        currentPass +
+          '<p>Existing backups will keep their original passphrases.</p>' +
+          pass(true, 'New passphrase'),
+        'Change passphrase',
+        'change',
       );
-    case 'confirmedDisable':
-      return commit(data, 'Protection disabled', null);
+    case 'disable':
+      return show(
+        'Turn off protection',
+        '<p>Anyone with access to this profile could read your records. Enter your current passphrase to confirm.</p>' +
+          currentPass,
+        'Turn off protection',
+        'disable',
+      );
     case 'erase':
       return show(
         'Erase all data',
@@ -330,10 +482,10 @@ async function act(button) {
       );
     case 'restore':
       return show(
-        'Restore a backup',
-        `<p>This replaces all local records and settings. The backup passphrase becomes your app lock.</p>
-      <label>Mahora backup<input type="file" name="file" required></label>${pass()}<label class="option"><input type="checkbox" required>Replace all records on this device</label>`,
-        'Restore',
+        'Check or restore backup',
+        `<p>Verify your file and review the dates before deciding whether to restore it.</p>
+      <label>Mahora backup<input type="file" name="file" required></label>${pass()}`,
+        'Check backup',
         'restore',
       );
   }
@@ -344,8 +496,37 @@ async function submit(form) {
   const f = new FormData(form);
   const password = f.get('password');
   if (f.has('repeat') && password !== f.get('repeat')) throw Error('The passphrases do not match.');
+  if (f.has('current')) {
+    try {
+      await openVault(JSON.parse(snapshot), f.get('current'));
+    } catch {
+      throw Error('The current passphrase is incorrect.');
+    }
+  }
   const next = structuredClone(data);
   switch (form.id) {
+    case 'privacy':
+      return commit(pendingSave.next, pendingSave.message, await makeKey(password));
+    case 'change':
+      return commit(next, 'Passphrase changed', await makeKey(password));
+    case 'disable':
+      return commit({ ...next, storage: 'plain' }, 'Protection disabled', null);
+    case 'summary': {
+      const { from, to, ...options } = Object.fromEntries(f);
+      if (!Object.keys(options).length) throw Error('Select at least one category.');
+      const result = visitSummary(data, from, to, today, options);
+      if (!result.rows.length)
+        throw Error('No entries match this range and selection. Try other dates or details.');
+      report = { from, to, options, result };
+      return show(
+        'Review summary',
+        `<p class="notice">The saved text file is unencrypted. Keep it private and share only with people you trust.</p>
+        ${summaryPreview(result)}
+        <div class="end">${btn('revise', 'Edit selection', 'secondary')}${btn('saveReport', 'Save text file', 'primary')}</div>`,
+        '',
+        'preview',
+      );
+    }
     case 'entry': {
       const chosen = (selector) =>
         [...form.querySelectorAll(selector + '[aria-pressed=true]')].map((b) => b.value);
@@ -382,7 +563,7 @@ async function submit(form) {
       go(today);
       return commit(null, 'Local data erased', null);
     case 'enable':
-      return commit(data, 'Protection enabled', await makeKey(password));
+      return commit(next, 'Protection enabled', await makeKey(password));
     case 'unlock': {
       let result;
       try {
@@ -398,31 +579,16 @@ async function submit(form) {
     }
     case 'backup': {
       const text = JSON.stringify(await seal(data, await makeKey(password)));
-      if (window.MahoraFiles) window.MahoraFiles.save(text);
-      else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-        a.download = 'Mahora-' + today + '.json';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-      }
+      download(text);
       dialog.close();
       return;
     }
-    case 'restore': {
-      const file = f.get('file');
-      if (file.size > 10000000) throw Error('Backup is too large.');
-      let result;
-      try {
-        result = await openVault(JSON.parse(await file.text()), password);
-      } catch {
-        throw Error('Check the backup file and passphrase. No records changed.');
-      }
-      if (Object.keys(result.data.days).some((d) => d > today))
-        throw Error('Backup contains future entries. Check your device date.');
+    case 'restore':
+      return reviewBackup(await readBackup(f.get('file'), password, today));
+    case 'applyRestore': {
       page = 'Today';
       go(today);
-      return commit(result.data, 'Backup restored and locked with its passphrase', result.secret);
+      return commit(pendingRestore.data, 'Restored with the backup passphrase', pendingRestore.secret);
     }
   }
 }
@@ -457,14 +623,21 @@ document.addEventListener('input', (e) => {
     $('#results').innerHTML = history(state(), e.target.value);
   }
 });
+dialog.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  if (!busy) closeDialog();
+});
 dialog.addEventListener('close', () => {
-  if (!dialog.open) dialog.innerHTML = '';
+  if (!dialog.open) {
+    pendingSave = pendingRestore = report = null;
+    dialog.innerHTML = '';
+  }
 });
 window.addEventListener('storage', (e) => {
   if (e.key === key || e.key === null) location.reload();
 });
 function refreshDate() {
-  if (secret && Date.now() >= deadline && !busy) locked();
+  if (Date.now() >= deadline && !busy) expireSession();
   if (today !== todayKey() && !busy && !dialog.open) {
     today = todayKey();
     go(today);
