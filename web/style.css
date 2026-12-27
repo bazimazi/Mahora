@@ -2846,44 +2846,6 @@ input[type='checkbox'] {
 #comparison .row {
   flex-wrap: wrap;
 }
-.compareFilters {
-  margin: 16px 0 12px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.compareTabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.compareTab {
-  display: grid;
-  justify-items: start;
-  justify-content: stretch;
-  gap: 4px;
-  padding: 14px 17px;
-  border-radius: 17px;
-  border: 1px solid var(--line);
-  font-size: 14px;
-  text-align: start;
-}
-.compareTab b {
-  font-size: 25px;
-  line-height: 1.3;
-}
-.compareTab small {
-  font-size: 13px;
-  font-weight: 400;
-}
-.compareTab[aria-pressed='true'] {
-  background: #fff1f4;
-  border-color: #c64f71;
-  color: var(--wine);
-  box-shadow: inset 0 0 0 1px #c64f71;
-}
-.compareTab[aria-pressed='true'] small {
-  color: #82324a;
-}
 .compareCaption,
 .compareHelp,
 .compareKey,
@@ -3027,19 +2989,6 @@ input[type='checkbox'] {
     height: 36px;
     border-radius: 9px;
   }
-  .compareTab {
-    padding: 10px;
-    font-size: 13px;
-  }
-  .compareTab b {
-    font-size: 20px;
-  }
-  .compareTab small {
-    font-size: 12px;
-  }
-  .compareFilters {
-    font-size: 13px;
-  }
 }
 #impact small {
   display: block;
@@ -3122,99 +3071,6 @@ input[type='checkbox'] {
   background: white;
   cursor: pointer;
 }
-.patternFilter {
-  margin: 18px 0 12px;
-  color: var(--muted);
-  font-size: 14px;
-}
-.patternMetrics {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 16px;
-  gap: 14px;
-  border-radius: 18px;
-  background: var(--paper);
-  font-size: 13px;
-  color: var(--muted);
-}
-.patternMetrics b {
-  display: block;
-  color: var(--ink);
-  font: 26px var(--display);
-  margin-bottom: 5px;
-}
-.weekChart {
-  display: flex;
-  gap: 5px;
-  margin: 17px 0 10px;
-  justify-content: space-between;
-}
-.weekBar {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  padding: 7px 0;
-  font-size: 12px;
-  line-height: 1.28;
-  color: var(--muted);
-  font-weight: 500;
-  grid-template-columns: 100%;
-}
-.weekBar[aria-pressed='true'] {
-  background: #fff1f4;
-  border-color: #eeacbe;
-  color: var(--wine);
-}
-.weekStack {
-  display: flex;
-  flex-direction: column-reverse;
-  width: min(34px, 82%);
-  gap: 3px;
-}
-.weekStack i,
-.chartKey i {
-  background: #eee9e9;
-  border-radius: 4px;
-  height: 13px;
-}
-.weekStack .hit,
-.chartKey .hit {
-  background: var(--berry);
-}
-.weekStack .logged,
-.chartKey .logged {
-  background: #a798c8;
-}
-.chartKey {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.chartKey span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.chartKey i {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
-}
-.weekDetails {
-  border-block: 1px solid var(--line);
-  margin: 18px 0 10px;
-  padding: 12px 0;
-}
-.weekDetails .row {
-  margin-bottom: 6px;
-}
 .weekDetails p {
   margin: 0;
   font-size: 14px;
@@ -3232,22 +3088,8 @@ input[type='checkbox'] {
   font-weight: 400;
   padding: 9px 0;
 }
-.dayLink.match {
-  color: var(--ink);
-  font-weight: 600;
-}
-.dayLink.match span:first-child {
-  color: var(--wine);
-}
 .dayLink .icon {
   width: 16px;
-}
-.frequency summary {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--wine);
-  margin-top: 14px;
-  cursor: pointer;
 }
 @media (max-width: 850px) {
   #checkinAlert:not([hidden]) {
@@ -3258,58 +3100,6 @@ input[type='checkbox'] {
     gap: 8px;
     padding: 8px 12px;
   }
-}
-@media (max-width: 560px) {
-  .patternMetrics {
-    font-size: 12px;
-    padding: 13px 10px;
-    gap: 8px;
-  }
-  .patternMetrics b {
-    font-size: 21px;
-  }
-  .patternFilter {
-    font-size: 12px;
-  }
-  .weekChart {
-    gap: 1px;
-  }
-  .weekBar {
-    font-size: 11px;
-  }
-  .chartKey {
-    font-size: 12px;
-    gap: 8px;
-  }
-  #patterns .row {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  #patterns select {
-    font-size: 13px;
-    padding: 7px 5px;
-  }
-}
-@media (max-width: 560px) {
-  .weekChart:has(.weekBar:nth-child(12)) {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 5px;
-  }
-  .weekChart:has(.weekBar:nth-child(12)) .weekStack i {
-    height: 9px;
-  }
-}
-@media (max-width: 449px) {
-  .weekChart:has(.weekBar:nth-child(8)):not(:has(.weekBar:nth-child(12))) {
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:5px;
-  }
-  .weekChart:has(.weekBar:nth-child(8)) .weekStack i { height:7px; }
-}
-@media (max-width: 359px) {
-  .weekChart:has(.weekBar:nth-child(12)) { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 @media (max-width: 365px) {
   header .actions {

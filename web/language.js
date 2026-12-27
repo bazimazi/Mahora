@@ -1,5 +1,16 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Log one more period start to compare the first and last seven days.':
+    'برای مقایسهٔ هفت روز اول و آخر چرخه، شروع یک قاعدگی دیگر را ثبت کنید.',
+  'No check-ins': 'بدون ثبت',
+  'Days with disruption': 'روزهای همراه با اختلال',
+  'Only logged days count. Choose a row to see individual days.':
+    'فقط روزهای ثبت‌شده محاسبه می‌شوند. برای دیدن روزها یک ردیف را انتخاب کنید.',
+  'How to read these weeks': 'راهنمای نمایش هفتگی',
+  'Each row covers seven days in date order. Select a week to see or edit each day.':
+    'هر ردیف هفت روز را به‌ترتیب تاریخ نشان می‌دهد. برای مشاهده یا ویرایش روزها یک هفته را انتخاب کنید.',
+  'Only days with a symptom check-in count. A missing day is different from choosing “No symptoms”.':
+    'فقط روزهایی محاسبه می‌شوند که وضعیت علائم را ثبت کرده‌اید. ثبت نکردن با انتخاب «بدون علامت» تفاوت دارد.',
   'Next period may start': 'شروع احتمالی قاعدگی بعدی',
   'Today is in this range.': 'امروز در این بازه است.',
   'Based on your usual cycle length.': 'بر اساس طول معمول چرخهٔ شما',

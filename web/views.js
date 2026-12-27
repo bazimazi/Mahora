@@ -168,56 +168,77 @@ function trend(stats) {
       })
       .join('')}</div>`;
 }
-export function patternView({ data, today, filters }) {
-  const { focus, weeks, week } = filters;
-  const { blocks, checked, reported, withFlow, clear, ranking, start } = symptomHistory(
-    data,
-    today,
-    weeks,
-    focus,
-  );
-  const active = week ?? blocks.findLastIndex((b) => b.checked);
-  const chosen = blocks[active],
-    label = focus || 'Any symptom';
-  return `<div class="row"><h2>Symptom patterns</h2>
-    <select id="patternWeeks" aria-label="Time range">${[4, 8, 12].map((n) => `<option value="${n}" ${n === weeks ? 'selected' : ''}>${n} weeks</option>`).join('')}</select></div>
-    ${
-      !checked
-        ? `<p>${isFa() ? `از ${fmt(start)} تا ${fmt(today)} وضعیت علائم ثبت نشده است. علائم را انتخاب کنید یا «بدون علامت» را بزنید.` : `No symptom check-ins from ${fmt(start)} to ${fmt(today)}. Select symptoms or choose “No symptoms” to start a pattern.`}</p>${btn('symptoms', icon('plus') + 'Check in today', 'secondary')}`
-        : `<div class="row patternFilter"><select aria-label="Symptom" id="patternFocus"><option value="">Any symptom</option>${symptoms.map((s) => `<option ${focus === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
-    <span>${range(start, today)}</span></div>
-    <div class="patternMetrics"><div><b>${isFa() ? number(reported) + ' از ' + number(checked) : reported + ' / ' + checked}</b>${isFa() ? 'ثبت با ' + t(focus || 'Symptoms') : 'Check-ins with ' + (focus ? focus.toLowerCase() : 'symptoms')}</div><div><b>${withFlow}</b>Also on period days</div><div><b>${clear}</b>Symptom-free days</div></div>
+function weekRow(block, index, state) {
+  const {data, filters:{week,focus}} = state;
+  const {first,last,checked,reported} = block;
+  const expanded = week === index;
+  const label = focus || 'Any symptom';
+  const dates = Array.from({length:7},(_,i) => {
+    const date = add(first,i);
+    const item = block.dates.find(item=>item.d===date);
+    return {date,kind:!item ? 'missing' : item.match ? 'hit' : 'other'};
+  });
+  const marks = dates.map(({kind})=>`<i class="${kind}"></i>`).join('');
+  const total = checked ? (isFa() ? `${number(reported)} از ${number(checked)}` : `${reported} of ${checked}`) : '—';
+  const period = range(first,last);
+  const title = checked ? isFa() ? `${total} ثبت با ${t(label)}` :
+    `${total} check-ins with ${label.toLowerCase()}` : t('No symptom check-ins this week.');
+  const toggle = btn('week',`<bdi>${period}</bdi><span class="dayMarks" aria-hidden="true">${marks}</span>
+    <strong>${total}</strong>${icon('right')}`,'weekBar',
+    `value="${index}" aria-expanded="${expanded}" aria-label="${period} · ${title}"`);
+  if (!expanded) return toggle;
+  const links = dates.map(({date,kind}) => {
+    const list = data.days[date]?.symptoms;
+    return btn('patternDay',
+    `<bdi>${fmt(date)}</bdi><span>${list ? list.map(t).join(isFa()?'، ':', ') || t('No symptoms') : t('Unrecorded')}</span>${icon(list?'right':'plus')}`,
+    'dayLink '+kind,`value="${date}" aria-haspopup="dialog"`);
+  }).join('');
+  return toggle + `<div class="weekDetails">${checked?'':'<p>No symptom check-ins this week.</p>'}${links}</div>`;
+}
+
+export function patternView(state) {
+  const {data,today,filters:{focus,weeks}} = state;
+  const {blocks, checked, reported, withFlow, clear, ranking, start} = symptomHistory(data,today,weeks,focus);
+  const select = `<select id="patternWeeks" aria-label="Time range">${[4,8,12].map(n=>
+    `<option value="${n}" ${n===weeks?'selected':''}>${n} weeks</option>`).join('')}</select>`;
+  const heading = '<h2>Symptom patterns</h2>';
+  if (!checked) return `<div class="row">${heading}${select}</div>
+    <p>${isFa() ? `از ${fmt(start)} تا ${fmt(today)} وضعیت علائم ثبت نشده است. علائم را انتخاب کنید یا «بدون علامت» را بزنید.` :
+    `No symptom check-ins from ${fmt(start)} to ${fmt(today)}. Select symptoms or choose “No symptoms” to start a pattern.`}</p>
+    ${btn('symptoms',icon('plus')+'Check in today','secondary')}`;
+  const label = isFa() ? 'ثبت با '+t(focus || 'Symptoms') : 'Check-ins with '+(focus ? focus.toLowerCase() : 'symptoms');
+  return `${heading}
+    <div class="chartFilters"><select aria-label="Symptom" id="patternFocus"><option value="">Any symptom</option>
+      ${symptoms.map(s => `<option value="${s}" ${focus===s?'selected':''}>${s}</option>`).join('')}</select>${select}</div>
+    <div class="patternMetrics" role="status">
+      <div><span>${label}</span><b>${isFa() ? number(reported)+' از '+number(checked) : reported+' / '+checked}</b></div>
+      <bdi>${range(start,today)}</bdi>
+      <div class="patternCounts"><span>${t('Also on period days')} <strong>${number(withFlow)}</strong></span>
+        <span>${t('Symptom-free days')} <strong>${number(clear)}</strong></span></div>
+    </div>
+    <div class="chartKey"><span><i class="hit"></i>${t(focus || 'Any symptom')}</span><span><i class="other"></i>Other check-in</span>
+      <span><i class="missing"></i>Unrecorded</span></div>
     <div class="weekChart" role="group" aria-label="Weekly symptom check-ins">
-    ${blocks
-      .map((b, i) =>
-        btn(
-          'week',
-          `<span class="weekStack">${Array.from({ length: 7 }, (_, k) => `<i class="${k < b.reported ? 'hit' : k < b.checked ? 'logged' : ''}"></i>`).join('')}</span>
-     <span>${fmt(b.first).replace(' ', '<br>')}</span>`,
-          'weekBar',
-          `value="${i}" aria-pressed="${active === i}" aria-label="${range(b.first, b.last)}, ${isFa() ? `${number(b.reported)} از ${number(b.checked)} ثبت با ${t(label)}` : `${b.reported} of ${b.checked} check-ins with ${label.toLowerCase()}`}"`,
-        ),
-      )
-      .join('')}
+      ${blocks.map((b,i)=>weekRow(b,i,state)).reverse().join('')}
     </div>
-    <div class="chartKey"><span><i class="hit"></i>${label}</span><span><i class="logged"></i>Other check-in</span><span><i></i>Unrecorded</span></div>
-    <div class="weekDetails" aria-live="polite">
-      <div class="row"><h3>${range(chosen.first, chosen.last)}</h3><small>${chosen.checked} check-in${chosen.checked === 1 ? '' : 's'}</small></div>
-      ${chosen.dates.length ? chosen.dates.map(({ d, match }) => btn('history', `<span>${fmt(d)}</span><span>${data.days[d].symptoms.map(t).join(isFa() ? '، ' : ', ') || 'No symptoms'}</span>${icon('right')}`, `dayLink ${match ? 'match' : ''}`, `value="${d}"`)).join('') : '<p>No symptom check-ins this week.</p>'}
-    </div>
-    <small>Each column counts seven days. Only days with a symptom check-in contribute to the totals. Select a week to review its entries.</small>
-    ${ranking.length ? `<details class="frequency"><summary>All symptoms in this range</summary>${ranking.map(([name, n]) => `<div class="bar"><span>${name}</span><meter aria-label="${name}" min="0" max="${checked}" value="${n}"></meter>${count(n)}</div>`).join('')}</details>` : ''}`
-    }`;
+    ${ranking.length ? `<details class="frequency"><summary>All symptoms in this range</summary>${ranking.map(([name,n])=>
+      btn('patternSymptom',`<span>${t(name)}</span><meter aria-hidden="true" min="0" max="${checked}" value="${n}"></meter><span>${count(n)}</span>${icon('right')}`,
+      'symptomFrequency',`value="${name}"`)).join('')}</details>` : ''}
+    <details class="patternInfo"><summary>How to read these weeks</summary>
+      <p>Each row covers seven days in date order. Select a week to see or edit each day.</p>
+      <p>Only days with a symptom check-in count. A missing day is different from choosing “No symptoms”.</p>
+    </details>`;
 }
 export function comparisonView({ data, stats, filters }) {
   const heading = '<h2>Compare cycles</h2>';
   if (!stats.currentCycles.length) {
     const message = stats.paused
       ? 'Comparisons are paused. After a restart, two new period starts will create the first row.'
-      : 'Log two period starts to see one complete cycle. Each later start adds a row for comparison.';
+      : stats.day ? 'Log one more period start to compare the first and last seven days.' :
+        'Log two period starts to see one complete cycle. Each later start adds a row for comparison.';
     return `${heading}<p class="comparisonIntro">${message}</p>`;
   }
-  const { metric = '', limit = 6, side = 'first' } = filters.comparison || {};
+  const { metric = '', limit = 6, side } = filters.comparison || {};
   const { rows, totals, pain, overlap } = compareCycles(data, stats, { metric, limit });
   const fa = isFa();
   const measure = metric === 'impact' ? 'Daily impact' : pain ? 'Pain level' : metric || 'Any symptom';
@@ -238,13 +259,16 @@ export function comparisonView({ data, stats, filters }) {
   const metrics = ['', 'pain', 'impact', ...symptoms]
     .map((m) => option(m, m === 'impact' ? 'Daily impact' : m === 'pain' ? 'Pain level' : m || 'Any symptom', metric))
     .join('');
-  const tab = (key, label) =>
-    btn(
-      'compareSide',
-      `<span>${label}</span><b>${ratio(totals[key])}</b><small>${coverage(totals[key])}</small>`,
-      'compareTab',
-      `aria-pressed="${side === key}" value="${key}"`,
-    );
+  const tab = (key, label) => {
+    const values = totals[key];
+    const value = pain ? values.sum : values.positive;
+    const max = values.recorded * (pain ? 10 : 1);
+    const bar = max ? `<meter aria-hidden="true" min="0" max="${max}" value="${value}"></meter>` : '';
+    return btn('compareSide',
+      `<span>${t(label)}</span><b>${max ? ratio(values) : t('No check-ins')}</b>${icon('right')}
+       ${bar}<small>${coverage(values)}</small>`,
+      'compareTab',`aria-expanded="${side===key}" value="${key}"`);
+  };
   const cell = (day) => {
     if (!day) return '<span class="outside" aria-hidden="true"></span>';
     const { value, date } = day;
@@ -283,27 +307,30 @@ export function comparisonView({ data, stats, filters }) {
     { length: 7 },
     (_, i) => `<span>${number(side === 'first' ? i + 1 : 7 - i)}</span>`,
   ).join('');
-  const body = rows
-    .map(
-      (row) => `<div class="compareRow" role="group" aria-label="${fmt(row.start, 'dated')}">
+  const body = side ? rows.map(row=>`<div class="compareRow" role="group" aria-label="${fmt(row.start, 'dated')}">
     <div class="compareStart"><bdi>${fmt(row.start, 'dated')}</bdi><small>${count(row.length)}</small></div>
     <div class="compareDays">${row[side].days.map(cell).join('')}</div>
-    </div>`,
-    )
-    .join('');
-  return `<div class="row">${heading}<select id="cycleLimit" aria-label="Number of cycles">${periods}</select></div>
-    <div class="row compareFilters"><select id="cycleMetric" aria-label="Compare by">${metrics}</select>
-    <span>${pain ? 'Average pain score' : 'Days reported'}</span></div>
-    <div class="compareTabs" role="group" aria-label="Comparison window">${tab('first', 'First 7 days')}${tab('last', 'Last 7 days')}</div>
-    <div aria-live="polite" class="compareCaption">${side === 'first' ? 'Day 1 is the period start.' : 'Day 1 here means one day before the next period.'}</div>
+    </div>`).join('') : '';
+  const countLabel = fa ? `${number(rows.length)} چرخهٔ کامل` :
+    `${rows.length} completed cycle${rows.length===1?'':'s'}`;
+  const detail = side ? `<div class="compareDetail">
+    <div class="compareCaption">${side === 'first' ? 'Day 1 is the period start.' : 'Day 1 here means one day before the next period.'}</div>
+    <div class="compareKey">${pain ? '<span>Scores from 0 to 10</span>' : metric === 'impact' ? '<span><b>✓</b>Any disruption</span><span><b>○</b>No disruption</span>' : '<span><b>✓</b>Reported</span><span><b>○</b>Not selected</span>'}<span><b>–</b>Unrecorded</span></div>
     <div class="compareTable">
       <div class="compareHead"><span>Cycle start</span><span>${windowLabel}</span></div>
       <div class="compareRow compareNumbers" aria-hidden="true"><span></span><div class="compareDays">${header}</div></div>
       ${body}
     </div>
-    <div class="compareKey">${pain ? '<span>Scores from 0 to 10</span>' : metric === 'impact' ? '<span><b>✓</b>Any disruption</span><span><b>○</b>No disruption</span>' : '<span><b>✓</b>Reported</span><span><b>○</b>Not selected</span>'}<span><b>–</b>Unrecorded</span></div>
     <small class="compareHelp">Select a day to review or edit it. Only logged values count. The current cycle is excluded.</small>
+    </div>` : '';
+  return `${heading}
+    <div class="chartFilters"><select id="cycleMetric" aria-label="Compare by">${metrics}</select>
+      <select id="cycleLimit" aria-label="Number of cycles">${periods}</select></div>
+    <div class="comparisonSummary" role="status"><strong>${t(pain ? 'Average pain score' : metric==='impact' ? 'Days with disruption' : 'Days reported')}</strong>
+      <span>${countLabel}</span></div>
+    <div class="compareTabs" role="group" aria-label="Comparison window">${tab('first','First 7 days')}${tab('last','Last 7 days')}</div>
     ${overlap ? '<small class="compareHelp">For cycles under 14 days the two windows overlap. Blank spaces are outside the cycle.</small>' : ''}
+    ${detail || '<small class="compareHelp">Only logged days count. Choose a row to see individual days.</small>'}
     <details class="compareInfo"><summary>How to read this comparison</summary>
     <p>Each row runs from one period start to the day before the next. Only completed cycles since your latest restart are included. Missing period dates may change the rows.</p>
     <p>${metric === 'impact' ? 'The count shows days with any disruption out of days with an impact check-in. Each day counts once.' : pain ? 'Each average uses days with a pain score, including zero. A dash means no pain score was recorded.' : 'The top number counts days with the selected symptom out of days with a symptom check-in. An open circle means the symptom was not selected. A dash means there was no check-in.'}</p>

@@ -1121,12 +1121,23 @@ function configureJournal() {
   };
   update();
 }
+function updatePatterns(patch, focus) {
+  Object.assign(filters,patch);
+  const card = $('#patterns');
+  card.innerHTML = patternView(state());
+  localize(card);
+  const target = card.querySelector(focus);
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView({block:target.matches('.weekBar[aria-expanded=true]') ? 'center' : 'nearest'});
+}
 function updateComparison(patch, focus) {
   filters.comparison = { ...filters.comparison, ...patch };
   const card = $('#comparison');
   card.innerHTML = comparisonView(state());
   localize(card);
-  card.querySelector(focus)?.focus({ preventScroll: true });
+  const target = card.querySelector(focus);
+  target?.focus({preventScroll:true});
+  if (target?.matches('.compareTab[aria-expanded=true]')) target.scrollIntoView({block:'center'});
 }
 function drawYear(anchor, focus) {
   filters.year = { anchor, metric: filters.yearMetric };
@@ -1203,6 +1214,8 @@ async function act(button) {
     }
     case 'chart': {
       const previous = filters.chart;
+      filters.week = null;
+      if (filters.comparison) delete filters.comparison.side;
       filters.chart = value;
       const panel = $('.chartPanel');
       panel.innerHTML = chartPanel(state());
@@ -1348,12 +1361,16 @@ async function act(button) {
       return;
     }
     case 'compareSide':
-      return updateComparison({ side: value }, '[aria-pressed=true]');
+      return updateComparison({side: filters.comparison?.side===value ? null : value}, `.compareTab[value="${value}"]`);
     case 'week':
-      filters.week = Number(value);
-      $('#patterns').innerHTML = patternView(state());
-      localize($('#patterns'));
-      document.querySelector('#patterns [aria-pressed=true]')?.focus({ preventScroll: true });
+      return updatePatterns({week:filters.week===Number(value)?null:Number(value)}, `.weekBar[value="${value}"]`);
+    case 'patternSymptom':
+      updatePatterns({focus:value,week:null},'#patternFocus');
+      $('#patterns').scrollIntoView({block:'start'});
+      return;
+    case 'patternDay':
+      entry(value,'symptoms');
+      $('#entry').dataset.patternDay=value;
       return;
     case 'yearView':
       if (filters.year) return;
@@ -1935,6 +1952,7 @@ async function submit(form, openDate) {
         throw Error('Add a detail to save, or delete an existing entry.');
       if (page === 'Calendar') go(d);
       const fromComparison = !!form.querySelector('.comparisonDate');
+      const fromPattern = form.dataset.patternDay;
       // The write may wait for another tab. Don't accept edits that would
       // disappear when the already captured snapshot finishes saving.
       form.inert = true;
@@ -1946,6 +1964,8 @@ async function submit(form, openDate) {
       if (fromComparison && !dialog.open) {
         const cell = $(`#comparison .compareDay[value="${d}"]`);
         (cell || $('#cycleMetric'))?.focus({ preventScroll: true });
+      } else if (fromPattern && !dialog.open) {
+        ($(`#patterns .dayLink[value="${fromPattern}"]`) || $('#patternWeeks'))?.focus({preventScroll:true});
       }
       return;
     }
@@ -2157,12 +2177,7 @@ document.addEventListener('change', (e) => {
   if (id === 'cycleLimit') return updateComparison({ limit: Number(value) }, '#cycleLimit');
   if (id === 'cycleMetric') return updateComparison({ metric: value }, '#cycleMetric');
   if (id !== 'patternWeeks' && id !== 'patternFocus') return;
-  if (id === 'patternWeeks') filters.weeks = Number(value);
-  else filters.focus = value;
-  filters.week = null;
-  $('#patterns').innerHTML = patternView(state());
-  localize($('#patterns'));
-  $('#' + id).focus({ preventScroll: true });
+  updatePatterns(id === 'patternWeeks' ? {weeks:Number(value),week:null} : {focus:value,week:null},'#'+id);
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'search') changeJournal({ q: e.target.value });
