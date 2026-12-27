@@ -34,21 +34,25 @@ export function screenForm(policy, encrypted) {
     <input type="radio" name="away" value="${id}" ${policy.away === id ? 'checked' : ''}>
     <span><b>${label}</b><small>${detail}</small></span></label>`;
   return `<fieldset class="awayOptions"><legend>When I switch away</legend>
-  ${choice('cover', 'Cover the screen', 'Keep drafts open. Anyone can uncover the screen until the app locks.')}
+  ${choice('cover', 'Cover the screen', encrypted
+    ? 'Keep drafts open. Anyone can uncover the screen until the app locks.'
+    : 'Keep drafts open. Anyone can uncover the screen without a passphrase.')}
   ${encrypted ? choice('lock', 'Lock immediately', 'Require the passphrase on return.') : ''}
   ${choice('off', 'Leave the screen as it is', 'Records may stay visible when you leave.')}
   </fieldset>
   ${
     encrypted
       ? `<label>Lock after inactivity<select name="minutes">${delays.map((n) => `<option value="${n}" ${policy.minutes === n ? 'selected' : ''}>${idleLabel(n)}</option>`).join('')}</select></label>
-      <small>The timer keeps running under the cover. “Lock now” also locks other open Mahora tabs in this profile.</small>
       <label class="awayChoice recoverChoice"><input name="recover" type="checkbox" ${policy.recover ? 'checked' : ''}>
         <span><b>Recover daily entries after locking</b>
-        <small>Keep an unfinished entry encrypted in this window for 30 minutes after locking. Closing, reloading or replacing the journal clears it.</small></span></label>
-      <small>When off, locking discards unsaved edits unless you choose “Pause & lock”. Other forms are always discarded.</small>`
+        <small class="recoveryOn">Keep an unfinished entry encrypted in this window for 30 minutes after locking. Closing, reloading or replacing the journal clears it.</small>
+        <small class="recoveryOff">When off, locking discards unsaved edits unless you choose “Pause & lock”. Other forms are always discarded.</small></span></label>`
       : `<p class="notice">Enable passphrase protection in Settings to require a password or set an inactivity timer.</p>`
   }
-  <small>Use the eye button or press Escape outside a dialog to hide the screen. This preference stays on this device.</small>`;
+  <details class="privacyHelp"><summary>How screen privacy works</summary>
+    ${encrypted ? '<small>The timer keeps running under the cover. “Lock now” also locks other open Mahora tabs in this profile.</small><small>Recovery only works for daily entries. Locking discards changes in all other forms.</small>' : ''}
+    <small>Use the eye button or press Escape outside a dialog to hide the screen. This preference stays on this device.</small>
+  </details>`;
 }
 
 // A modal cover makes the underlying page inert, including an open editor.

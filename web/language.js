@@ -1,5 +1,13 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Journal encrypted': 'دفتر رمزگذاری شده است',
+  'Manage passphrase': 'مدیریت عبارت عبور',
+  'Journal not encrypted': 'دفتر رمزگذاری نشده است',
+  'Anyone with access to this profile can read your saved entries.': 'هر کسی که به این نمایه دسترسی داشته باشد می‌تواند ثبت‌های شما را بخواند.',
+  'Idle lock': 'قفل پس از بی‌فعالیتی',
+  'Backups & data': 'پشتیبان‌گیری و داده‌ها',
+  'Create, check or restore a backup': 'ایجاد، بررسی یا بازیابی نسخهٔ پشتیبان',
+  'Changes to your cycle and calendar haven’t been saved.': 'تغییرات چرخه و تقویم هنوز ذخیره نشده‌اند.',
   'All topics': 'همهٔ موضوع‌ها',
   'Remove change': 'حذف تغییر',
   'To delete this entry, go to All topics and choose Delete entry.': 'برای حذف این ثبت، به «همهٔ موضوع‌ها» بروید و «حذف ثبت روزانه» را بزنید.',
@@ -433,6 +441,11 @@ const labels = {
     'هر کسی می‌تواند این صفحه را ببیند. برای محافظت از اطلاعات، در تنظیمات عبارت عبور تعیین کنید.',
   'When I switch away': 'هنگام خروج از صفحه',
   'Cover the screen': 'پنهان کردن صفحه',
+  'Keep drafts open. Anyone can uncover the screen without a passphrase.':
+    'پیش‌نویس‌ها باز می‌مانند. هر کسی می‌تواند بدون عبارت عبور صفحه را نمایش دهد.',
+  'How screen privacy works': 'حریم خصوصی صفحه چگونه کار می‌کند؟',
+  'Recovery only works for daily entries. Locking discards changes in all other forms.':
+    'فقط پیش‌نویس ثبت روزانه قابل بازیابی است. با قفل شدن، تغییرات سایر فرم‌ها از دست می‌روند.',
   'Keep drafts open. Anyone can uncover the screen until the app locks.':
     'پیش‌نویس‌ها باز می‌مانند. تا زمان قفل شدن برنامه، هر کسی می‌تواند صفحه را نمایش دهد.',
   'Lock immediately': 'قفل فوری',

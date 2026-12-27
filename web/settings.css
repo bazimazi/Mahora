@@ -1,0 +1,68 @@
+/* Settings starts with the protection state and a short list of actions. */
+#settings .body { display:block; padding-block:16px 10px; }
+#settings .end[hidden] { display:none; }
+#settings .end button,#settingsExit .end button { min-width:0; flex:1; padding-inline:8px; }
+#settingsExit .end { padding:0; position:static; border:none; }
+#settings .protection { border-radius:20px; margin-bottom:10px; }
+#settings .unprotected { background:#fff3e9; padding:16px 18px; color:#74432b; }
+#settings .unprotected h3 { display:flex; align-items:center; gap:9px; font-size:17px; }
+#settings .unprotected small { display:block; color:#704835; line-height:1.55; }
+#settings .unprotected button { margin-top:12px; width:100%; min-height:46px; background:white; }
+#settings .secure { background:#e9f6f1; color:#245d50; }
+#settings .secure summary { padding:15px 16px; }
+#settings .secure summary small { color:#35695c; }
+#settings .secure .settingOptions { padding:0 16px 16px; }
+#settings .secure > summary > .icon:first-child { background:#d2ede3; color:#216050; }
+#settings :is(summary,.preference,.languageRow) {
+  display:flex; align-items:center; gap:14px; min-height:68px; width:100%; text-align:start;
+  border:none; border-radius:0; padding:13px 0; justify-content:start; font-size:16px;
+}
+#settings .preference { color:var(--ink); }
+#settings .settingsList > * + * { border-top:1px solid var(--line); }
+#settings summary { list-style:none; cursor:pointer; }
+#settings summary::-webkit-details-marker { display:none; }
+#settings :is(summary,.preference) span { flex:1; min-width:0; }
+#settings b { font-weight:600; }
+#settings :is(summary,.preference) small { font-size:14px; font-weight:400; margin-top:3px; display:block; color:var(--muted); line-height:1.45; }
+#settings :is(summary,.preference,.languageRow) > .icon:first-child {
+  width:42px; height:42px; padding:10px; border-radius:15px; color:#814566; background:#faeaf0;
+}
+#settings .screenRow > .icon:first-child { color:#67489b; background:#f0ebfb; }
+#settings .dataPrefs summary .icon:first-child { color:#32668d; background:#eaf3fb; }
+#settings .storageRow > .icon:first-child { color:#356654; background:#e9f5ee; }
+#settings .languageRow > .icon:first-child { color:#81502a; background:#fff1df; }
+#settings :is(summary,.preference) > .icon:last-child { width:17px; height:17px; margin-inline-start:auto; }
+#settings summary > .icon:last-child { transform:rotate(90deg); }
+#settings details[open] > summary > .icon:last-child { transform:rotate(-90deg); }
+#settings details[open] > summary { color:var(--wine); }
+#settings .secure[open] summary { color:#245d50; }
+#settings .languageRow b { margin-inline-end:auto; }
+#settings .language { min-height:44px; }
+#settings .settingOptions { display:grid; gap:14px; padding:6px 0 20px; }
+#settings .settingOptions > small { line-height:1.6; }
+#settings .settingOptions .option { min-height:44px; }
+#settings .settingOptions button { width:100%; min-height:46px; }
+#settings .eraseZone { border-top:1px solid var(--line); padding-top:10px; }
+#settings .danger,#settingsExit .danger { color:#9c253e; }
+#settings .error:not(:empty) { margin-block:12px; }
+#screen .body { gap:14px; }
+#screen .awayChoice { padding:12px 14px; margin-top:8px; }
+#screen .recoverChoice { margin:0; }
+#screen .awayChoice small,#screen .privacyHelp small { font-size:14px; line-height:1.5; }
+#screen .recoverChoice input:checked + span .recoveryOff,
+#screen .recoverChoice input:not(:checked) + span .recoveryOn { display:none; }
+#screen .privacyHelp summary { cursor:pointer; padding-block:12px; min-height:44px; color:var(--wine); font-weight:600; }
+#screen .privacyHelp small { display:block; margin-bottom:10px; }
+#screen .end .primary { min-width:0; }
+@media(hover:hover) {
+  #settings :is(.preference,summary):hover b { text-decoration:underline; }
+}
+@media(max-width:390px) {
+  #settings :is(summary,.preference,.languageRow) { gap:11px; font-size:15px; padding-block:12px; }
+  #settings :is(summary,.preference) small { font-size:13px; }
+  #settings .unprotected { padding:14px; }
+  #settings .unprotected h3 { font-size:16px; }
+  #settings .unprotected button { padding-inline:6px; font-size:14px; }
+  #settings :is(.preference,.languageRow,summary) > .icon:first-child { width:37px; height:37px; padding:9px; border-radius:13px; }
+  #screen .end button { padding-inline:10px; }
+}

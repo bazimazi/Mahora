@@ -18,7 +18,6 @@ import {
   solar,
   firstOfMonth,
   nextMonth,
-  calendarNames,
   dateOptions,
   readParts,
 } from './dates.js';
@@ -96,8 +95,8 @@ import {
   readPolicy,
   screenForm,
   screenCover,
-  idleLabel,
 } from './screen.js';
+import { settingsView, settingsChanged, refreshSettings, mountSettings, refreshPrivacy } from './settings.js';
 
 startLocale();
 const $ = (selector) => document.querySelector(selector);
@@ -447,51 +446,34 @@ function configureReminder() {
   toggle.onchange();
 }
 function settings() {
-  const option = (name, label) =>
-    `<label class="option"><input name="${name}" type="checkbox" ${data[name] ? 'checked' : ''}>${label}</label>`;
-  show(
-    'Settings',
-    `<div class="row languageRow"><span>Language</span>${languageButton()}</div><h3>Cycle & calendar</h3>
-    ${cycleLengthField('Leave blank if unknown')}
-    ${option('estimates', 'Show next period estimates')}
-    ${stats.boundary ? '<small>Cycle changes in Insights also control when estimates appear. Your previous usual length won’t be reused after a restart.</small>' : ''}
-    <label>Calendar & date labels<select name="calendar">${Object.entries(calendarNames)
-      .map(
-        ([id, name]) =>
-          `<option value="${id}" ${id === (data.calendar || 'us') ? 'selected' : ''}>${name}</option>`,
-      )
-      .join('')}</select></label>
-    <label>First day of the week<select name="weekStart"><option>Sunday</option><option ${data.monday ? 'selected' : ''}>Monday</option><option ${data.saturday ? 'selected' : ''}>Saturday</option></select></label>
-    <small>Saved files use Gregorian dates.</small>
-    <h3>Privacy & data</h3>
-    <p>Records stay in this app or browser profile. No account, sync or analytics. Clearing site data or uninstalling can erase your records.</p>
-      <p>${secret ? policy.recover ? 'Passphrase encryption is on. Draft recovery is on for daily entries.' : 'Passphrase encryption is on. Locking discards unsaved edits.' : 'Protection is off. Anyone with access to this profile may see saved records.'}</p>
-    ${btn('screen', icon('hide') + '<span>' + t('Screen privacy') + '<small>' + t(policy.away === 'lock' && secret ? 'Lock immediately' : policy.away === 'off' ? 'Leave the screen as it is' : 'Cover the screen') + (secret ? ' · ' + idleLabel(policy.minutes) : '') + '</small></span>' + icon('right'), 'screenRow')}
-    ${btn('storage', icon('device') + '<span>' + t('App & storage') + '<small>Mahora ' + version + '</small></span>' + icon('right'), 'storageRow')}
-    <div class="stack">${secret ? btn('change', icon('lock') + 'Change passphrase', 'secondary') + btn('disable', 'Turn off protection', 'secondary') : btn('enable', icon('lock') + 'Protect with a passphrase', 'secondary')}
-    ${btn('backup', 'Create encrypted backup', 'secondary')}${btn('restore', 'Check or restore backup', 'secondary')}
-    ${btn('erase', 'Erase all data', 'danger')}</div>`,
-    'Save settings',
-    'settings',
-  );
+  const panel = settingsView({data, stats, policy, encrypted:!!secret, version}, cycleLengthField('Leave blank if unknown'));
+  show('Settings', panel, 'Save settings', 'settings');
+  mountSettings($('#settings'));
   syncUpdate();
+}
+
+function confirmSettingsExit(next) {
+  const previous = $('#settings');
+  show('Discard changes?', '<p>Changes to your cycle and calendar haven’t been saved.</p>'+
+    `<div class="end">${btn('close','Keep editing','secondary')}${btn('discardSettings','Discard changes','danger')}</div>`,
+    '', 'settingsExit');
+  $('#settingsExit').previousSettings = previous;
+  $('#settingsExit').nextAction = next;
+  $('#settingsExit .secondary').focus();
+}
+
+function resumeSettings(panel, selector) {
+  const form = panel.previousSettings;
+  dialog.replaceChildren(form);
+  refreshPrivacy(form,policy);
+  refreshSettings(form);
+  syncUpdate();
+  if (incoming) showUpdateNotice();
+  form.querySelector(selector).focus();
 }
 function openStorage() {
   const previous = $('#settings');
-  const dirty =
-    previous &&
-    [...previous.elements].some((input) => {
-      if (input.type === 'checkbox') return input.checked !== input.defaultChecked;
-      if (input.tagName === 'SELECT')
-        return (
-          input.selectedIndex !==
-          Math.max(
-            0,
-            [...input.options].findIndex((option) => option.defaultSelected),
-          )
-        );
-      return input.tagName === 'INPUT' && input.value !== input.defaultValue;
-    });
+  const dirty = previous && settingsChanged(previous);
   show('App & storage', storageView(snapshot, !!secret), '', 'appStorage');
   const form = $('#appStorage');
   if (previous) form.previousSettings = previous;
@@ -738,7 +720,7 @@ function refreshFromStorage() {
     }
     // Read-only panels can pick up the latest snapshot on close. Keep the
     // current filter draft or update status while another window saves.
-    if ($('#appStorage') || $('#journalFilters') || $('#monthBrowser')) {
+    if ($('#appStorage') || $('#journalFilters') || $('#monthBrowser') || dialog.querySelector('form')?.previousSettings) {
       incoming = true;
       return;
     }
@@ -913,6 +895,10 @@ function returnFromWeek(editor) {
 }
 
 function closeDialog() {
+  const prefs=$('#settings');
+  if (prefs && settingsChanged(prefs)) return confirmSettingsExit();
+  if ($('#settingsExit')) return resumeSettings($('#settingsExit'),'.cyclePrefs summary');
+  if ($('#screen')?.previousSettings) return resumeSettings($('#screen'),'.screenRow');
   const week = $('#weekCheckin');
   if (week) {
     const editor = weekBack(week);
@@ -946,14 +932,9 @@ function closeDialog() {
     returnTo.querySelector(returnTo.id === 'period' ? '.bounds [aria-pressed=true]' : '.end .primary').focus();
     return;
   }
-  const previous = $('#appStorage')?.previousSettings;
-  if (previous) {
+  if ($('#appStorage')?.previousSettings) {
     unmountStorage();
-    dialog.replaceChildren(previous);
-    syncUpdate();
-    if (incoming) showUpdateNotice();
-    $('.storageRow').focus();
-    return;
+    return resumeSettings($('#appStorage'),'.storageRow');
   }
   const resolution = $('#resolve')?.resolution;
   if (resolution) {
@@ -1258,9 +1239,23 @@ async function act(button) {
   }
   // Date controls may have been replaced while resuming a suspended window.
   if (changedDay && dialog.open && !button.isConnected) return;
-  if (incoming && $('#settings') && !['close', 'language', 'storage'].includes(action))
+  if (incoming && $('#settings') && !['close', 'language', 'storage','resetSettings'].includes(action))
     throw Error('Save or close Settings to load the latest journal first.');
+  if (button.form?.id==='settings' && ['backup','restore','erase','enable','change','disable'].includes(action) &&
+      settingsChanged(button.form)) return confirmSettingsExit(button);
   switch (action) {
+    case 'resetSettings':
+      button.form.reset();
+      refreshSettings(button.form);
+      button.form.querySelector('.cyclePrefs summary').focus();
+      return;
+    case 'discardSettings': {
+      const {nextAction,previousSettings}=$('#settingsExit');
+      if (!nextAction || incoming) return dialog.close();
+      previousSettings.reset();
+      dialog.replaceChildren(previousSettings);
+      return act(nextAction);
+    }
     case 'revision': {
       if (!revision || dialog.open) return;
       return show(revision.redo ? 'Redo last change' : 'Undo last change',
@@ -1273,6 +1268,7 @@ async function act(button) {
       return notify('Recovery cleared. Saved records are unchanged.');
     case 'language': {
       const draft = $('#settings') ? new FormData($('#settings')) : null;
+      const opened = [...document.querySelectorAll('#settings details[open]')].map(el=>el.classList[0]);
       changeLanguage();
       alertBox.hidden = true;
       $('#toast').textContent = '';
@@ -1284,6 +1280,8 @@ async function act(button) {
         for (const key of ['calendar', 'weekStart']) inputs[key].value = draft.get(key);
         inputs.usual.value = number(searchKey(draft.get('usual')));
         inputs.estimates.checked = draft.has('estimates');
+        for (const name of opened) $('#settings .'+name).open = true;
+        refreshSettings($('#settings'));
         $('#settings .language').focus();
       }
       return;
@@ -1761,8 +1759,12 @@ async function act(button) {
     }
     case 'hide':
       return cover.show(!!secret);
-    case 'screen':
-      return show('Screen privacy', screenForm(policy, !!secret), 'Save privacy settings', 'screen');
+    case 'screen': {
+      const parent=$('#settings');
+      show('Screen privacy', screenForm(policy, !!secret), 'Save privacy settings', 'screen');
+      if (parent && settingsChanged(parent)) $('#screen').previousSettings=parent;
+      return;
+    }
     case 'lock':
       return lockEverywhere();
     case 'enable':
@@ -1913,7 +1915,8 @@ async function submit(form, openDate) {
     localStorage.setItem(screenKey, JSON.stringify(next));
     policy = next;
     restartTimer();
-    dialog.close();
+    if (form.previousSettings) resumeSettings(form,'.screenRow');
+    else dialog.close();
     notify('Screen privacy saved');
     return;
   }
@@ -2026,6 +2029,7 @@ async function submit(form, openDate) {
       return saveEdit(next, 'Period saved');
     }
     case 'settings':
+      if (!settingsChanged(form)) return dialog.close();
       next.estimates = f.has('estimates');
       next.monday = f.get('weekStart') === 'Monday';
       if (f.get('weekStart') === 'Saturday') next.saturday = true;
@@ -2240,6 +2244,7 @@ window.addEventListener('storage', (e) => {
   if (e.key === lockSignal && e.newValue && (secret || pendingRestore || busy)) requestLock();
   if (e.key === screenKey) {
     policy = readPolicy();
+    if ($('#settings')) refreshPrivacy($('#settings'),policy);
     restartTimer(true);
     checkExpiry();
   }
