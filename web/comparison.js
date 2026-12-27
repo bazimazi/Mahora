@@ -1,5 +1,22 @@
 import { add, symptoms } from './model.js';
 
+// Keep the familiar symptom view when possible. Only consider check-ins
+// in the same windows the comparison can actually display.
+export function initialMetric(data,stats,limit=6) {
+  const {rows,totals} = compareCycles(data,stats,{limit});
+  if (totals.first.recorded || totals.last.recorded) return '';
+  let impact = false;
+  for (const row of rows) {
+    for (const cell of [...row.first.days,...row.last.days]) {
+      if (!cell) continue;
+      const day = data.days[cell.date];
+      if (day?.pain!=null) return 'pain';
+      if (day?.impact!=null) impact = true;
+    }
+  }
+  return impact ? 'impact' : '';
+}
+
 // Compare two independently counted windows. Each row is bounded by two
 // observed starts in the current uninterrupted tracking history.
 export function compareCycles(data, stats, { metric = '', limit = 6 } = {}) {

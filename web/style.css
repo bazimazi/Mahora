@@ -1394,35 +1394,6 @@ footer {
   margin-top: 6px;
   color: var(--ink);
 }
-.trend {
-  display: flex;
-  align-items: end;
-  gap: 12px;
-  padding: 16px 0;
-  border-block: 1px solid var(--line);
-  margin-top: 20px;
-}
-.trend > div {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  justify-items: center;
-  gap: 7px;
-  font-size: 13px;
-}
-.trend svg {
-  width: min(32px, 90%);
-  height: 94px;
-  overflow: visible;
-  fill: #eaa0b2;
-}
-.trend > div:last-child svg {
-  fill: var(--berry);
-}
-.trend small {
-  font-size: 12px;
-  text-align: center;
-}
 table {
   border-collapse: collapse;
   width: 100%;

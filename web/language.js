@@ -744,6 +744,11 @@ const labels = {
   'Sources · NHS, Heavy periods and Period pain':
     'منبع · خدمات ملی سلامت بریتانیا، خون‌ریزی شدید و درد قاعدگی',
   'Recent cycle lengths': 'طول چرخه‌های اخیر',
+  'Last completed cycle': 'آخرین چرخهٔ کامل',
+  'First completed cycle': 'اولین چرخهٔ کامل',
+  'Same length as the previous cycle': 'هم‌اندازه با چرخهٔ قبلی',
+  'Each cycle ends the day before the next logged period. Missing starts can change these lengths.':
+    'هر چرخه روز قبل از شروع قاعدگی بعدی پایان می‌یابد. ثبت نکردن شروع قاعدگی می‌تواند این طول‌ها را تغییر دهد.',
   'Cycle length in days by start date': 'طول چرخه به روز، بر اساس تاریخ شروع',
   'Symptom patterns': 'الگوی علائم',
   'Time range': 'بازه زمانی',

@@ -4,6 +4,7 @@ import { fmt, range, firstOfMonth, monthInfo, persian, calendarNames } from './d
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
 import { compareCycles } from './comparison.js';
+import { chartHint, lengthChart, recentCaption } from './insights.js';
 import { monthView, markPrompt } from './month.js';
 import { dayLabel } from './cycle.js';
 import { yearView } from './year.js';
@@ -153,21 +154,6 @@ function calendarView(state) {
 }
 export const method = `<h3>How estimates work</h3><p>Day 1 is the first logged day of a period. Consecutive flow days count as one period. Spotting is separate. A missing day splits a period.</p><p>We use the middle length (median) of up to six recent cycles, or your usual length until two starts are logged. The estimate spans at least three days either side and includes the shortest and longest recent cycles.</p><p>Recording a cycle change pauses estimates. Intervals during or across a pause are excluded. After a restart, we wait for two new starts and ignore the previous usual length.</p><p>This planning range is unvalidated. Missed logs, hormonal changes, pregnancy and irregular cycles can make it unreliable. Never use it for contraception, fertility timing or diagnosis.</p>`;
 export const care = `<h3>When to seek care</h3><p>Talk with a clinician if bleeding disrupts your life, lasts more than seven days, occurs between periods, or comes with severe pain. Seek urgent medical help for severe or worsening pelvic pain that painkillers haven’t helped.</p><small>Sources · NHS, Heavy periods and Period pain</small>`;
-function trend(stats) {
-  if (stats.currentCycles.length < 2) return '';
-  const values = stats.currentCycles.slice(-6);
-  const max = Math.max(...values);
-  const starts = stats.periods.slice(-values.length - 1, -1);
-  return `<h3>Recent cycle lengths</h3><div class="trend" role="list" aria-label="Cycle length in days by start date">
-    ${values
-      .map((n, i) => {
-        const height = Math.max(1, Math.round((94 * n) / max));
-        return `<div role="listitem" aria-label="${fmt(starts[i].start, 'day')}, ${count(n)}"><b>${n}</b>
-        <svg aria-hidden="true" viewBox="0 0 32 94" preserveAspectRatio="none"><rect y="${94 - height}" width="32" height="${height}" rx="6"/></svg>
-        <small>${fmt(starts[i].start)}</small></div>`;
-      })
-      .join('')}</div>`;
-}
 function weekRow(block, index, state) {
   const {data, filters:{week,focus}} = state;
   const {first,last,checked,reported} = block;
@@ -345,7 +331,7 @@ const charts = [
 export function chartPanel(state) {
   const active = charts.find(([key])=>key===state.filters.chart);
   const choices = charts.filter(chart=>chart!==active).map(([key,art,title,hint])=>
-    btn('chart',icon(art)+`<span><strong>${t(title)}</strong><small>${t(hint)}</small></span>`+icon('right'),
+    btn('chart',icon(art)+`<span><strong>${t(title)}</strong><small>${esc(chartHint(key,state,hint))}</small></span>`+icon('right'),
       'chartChoice',`value="${key}"`)).join('');
   const heading = active ? 'Other charts' : state.stats.entries.length ? 'Explore charts' : '';
   const menu = `<div class="chartChoices">${heading ? `<h2>${t(heading)}</h2>` : ''}${choices}</div>`;
@@ -355,28 +341,31 @@ export function chartPanel(state) {
     <section id="${key}">${draw(state)}</section>${menu}`;
 }
 
-export function periodHistory({stats:s,today}) {
+export function periodHistory({stats:s,today},selected) {
   const rows = s.periods.map((p,i)=>{
     const cycle = s.cycles[i] ? cycleLink(p.start,count(s.cycles[i]))
       : i === s.periods.length-1 && s.day ? cycleLink(today,t('Current'),'link',p.start) : 'Excluded';
     const start = btn('pastPeriod',fmt(p.start,'dated'),'link',`value="${p.start}"`);
     return `<tr><td>${start}</td><td>${count(p.length)}</td><td>${cycle}</td></tr>`;
   });
-  return `${trend(s)}
+  return `${lengthChart(s,selected)}
     <div class="periodHistory"><table><thead><tr><th>Start</th><th>Flow logged</th><th>Cycle</th></tr></thead>
     <tbody>${rows.reverse().join('')}</tbody></table></div>`;
 }
 
 function insights(state) {
   const s = state.stats;
+  const metric = s.currentCycles.length>1 ? ['Typical cycle',count(s.median)] :
+    s.currentCycles.length===1 ? ['Completed cycle',count(s.median)] :
+    s.day ? ['Cycle day',number(s.day)] : ['Flow logged',count(s.last?.length || 0)];
   return `<div class="split insightPage"><div class="stack">
     <section class="card cycleOverview"><div class="row"><h2>Cycle overview</h2>${tool('method', 'info', 'About cycle estimates')}</div>
-    ${s.last?`<div class="metrics"><div>${icon('refresh')}<span>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></span></div><div>${icon('drop')}<span>Last period start<b>${fmt(s.last.start)}</b></span></div></div>`:''}
+    ${s.last?`<div class="metrics"><div>${icon('refresh')}<span>${t(metric[0])}<b>${metric[1]}</b></span></div><div>${icon('drop')}<span>Last period start<b>${fmt(s.last.start)}</b></span></div></div>`:''}
     <div class="estimateLine">${s.window ? estimateLink(s.window) : `<p>${s.reason}</p>
     ${state.data.estimates && !s.paused && s.last ? btn('estimateReview', 'Review estimates' + icon('right'), 'link reviewLink') : ''}`}</div>
     ${
       s.periods.length
-        ? `<details class="cycleRecords"><summary>${icon('Calendar')}${t('Period history')}<span>${number(s.periods.length)}</span>${icon('right')}</summary>
+        ? `<details class="cycleRecords"><summary>${icon('Calendar')}<div>${t('Period history')} <span>${number(s.periods.length)}</span>${recentCaption(s)}</div>${icon('right')}</summary>
           <div class="recordList"></div></details>`
         : ''
     }

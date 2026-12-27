@@ -1,0 +1,59 @@
+.cycleRecords summary > div { min-width:0; line-height:1.55; }
+.cycleRecords summary small {
+  display:block; font-size:13px; font-weight:450; color:var(--muted);
+}
+.cycleRecords summary:has(small) { padding-block:11px; }
+.cycleRecords summary > div span { margin-inline-start:5px; }
+.lengthChart { container-type:inline-size; padding-top:8px; }
+.lengthHead {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px;
+  justify-content:space-between; margin-block:2px 13px;
+}
+.lengthHead h3 { font-family:inherit; line-height:1.45; font-size:16px; font-weight:600; margin:0; }
+.lengthHead bdi { color:var(--muted); font-size:14px; }
+.lengthBars { display:flex; gap:2px; margin:0 0 12px; }
+.lengthBar {
+  display:grid; grid-template-rows:auto 78px 2.7em; align-items:end; justify-items:center;
+  gap:6px; flex:1; min-width:0; padding:9px 0 6px; border-radius:14px; color:#664052;
+  font-size:13px; text-align:center; font-variant-numeric:tabular-nums;
+}
+.lengthBar b { font-size:15px; line-height:1.35; font-weight:650; }
+.lengthBar svg { width:min(24px,60%); height:78px; fill:#c97890; }
+.lengthBar small { align-self:start; max-width:100%; font-size:12px; line-height:1.35; color:inherit; overflow-wrap:anywhere; }
+.lengthBar br { display:none; }
+.lengthBar[aria-pressed=true] { background:#fcebf0; color:#882243; box-shadow:inset 0 0 0 1.5px #bf496b; }
+.lengthBar[aria-pressed=true] svg { fill:#ac284e; }
+.lengthBar:focus-visible { outline-offset:-2px; }
+.lengthDetail {
+  display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px;
+  background:#fcf1f3; color:#4a2636; border-radius:17px; padding:14px 16px;
+  text-align:start; line-height:1.5; flex-wrap:wrap; font-weight:500;
+}
+.lengthDetail span { display:grid; gap:2px; }
+.lengthDetail b { font-size:21px; line-height:1.3; color:#842442; }
+.lengthDetail bdi { font-size:14px; font-weight:550; }
+.lengthDetail small { font-size:13px; color:#704557; }
+.lengthDetail i { display:flex; align-items:center; gap:4px; font-size:14px; color:var(--wine); font-weight:600; font-style:normal; }
+.lengthDetail .icon { width:17px; }
+[dir=rtl] .lengthDetail .icon { transform:scaleX(-1); }
+.lengthChart p { margin:12px 0 4px; color:var(--muted); font-size:13px; line-height:1.55; }
+@container (max-width:290px) {
+  .lengthBars { gap:0; }
+  .lengthBar small { font-size:11.5px; }
+  .lengthDetail { padding:12px; }
+}
+@media(max-width:340px) {
+  .cycleOverview.card { padding-inline:10px; }
+}
+@container (max-width:355px) {
+  .lengthBar br { display:revert; }
+}
+@media (hover:hover) {
+  .lengthBar:hover { background:#f9edf1; }
+  .lengthDetail:hover i { text-decoration:underline; }
+}
+@media(forced-colors:active) {
+  .lengthBar svg { fill:ButtonText; }
+  .lengthBar[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-3px; }
+  .lengthBar[aria-pressed=true] svg { fill:Highlight; }
+}

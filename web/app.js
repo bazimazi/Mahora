@@ -30,6 +30,8 @@ import { captureEntry, pauseButton, pausedEntry } from './paused.js';
 import { offerPastAnswers, pastView, mountPastAnswers, applyPastAnswers } from './past-answers.js';
 import { entryView, entryViewKey, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay, updateSaveButton } from './entry.js';
 import { advanceDate } from './entry-readings.js';
+import { selectLength, lengthKey } from './insights.js';
+import { initialMetric } from './comparison.js';
 import { setSymptomScope } from './symptom-picker.js';
 import { readEntry, draftChanges, draftView, movePlan, canUndoMove, setAnswer } from './draft.js';
 import { journalChange, applyRevision, revisionView } from './undo.js';
@@ -179,6 +181,7 @@ const render = (reuseStats = false) => {
   const monthWasOpen=!!$('.homeDates details[open]');
   const quickWasOpen=!!$('.dashboard .quick[open]');
   const recordsOpen=!!$('.cycleRecords[open]');
+  let selectedLength=$('.lengthBar[aria-pressed=true]')?.value;
   const emptyCharts=$('.emptyCharts');
   if (page!=='Insights') delete filters.chart;
   root.innerHTML = view(state());
@@ -188,8 +191,11 @@ const render = (reuseStats = false) => {
     records.ontoggle = () => {
       if (!records.isConnected) return;
       const list = records.querySelector('.recordList');
-      if (!records.open) return list.replaceChildren();
-      list.innerHTML = periodHistory(state());
+      if (!records.open) {
+        selectedLength=undefined;
+        return list.replaceChildren();
+      }
+      list.innerHTML = periodHistory(state(),selectedLength);
       localize(list);
     };
     records.open = recordsOpen;
@@ -1243,6 +1249,9 @@ async function act(button) {
       delete filters.impactOffset;
       delete filters.allActivities;
       if (filters.comparison) delete filters.comparison.side;
+      if (value==='comparison' && stats.currentCycles.length && filters.comparison?.metric==null) {
+        filters.comparison = {...filters.comparison,metric:initialMetric(data,stats,filters.comparison?.limit)};
+      }
       filters.chart = value;
       const panel = $('.chartPanel');
       panel.innerHTML = chartPanel(state());
@@ -1615,6 +1624,8 @@ async function act(button) {
     case 'periodDays':
       show('Edit period days', '', 'Review changes', 'periodDays');
       return mountDays($('#periodDays'), state(), () => busy || cover.active);
+    case 'length':
+      return selectLength(button,stats);
     case 'cycleView':
       show('Cycle details', '<div class="cyclePanel"></div>', '', 'cycleView');
       return mountCycle($('#cycleView'), state(), value, () => busy || cover.active);
@@ -2149,6 +2160,8 @@ document.addEventListener('submit', (e) => {
   if (!cover.active) run(() => submit(e.target));
 });
 document.addEventListener('keydown', (e) => {
+  if (e.target.matches('.lengthBar') && !e.ctrlKey && !e.metaKey && !e.altKey && !cover.active && !busy)
+    return lengthKey(e,stats);
   if (e.target.matches('nav .navitem') && !e.ctrlKey && !e.metaKey && !e.altKey && !cover.active && !busy) {
     const tabs = [...document.querySelectorAll('nav .navitem')];
     const step = isFa() ? -1 : 1;
