@@ -1,5 +1,21 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'The edits no longer conflict. Save both sets of changes together?':
+    'تغییرات دیگر تداخلی ندارند. هر دو مجموعه تغییرات با هم ذخیره شوند؟',
+  'Choose what to keep': 'انتخاب نسخه برای ذخیره',
+  'Another window edited the same details. Choose which version to save for each one. Other changes will be kept.':
+    'همین اطلاعات در پنجره دیگری هم تغییر کرده است. برای هر مورد، نسخه دلخواه را انتخاب کنید. سایر تغییرات حفظ می‌شوند.',
+  'Another window saved changes. You can keep editing. Any conflicts will appear before saving.':
+    'تغییراتی در پنجره دیگری ذخیره شده است. می‌توانید ویرایش را ادامه دهید. پیش از ذخیره، تغییرات ناسازگار نمایش داده می‌شوند.',
+  'The saved version changed again. Review the latest choices.':
+    'نسخه ذخیره‌شده دوباره تغییر کرده است. گزینه‌های جدید را بررسی کنید.',
+  'My edit': 'ویرایش من',
+  'Saved in the other window': 'ذخیره‌شده در پنجره دیگر',
+  'Save choices': 'ذخیره انتخاب‌ها',
+  'Back to draft': 'بازگشت به پیش‌نویس',
+  'Changes saved together': 'تغییرات با هم ذخیره شدند',
+  'Not recorded': 'ثبت نشده',
+  'Usual cycle length': 'طول معمول چرخه',
   'Edit period days': 'ویرایش روزهای قاعدگی',
   'Period days': 'روزهای قاعدگی',
   'Select days to add or remove period flow. Tap again to undo.':

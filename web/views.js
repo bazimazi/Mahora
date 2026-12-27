@@ -126,6 +126,40 @@ export function summary(day, localized = isFa()) {
     .map((s) => (localized ? t(s) : s))
     .join(' · ');
 }
+export function conflictView(conflicts) {
+  const labels = {
+    flow: 'Flow',
+    mood: 'Mood',
+    pain: 'Pain level',
+    symptoms: 'Symptoms',
+    note: 'Notes',
+    context: 'Cycle change',
+    entry: 'Entry',
+    usual: 'Usual cycle length',
+  };
+  function valueText(field, value) {
+    if (value === undefined || (field === 'usual' && !value))
+      return `<em>${t(field === 'entry' ? 'Entry deleted' : 'Not recorded')}</em>`;
+    if (field === 'entry')
+      return `<span>${summary(value)}</span>${value.note ? valueText('note', value.note) : ''}`;
+    if (field === 'note') return `<span dir="auto" class="note">${esc(value)}</span>`;
+    if (field === 'symptoms') return value.length ? value.map(t).join(' · ') : t('No symptoms');
+    if (field === 'pain') return number(value) + ' / ' + number(10);
+    if (field === 'usual') return count(value);
+    return t(value);
+  }
+  return (
+    `<p>${t('Another window edited the same details. Choose which version to save for each one. Other changes will be kept.')}</p>` +
+    conflicts
+      .map(({ date, field, mine, theirs }, i) => {
+        const choice = (id, title, value) =>
+          `<label><input required type="radio" name="pick${i}" value="${id}"><span><small>${t(title)}</small>${valueText(field, value)}</span></label>`;
+        return `<fieldset class="conflict"><legend>${t(labels[field])}${date ? ' · <bdi>' + fmt(date, 'dated') + '</bdi>' : ''}</legend>
+      ${choice('mine', 'My edit', mine)}${choice('saved', 'Saved in the other window', theirs)}</fieldset>`;
+      })
+      .join('')
+  );
+}
 function calendarView(state) {
   const { selected: d, data, today, stats } = state;
   const day = data.days[d];

@@ -44,10 +44,22 @@ export async function openVault(blob, password) {
   )
     throw Error('Invalid backup');
   const secret = await makeKey(password, blob.salt);
+  return { data: await readSession(blob, secret), secret };
+}
+
+export async function readSession(blob, secret) {
+  if (
+    blob?.format !== 'mahora-1' ||
+    blob.salt !== secret.salt ||
+    typeof blob.iv !== 'string' ||
+    blob.iv.length !== 16 ||
+    typeof blob.cipher !== 'string'
+  )
+    throw Error('Invalid backup');
   const bytes = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: decode(blob.iv) },
     secret.key,
     decode(blob.cipher),
   );
-  return { data: validate(JSON.parse(new TextDecoder().decode(bytes))), secret };
+  return validate(JSON.parse(new TextDecoder().decode(bytes)));
 }

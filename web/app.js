@@ -21,7 +21,8 @@ import {
   dateOptions,
   readParts,
 } from './dates.js';
-import { makeKey, openVault, seal } from './vault.js';
+import { makeKey, openVault, readSession, seal } from './vault.js';
+import { mergeEdits } from './merge.js';
 import { mountDays, applyChanges } from './periods.js';
 import {
   startLocale,
@@ -48,6 +49,7 @@ import {
   view,
   patternView,
   comparisonView,
+  conflictView,
 } from './views.js';
 import { reminderService, reminderText, reminderKey } from './reminders.js';
 import { icon } from './icons.js';
@@ -129,6 +131,7 @@ function show(title, contents, save = '', id = '') {
     <div class="body">${contents}<div role="alert" class="error"></div></div>
     ${save ? `<div class="end">${btn('close', 'Cancel', 'secondary')}<button class="primary">${save}</button></div>` : ''}</form>`;
   localize(dialog);
+  if (incoming) showUpdateNotice();
   if (!dialog.open) {
     dialog.showModal();
     if (cover.active) cover.raise();
@@ -335,6 +338,8 @@ const confirmAction = (title, message, action, value = '') =>
   show(
     title,
     `<p>${message}</p><div class="end">${btn('close', 'Cancel', 'secondary')}${btn(action, title, 'primary', `value="${value}"`)}</div>`,
+    '',
+    action,
   );
 function locked() {
   cover.dismiss();
@@ -432,7 +437,115 @@ for (const event of ['pointerdown', 'keydown', 'wheel'])
     { passive: event !== 'keydown' },
   );
 
-async function commit(next, message, nextSecret = secret) {
+let incoming = false,
+  refreshQueued = false;
+const editors = new Set([
+  'entry',
+  'period',
+  'periodDays',
+  'context',
+  'confirmedDelete',
+  'confirmedRemove',
+  'privacy',
+  'resolve',
+]);
+function compatible(raw) {
+  if (!data || !raw) return false;
+  try {
+    const record = JSON.parse(raw);
+    return secret
+      ? record?.format === 'mahora-1' && record.salt === secret.salt
+      : record?.storage === 'plain' && !record.format;
+  } catch {
+    return false;
+  }
+}
+async function readLatest(raw) {
+  const record = JSON.parse(raw);
+  return secret ? readSession(record, secret) : validate(record);
+}
+function showUpdateNotice(again = false) {
+  const form = dialog.querySelector('form');
+  if (!form || !editors.has(form.id)) return;
+  let note = form.querySelector('.updateNotice');
+  if (!note) {
+    note = document.createElement('p');
+    note.className = 'updateNotice';
+    note.tabIndex = 0;
+    note.setAttribute('role', 'status');
+    form.querySelector('.modalhead').after(note);
+  }
+  note.textContent = t(
+    again
+      ? 'The saved version changed again. Review the latest choices.'
+      : 'Another window saved changes. You can keep editing. Any conflicts will appear before saving.',
+  );
+}
+function refreshFromStorage() {
+  if (busy) {
+    refreshQueued = true;
+    return;
+  }
+  let raw;
+  try {
+    raw = localStorage.getItem(key);
+  } catch {
+    return location.reload();
+  }
+  const review = $('#resolve')?.resolution;
+  if (raw === (review?.raw ?? snapshot)) return;
+  if (!compatible(raw)) {
+    if (secret) locked();
+    location.reload();
+    return;
+  }
+  if (dialog.open) {
+    if (!editors.has(dialog.querySelector('form')?.id)) return location.reload();
+    if (review) {
+      return run(async () => {
+        const latest = await readLatest(raw);
+        const { draft } = review;
+        const result = mergeEdits(data, draft.next, latest, {
+          deleteEntry: draft.previous?.id === 'confirmedDelete',
+        });
+        resolveEdits(result.conflicts, draft, raw, true);
+      });
+    }
+    incoming = true;
+    showUpdateNotice();
+    return;
+  }
+  // Keep an unlocked session usable, without extending its inactivity timer.
+  run(async () => {
+    let latest;
+    try {
+      latest = await readLatest(raw);
+    } catch {
+      return location.reload();
+    }
+    snapshot = raw;
+    data = latest;
+    incoming = false;
+    render();
+  });
+}
+function resolveEdits(conflicts, draft, raw, again) {
+  incoming = false;
+  show(
+    'Choose what to keep',
+    conflicts.length
+      ? conflictView(conflicts)
+      : '<p>The edits no longer conflict. Save both sets of changes together?</p>',
+    conflicts.length ? 'Save choices' : 'Save changes',
+    'resolve',
+  );
+  const form = $('#resolve');
+  form.resolution = { draft, raw, count: conflicts.length };
+  if (draft.previous) form.querySelector('.secondary').textContent = t('Back to draft');
+  if (again) showUpdateNotice(true);
+  form.querySelector('input')?.focus({ preventScroll: true });
+}
+async function commit(next, message, nextSecret = secret, resolution) {
   // Keep the first edit in memory until a storage decision has been made.
   if (next && !nextSecret && next.storage !== 'plain' && (next.usual || Object.keys(next.days).length)) {
     pendingSave = { next, message, previous: dialog.open ? dialog.querySelector('form') : null };
@@ -447,19 +560,45 @@ async function commit(next, message, nextSecret = secret) {
     );
     return;
   }
-  if (nextSecret) delete next.storage;
-  const value = next
-    ? JSON.stringify(nextSecret ? await seal(validate(next), nextSecret) : validate(next))
-    : null;
-  const write = () => {
-    if (localStorage.getItem(key) !== snapshot)
+  const previous = dialog.open ? dialog.querySelector('form') : null;
+  const draft = resolution?.draft || { next, message, nextSecret, previous };
+  const stale = 'Another window has made changes. Reload before editing.';
+  const write = async () => {
+    const raw = localStorage.getItem(key);
+    if (raw !== snapshot || resolution) {
+      if (!next || !compatible(raw) || (previous && !editors.has(previous.id))) {
+        refreshQueued = true;
+        throw Error(stale);
+      }
+      const latest = await readLatest(raw);
+      const sameReview = resolution?.raw === raw;
+      const result = mergeEdits(data, next, latest, {
+        deleteEntry: draft.previous?.id === 'confirmedDelete',
+        choices: sameReview ? resolution.choices : [],
+      });
+      if (!result.resolved || (resolution && !sameReview)) {
+        resolveEdits(result.conflicts, draft, raw, !!resolution);
+        return false;
+      }
+      next = result.merged;
+      message = 'Changes saved together';
+    }
+    if (nextSecret) delete next.storage;
+    const value = next
+      ? JSON.stringify(nextSecret ? await seal(validate(next), nextSecret) : validate(next))
+      : null;
+    if (localStorage.getItem(key) !== raw) {
+      refreshQueued = true;
       throw Error('Another window has made changes. Reload before editing.');
+    }
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
+    snapshot = value;
+    incoming = false;
+    return true;
   };
-  if (navigator.locks) await navigator.locks.request(key, write);
-  else write();
-  snapshot = value;
+  const saved = navigator.locks ? await navigator.locks.request(key, write) : await write();
+  if (!saved) return;
   if (!next) {
     localStorage.removeItem(screenKey);
     policy = readPolicy();
@@ -471,7 +610,7 @@ async function commit(next, message, nextSecret = secret) {
     localStorage.setItem(screenKey, JSON.stringify(policy));
   }
   data = next || blank();
-  const savedDays = !!dialog.querySelector('#periodDays') || pendingSave?.previous?.id === 'periodDays';
+  const savedDays = draft.previous?.id === 'periodDays' || pendingSave?.previous?.id === 'periodDays';
   pendingSave = pendingRestore = report = null;
   secret = nextSecret;
   clearTimeout(idle);
@@ -485,10 +624,21 @@ async function commit(next, message, nextSecret = secret) {
 }
 
 function closeDialog() {
+  const resolution = $('#resolve')?.resolution;
+  if (resolution) {
+    const form = resolution.draft.previous;
+    if (!form) return dialog.close();
+    dialog.replaceChildren(form);
+    incoming = true;
+    showUpdateNotice();
+    form.querySelector('button').focus();
+    return;
+  }
   if (pendingSave?.previous) {
     const form = pendingSave.previous;
     pendingSave = null;
     dialog.replaceChildren(form);
+    if (incoming) showUpdateNotice();
     form.querySelector('button').focus();
   } else dialog.close();
 }
@@ -857,6 +1007,11 @@ async function submit(form) {
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
+  if (form.id === 'resolve') {
+    const { draft, raw, count } = form.resolution;
+    const choices = Array.from({ length: count }, (_, i) => f.get('pick' + i));
+    return commit(draft.next, draft.message, draft.nextSecret, { draft, raw, choices });
+  }
   if (form.id === 'screen') {
     const next = screenPolicy(
       JSON.stringify({ away: f.get('away'), minutes: Number(f.get('minutes') || policy.minutes) }),
@@ -1006,8 +1161,12 @@ async function submit(form) {
       dialog.close();
       return;
     }
-    case 'restore':
-      return reviewBackup(await readBackup(f.get('file'), password, today));
+    case 'restore': {
+      const result = await readBackup(f.get('file'), password, today);
+      // A restored journal starts a new session even if this same file was restored before.
+      result.secret = await makeKey(password);
+      return reviewBackup(result);
+    }
     case 'applyRestore': {
       filters = { weeks: 8, focus: '', week: null };
       page = 'Today';
@@ -1038,6 +1197,10 @@ async function run(fn) {
         if (data || dialog.open) cover.show(!!secret);
         else cover.dismiss();
       }
+    }
+    if (refreshQueued) {
+      refreshQueued = false;
+      refreshFromStorage();
     }
   }
 }
@@ -1083,6 +1246,7 @@ dialog.addEventListener('close', () => {
   if (!dialog.open) {
     pendingSave = pendingRestore = report = null;
     dialog.innerHTML = '';
+    refreshFromStorage();
   }
 });
 window.addEventListener('storage', (e) => {
@@ -1093,7 +1257,7 @@ window.addEventListener('storage', (e) => {
     checkExpiry();
   }
   if (e.key === reminderKey && !e.newValue) alertBox.hidden = true;
-  if (e.key === key || e.key === null) location.reload();
+  if (e.key === key || e.key === null) refreshFromStorage();
 });
 function refreshDate() {
   checkExpiry();
