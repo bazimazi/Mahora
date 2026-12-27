@@ -1,5 +1,20 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'All activities': 'همهٔ فعالیت‌ها',
+  'Show fewer activities': 'نمایش فعالیت‌های کمتر',
+  'Newer dates': 'تاریخ‌های جدیدتر',
+  'Older dates': 'تاریخ‌های قبلی',
+  'View in Journal': 'نمایش در یادداشت‌ها',
+  'Affected activities': 'فعالیت‌های مختل‌شده',
+  'Days': 'روزها',
+  'Edit today’s impact': 'ویرایش تأثیر امروز',
+  'Logged dates': 'تاریخ‌های ثبت‌شده',
+  'All days': 'همهٔ روزها',
+  'Other details': 'جزئیات دیگر',
+  'How to read this cycle': 'راهنمای این چرخه',
+  'No entries for this measure in this cycle.': 'در این چرخه موردی برای این معیار ثبت نشده است.',
+  'Select a date to find it in the cycle.': 'برای دیدن روز چرخه، یک تاریخ را انتخاب کنید.',
+  'Cycle display': 'نمایش چرخه',
   'Log one more period start to compare the first and last seven days.':
     'برای مقایسهٔ هفت روز اول و آخر چرخه، شروع یک قاعدگی دیگر را ثبت کنید.',
   'No check-ins': 'بدون ثبت',

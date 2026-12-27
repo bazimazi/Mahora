@@ -1121,6 +1121,15 @@ function configureJournal() {
   };
   update();
 }
+function updateImpact(patch, focus) {
+  Object.assign(filters,patch);
+  const card = $('#dailyImpact');
+  card.innerHTML = impactView(state());
+  localize(card);
+  const target = card.querySelector(focus) || card.querySelector('.dateMove:enabled') || $('#impactDays');
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:target.matches('[aria-expanded=true]') ? 'center' : 'nearest'});
+}
 function updatePatterns(patch, focus) {
   Object.assign(filters,patch);
   const card = $('#patterns');
@@ -1215,6 +1224,9 @@ async function act(button) {
     case 'chart': {
       const previous = filters.chart;
       filters.week = null;
+      delete filters.impactFilter;
+      delete filters.impactOffset;
+      delete filters.allActivities;
       if (filters.comparison) delete filters.comparison.side;
       filters.chart = value;
       const panel = $('.chartPanel');
@@ -1480,6 +1492,22 @@ async function act(button) {
       break;
     case 'history':
       return entry(value);
+    case 'allActivities': {
+      const allActivities = button.getAttribute('aria-expanded')!=='true';
+      return updateImpact({allActivities,impactFilter:'',impactOffset:0},'.allActivities');
+    }
+    case 'impactFilter':
+      return updateImpact({impactFilter:filters.impactFilter===value ? '' : value,impactOffset:0},
+        `[data-do=impactFilter][value="${value}"]`);
+    case 'impactPage': {
+      const offset = Number(button.dataset.offset);
+      const direction = button === $('.dateMove:last-child') ? 'last' : 'first';
+      return updateImpact({impactOffset:offset},`.dateMove:${direction}-child:enabled`);
+    }
+    case 'impactDay':
+      entry(value,'impact');
+      $('#entry').dataset.impactDay=value;
+      return;
     case 'impactJournal':
       filters.journal = { by: { impact: value, period: String(filters.impactDays || 90) } };
       page = 'Journal';
@@ -1953,6 +1981,7 @@ async function submit(form, openDate) {
       if (page === 'Calendar') go(d);
       const fromComparison = !!form.querySelector('.comparisonDate');
       const fromPattern = form.dataset.patternDay;
+      const fromImpact = form.dataset.impactDay;
       // The write may wait for another tab. Don't accept edits that would
       // disappear when the already captured snapshot finishes saving.
       form.inert = true;
@@ -1966,6 +1995,10 @@ async function submit(form, openDate) {
         (cell || $('#cycleMetric'))?.focus({ preventScroll: true });
       } else if (fromPattern && !dialog.open) {
         ($(`#patterns .dayLink[value="${fromPattern}"]`) || $('#patternWeeks'))?.focus({preventScroll:true});
+      } else if (fromImpact && !dialog.open) {
+        const active = $('#dailyImpact [aria-expanded=true]');
+        if (!active) delete filters.impactFilter;
+        ($(`#dailyImpact .impactDate[value="${fromImpact}"]`) || active || $('#impactDays'))?.focus();
       }
       return;
     }
@@ -2152,12 +2185,8 @@ document.addEventListener('change', (e) => {
     localize(history);
     return $('#reviewLimit').focus({ preventScroll: true });
   }
-  if (id === 'impactDays') {
-    filters.impactDays = Number(value);
-    $('#dailyImpact').innerHTML = impactView(state());
-    localize($('#dailyImpact'));
-    return $('#impactDays').focus({ preventScroll: true });
-  }
+  if (id === 'impactDays')
+    return updateImpact({impactDays:Number(value),impactFilter:'',impactOffset:0,allActivities:false},'#impactDays');
   if (id === 'monthLayer' && !cover.active && !busy) {
     filters.layer = value;
     return drawCalendar('#monthLayer');

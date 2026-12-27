@@ -1,9 +1,9 @@
 import { add, diff, valid } from './model.js';
-import { fmt } from './dates.js';
+import { fmt, datedRange } from './dates.js';
 import { btn, esc } from './controls.js';
 import { icon } from './icons.js';
 import { t, isFa, number } from './language.js';
-import { summary } from './journal.js';
+import { dateList } from './observations.js';
 
 const pageSize = 35;
 const measures = { flow: 'Flow', pain: 'Pain level', symptoms: 'Symptoms', impact: 'Daily impact' };
@@ -76,7 +76,7 @@ function marker(metric, value) {
 
 function cycleHeading(cycle) {
   const dates = cycle.start === cycle.end ? fmt(cycle.start, 'dated')
-    : fmt(cycle.start, 'dated') + ' – ' + fmt(cycle.end, 'dated');
+    : datedRange(cycle.start,cycle.end);
   const step = (direction, label, name) =>
     `<button type="button" class="tool" data-step="${direction}" aria-label="${t(label)}"
       ${cycle[direction] ? '' : 'disabled'}>${icon(name)}</button>`;
@@ -86,17 +86,68 @@ function cycleHeading(cycle) {
     <span>${dates}</span></div>${step('next', 'Next cycle', 'right')}</div>`;
 }
 
-function cycleDetail(data, date, day) {
-  // Free text and changes to tracking are deliberately outside this view.
-  const { flow, pain, mood, symptoms, impact } = data.days[date] || {};
-  const details = summary({ flow: flow === 'Period' ? 'Unspecified flow' : flow, pain, mood, symptoms, impact });
-  return `<span>${dayLabel(day)}</span>
-    <h3>${fmt(date, 'day')}</h3>
-    <p>${esc(details || t('No flow, mood, pain, symptoms or daily impact recorded.'))}</p>
-    ${btn('reviewDate', t('Open in Calendar') + icon('right'), 'link', `value="${date}"`)}`;
+const fields = {...measures,mood:'Mood'};
+
+function answer(metric,value) {
+  if (value === undefined) return t('Not recorded');
+  if (metric === 'pain') return isFa() ? number(value)+' از ۱۰' : value+' / 10';
+  if (Array.isArray(value)) return value.length ? value.map(t).join(isFa()?'، ':', ') :
+    t(metric === 'impact' ? 'No disruption' : 'No symptoms');
+  return t(value === 'Period' ? 'Unspecified flow' : value);
 }
 
-export function cycleView(data, cycle, metric) {
+function cycleDetail(data, date, day, metric, expanded = false) {
+  // Read only the fields displayed here. Notes and tracking changes stay private.
+  const entry = data.days[date] || {};
+  const pair = key => `<div class="cycleReading"><span>${t(fields[key])}</span>
+    <strong>${esc(answer(key,entry[key]))}</strong></div>`;
+  const others = Object.keys(fields).filter(key=>key!==metric && entry[key]!==undefined);
+  return `<div class="cycleStamp"><span>${dayLabel(day)}</span><bdi>${fmt(date,'day')}</bdi></div>
+    ${pair(metric)}
+    ${others.length ? `<details class="otherReadings" ${expanded?'open':''}>
+      <summary>${t('Other details')} · ${number(others.length)}</summary>${others.map(pair).join('')}</details>` : ''}
+    ${btn('reviewDate',icon('Calendar')+t('Open in Calendar')+icon('right'), 'link', `value="${date}"`)}`;
+}
+
+// Reuse the journal's sorted index. Even a very long cycle only visits actual entries.
+export function recordedDates(data, entries, cycle, metric) {
+  if (!Object.hasOwn(measures,metric)) throw Error('Unknown cycle measure');
+  const dates = [];
+  let low = 0, high = entries.length;
+  while (low < high) {
+    const mid = (low+high) >>> 1;
+    if (entries[mid] <= cycle.end) low = mid+1;
+    else high = mid;
+  }
+  for (let i=low-1;i>=0 && entries[i]>=cycle.start;i--) {
+    if (data.days[entries[i]][metric] !== undefined) dates.push(entries[i]);
+  }
+  return dates;
+}
+
+function recordedList(data, cycle, metric, dates, offset) {
+  if (!dates.length) return `<p class="noReadings" role="status">${t('No entries for this measure in this cycle.')}</p>`;
+  const row = date => {
+    const day = diff(date,cycle.start)+1;
+    return `<button type="button" class="recordedDate" value="${day}" ${cycle.day===day?'aria-current="true"':''}>
+      <span><bdi>${fmt(date,'dated')}</bdi><small>${dayLabel(day)}</small></span>
+      <strong>${esc(answer(metric,data.days[date][metric]))}</strong>${icon('right')}</button>`;
+  };
+  return `<div class="recordedDates"><small>${t('Select a date to find it in the cycle.')}</small>
+    ${dateList(dates,offset,row)}</div>`;
+}
+
+export function cycleView(data, cycle, metric, logged=null, offset=0, expanded=false) {
+  const tab = (key,label) => `<button type="button" data-mode="${key}" aria-pressed="${key===(logged?'dates':'grid')}">${t(label)}</button>`;
+  const header = `${cycleHeading(cycle)}
+    <div class="cycleTools">
+      <div class="cycleMode" role="group" aria-label="${t('Cycle display')}">
+        ${tab('grid','All days')}${tab('dates','Logged dates')}
+      </div>
+      <select id="cycleMeasure" aria-label="${t('Show on cycle days')}">${Object.entries(measures)
+        .map(([id,name])=>`<option value="${id}" ${id===metric?'selected':''}>${t(name)}</option>`).join('')}</select>
+    </div>`;
+  if (logged) return header + recordedList(data,cycle,metric,logged,offset);
   const { first, last, cells } = cyclePage(data, cycle, metric);
   const selected = cells[cycle.day - first];
   const legend = metric === 'flow'
@@ -108,11 +159,7 @@ export function cycleView(data, cycle, metric) {
       <bdi>${number(first)}–${number(last)} / ${number(cycle.length)}</bdi>
       <button type="button" data-shift="1" ${last === cycle.length ? 'disabled' : ''}>${t('Later days')}</button>
     </div>`;
-  return `${cycleHeading(cycle)}
-    <div class="cycleOptions row"><b>${t('Cycle day')}</b>
-      <select id="cycleMeasure" aria-label="${t('Show on cycle days')}">${Object.entries(measures)
-        .map(([id, name]) => `<option value="${id}" ${id === metric ? 'selected' : ''}>${t(name)}</option>`).join('')}</select>
-    </div>${pages}
+  return `${header}${pages}
     <div class="cycleGrid" role="group" aria-label="${t('Cycle days')}">
       ${cells.map(({ day, date, value }) => {
         const { mark, label, style } = marker(metric, value);
@@ -126,19 +173,24 @@ export function cycleView(data, cycle, metric) {
       }).join('')}
     </div>
     <div class="cycleKey">${legend}<span>– ${t('Not recorded')}</span></div>
-    <div class="cycleDetail" aria-live="polite" aria-atomic="true">${cycleDetail(data, selected.date, selected.day)}</div>
-    <small>${t('Day 1 is the first logged period day. Missing entries can change the cycle count.')}</small>`;
+    <div class="cycleDetail" aria-live="polite" aria-atomic="true">${cycleDetail(data,selected.date,selected.day,metric,expanded)}</div>
+    <details class="cycleHelp"><summary>${t('How to read this cycle')}</summary>
+      <small>${t('Day 1 is the first logged period day. Missing entries can change the cycle count.')}</small></details>`;
 }
 
 export function mountCycle(form, { data, stats, today }, date, blocked) {
   let cycle = cycleAt(stats, today, date);
-  let metric = 'flow';
+  let metric = 'flow', list = false, offset = 0;
   const panel = form.querySelector('.cyclePanel');
+  const expanded = () => !!panel.querySelector('.otherReadings[open]');
   function draw(focus) {
-    panel.innerHTML = cycleView(data, cycle, metric);
+    const dates = list ? recordedDates(data,stats.entries,cycle,metric) : null;
+    panel.innerHTML = cycleView(data,cycle,metric,dates,offset,expanded());
     if (focus) {
       const control = panel.querySelector(focus);
-      (control && !control.disabled ? control : panel.querySelector('.cycleCell[aria-pressed=true]')).focus();
+      (control && !control.disabled ? control : list ?
+        panel.querySelector('.dateMove:enabled') || panel.querySelector('.cycleMode [aria-pressed=true]') :
+        panel.querySelector('.cycleCell[aria-pressed=true]')).focus();
     }
   }
   function select(day) {
@@ -151,22 +203,38 @@ export function mountCycle(form, { data, stats, today }, date, blocked) {
     target.tabIndex = 0;
     target.setAttribute('aria-pressed', 'true');
     target.focus();
-    panel.querySelector('.cycleDetail').innerHTML = cycleDetail(data, add(cycle.start, day - 1), day);
+    panel.querySelector('.cycleDetail').innerHTML = cycleDetail(data,add(cycle.start,day-1),day,metric,expanded());
   }
   panel.onchange = event => {
     if (blocked() || event.target.id !== 'cycleMeasure') return;
     metric = event.target.value;
+    offset = 0;
     draw('#cycleMeasure');
   };
   panel.onclick = event => {
     const button = event.target.closest('button');
     if (!button || blocked()) return;
     if (button.matches('.cycleCell')) return select(Number(button.value));
+    if (button.matches('.recordedDate')) {
+      list = false;
+      cycle.day = Number(button.value);
+      return draw('.cycleCell[aria-pressed=true]');
+    }
+    if (button.dataset.mode) {
+      list = button.dataset.mode === 'dates';
+      return draw('.cycleMode [aria-pressed=true]');
+    }
+    if (button.matches('.dateMove')) {
+      offset = Number(button.dataset.offset);
+      const direction = button.matches(':first-child') ? 'first' : 'last';
+      return draw(`.dateMove:${direction}-child:enabled`);
+    }
     const { step, shift } = button.dataset;
     if (step && cycle[step]) {
       const target = cycleAt(stats, today, cycle[step]);
       target.day = Math.min(cycle.day, target.length);
       cycle = target;
+      offset = 0;
       draw(`[data-step="${step}"]`);
     } else if (shift) {
       const { first, last } = cyclePage(data, cycle, metric);

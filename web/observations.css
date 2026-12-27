@@ -1,0 +1,106 @@
+/* Dates are shown in small groups within the chart or cycle being reviewed. */
+.datePages,.impactPeriod,.impactLabels,.cycleStamp,.cycleReading,.cycleTools {
+  display:flex; align-items:center; justify-content:space-between; gap:6px 12px;
+}
+.datePages { margin-block:8px; font-size:14px; color:#644657; font-variant-numeric:tabular-nums; }
+.dateMove {
+  width:44px; height:44px; border-radius:14px; color:var(--wine);
+  border:1px solid #eddbe2; background:white;
+}
+.dateMove:disabled { background:var(--paper); color:#9b8991; border-color:transparent; }
+.recordedDate,.impactDate {
+  display:grid; grid-template-columns:minmax(0,1fr) 18px; width:100%;
+  gap:12px; align-items:center; text-align:start; min-height:58px;
+  padding:10px 0; border-top:1px solid var(--line); font-size:15px;
+}
+.recordedDate small,.impactDate small { display:block; font-size:14px; margin-top:3px; font-weight:400; color:#695664; }
+.recordedDate .icon,.impactDate .icon,.dateMove .icon { width:17px; height:17px; color:inherit; }
+.recordedDate .icon,.impactDate .icon { color:var(--wine); }
+[dir=rtl] :is(.recordedDate,.dateMove) .icon,
+[dir=rtl] :is(.cycleDetail,.impactDates) .link .icon:last-child,
+[dir=rtl] #dailyImpact [data-do=impactFilter] .icon { transform:scaleX(-1); }
+@media(hover:hover) {
+  :is(.recordedDate,.impactDate,.impactRow):hover { color:var(--wine); }
+  .dateMove:enabled:hover { background:var(--pink); }
+}
+/* Daily impact */
+#dailyImpact { container-type:inline-size; }
+#dailyImpact .row,.impactPeriod,.impactLabels,.cycleStamp { flex-wrap:wrap; }
+#dailyImpact .row { gap:8px; }
+.impactPeriod { margin:13px 0; font-size:14px; color:#6a5260; }
+.impactPeriod span { color:var(--ink); font-weight:600; }
+.impactStats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.impactStat {
+  display:grid; grid-template-columns:1fr auto; align-content:start;
+  padding:12px 14px; text-align:start; color:#912647; background:#fff0f2;
+  border-radius:16px; font-size:14px; line-height:1.45; gap:3px;
+}
+.impactStat:last-child { background:#e9f6f1; color:#22584e; }
+.impactStat[aria-expanded=true] { box-shadow:inset 0 0 0 1.5px currentColor; }
+.impactStat span { grid-column:1/-1; }
+.impactStat b { font-size:24px; }
+.impactLabels { margin:19px 0 4px; padding-inline-end:25px; font-size:14px; color:#624856; }
+.impactLabels strong { color:var(--ink); }
+.impactRow {
+  display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(24px,auto) 16px;
+  gap:9px; width:100%; min-height:48px; text-align:start; font-size:14px;
+  border-bottom:1px solid var(--line);
+}
+.impactRow b { text-align:end; }
+.allActivities { min-height:44px; margin-top:4px; }
+.allActivities .icon { transform:rotate(90deg); }
+.allActivities[aria-expanded=true] .icon { transform:rotate(-90deg); }
+.impactRow[aria-expanded=true] { color:var(--wine); border-color:transparent; }
+.impactRow meter { appearance:none; width:100%; background:#f7e8eb; height:8px; border:none; border-radius:12px; }
+.impactRow meter::-webkit-meter-bar { background:#f7e8eb; border:none; height:8px; }
+.impactRow meter::-webkit-meter-optimum-value { background:#c44865; border-radius:12px; }
+.impactRow meter::-moz-meter-bar { background:#c44865; border-radius:12px; }
+#dailyImpact [data-do=impactFilter] .icon { width:16px; height:16px; }
+#dailyImpact [data-do=impactFilter][aria-expanded=true] .icon { transform:rotate(90deg); }
+#dailyImpact > small { display:block; margin-top:12px; font-size:14px; }
+#dailyImpact .secondary { min-height:44px; margin-top:16px; }
+#dailyImpact :is(button,select) { scroll-margin-block:14px 90px; }
+.impactDates { margin:6px 0 10px; padding:6px 14px; border-radius:16px; background:#fcf6f6; }
+.impactDates .impactDate:first-child { border-top:0; }
+.impactDates .link,.cycleDetail .link { min-height:44px; width:100%; justify-content:start; gap:9px; }
+.impactDates .link .icon:last-child,.cycleDetail .link .icon:last-child { margin-inline-start:auto; }
+@container (max-width:320px) {
+  .impactStat { padding:10px; }
+  .impactPeriod { font-size:13px; }
+  .impactRow { gap:6px; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 25px 16px; }
+}
+/* Cycle details */
+#cycleView .body { grid-template-columns:minmax(0,1fr); }
+.cyclePanel { container-type:inline-size; }
+.cycleHeading .tool { width:44px; height:44px; }
+.cycleTools { gap:9px; margin-block:2px; }
+.cycleMode { flex:1; display:flex; background:#f6f1f3; border-radius:14px; padding:3px; }
+.cycleMode button { flex:auto; font-size:14px; min-height:40px; padding:3px 6px; border-radius:12px; color:#6f5763; }
+.cycleMode button[aria-pressed=true] { background:white; box-shadow:0 1px 5px #6630461c; color:var(--wine); }
+#cycleMeasure { width:auto; max-width:42%; min-height:44px; padding:7px; color:var(--wine); font-size:14px; font-weight:600; }
+.cycleGrid .cycleCell { min-height:46px; }
+.cycleGrid .cycleCell.unlogged:not([aria-pressed=true]) { background:#faf7f8; }
+.cycleGrid .cycleCell[aria-pressed=true] { background:#ffeff3; color:#932346; }
+.cycleDetail { background:linear-gradient(115deg,#fff1f2,#faf5fc); padding:14px 16px 5px; border-radius:16px; }
+.cycleStamp { color:#792445; font-size:14px; font-weight:600; }
+.cycleReading { align-items:baseline; margin-top:7px; font-size:14px; color:#624456; }
+.cycleReading strong { color:#412639; font-weight:600; text-align:end; }
+.cycleDetail .link { margin-top:6px; border-top:1px solid #eedee4; }
+.cyclePanel summary { color:var(--wine); cursor:pointer; padding-block:11px; font-size:14px; font-weight:600; }
+.otherReadings { margin-bottom:-3px; }
+.otherReadings[open] { margin-bottom:12px; }
+.otherReadings[open] summary { padding-bottom:0; }
+.cycleHelp summary { color:#65515f; }
+.cycleHelp small,.recordedDates > small { color:#66505e; font-size:14px; }
+.recordedDates > small { display:block; margin-bottom:10px; }
+.recordedDate { grid-template-columns:auto minmax(0,1fr) 18px; }
+.recordedDate[aria-current] { color:var(--wine); }
+.recordedDate strong { font-size:14px; font-weight:550; text-align:end; }
+.noReadings { padding:18px; background:var(--paper); border-radius:14px; text-align:center; }
+@container (max-width:330px) {
+  .cycleTools { flex-wrap:wrap; }
+  .cycleMode { flex-basis:100%; }
+  #cycleMeasure { width:100%; max-width:none; }
+  .cycleDetail { padding-inline:12px; }
+  .recordedDate { font-size:14px; gap:8px; }
+}
