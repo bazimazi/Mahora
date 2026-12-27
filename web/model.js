@@ -1,0 +1,138 @@
+// Date keys are local civil dates. UTC arithmetic keeps DST out of day counts.
+export const todayKey = (now = new Date()) =>
+  [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+export const dateOf = (key) => new Date(key + 'T00:00:00Z');
+export const add = (key, days) => new Date(+dateOf(key) + days * 86400000).toISOString().slice(0, 10);
+export const diff = (later, earlier) => (+dateOf(later) - dateOf(earlier)) / 86400000;
+export const valid = (key) =>
+  typeof key === 'string' &&
+  /^\d{4}-\d\d-\d\d$/.test(key) &&
+  key >= '1900-01-01' &&
+  Number.isFinite(+dateOf(key)) &&
+  add(key, 0) === key;
+export const moods = ['Great', 'Good', 'Okay', 'Low', 'Awful'];
+export const flows = ['Spotting', 'Light', 'Medium', 'Heavy', 'Very heavy', 'Period'];
+export const symptoms = [
+  'Cramps',
+  'Bloating',
+  'Headache',
+  'Backache',
+  'Tender breasts',
+  'Acne',
+  'Fatigue',
+  'Nausea',
+  'Cravings',
+  'Insomnia',
+  'Anxiety',
+  'Irritability',
+  'Dizziness',
+  'Diarrhea',
+  'Constipation',
+  'Hot flashes',
+];
+export const blank = () => ({ version: 1, days: {}, usual: 0, estimates: true, monday: false });
+export const bleeding = (entry) => Boolean(entry?.flow && entry.flow !== 'Spotting');
+export const isUsual = (n) => Number.isInteger(n) && (n === 0 || (n >= 10 && n <= 120));
+
+export function validate(data) {
+  const fail = () => {
+    throw Error('Invalid Mahora data');
+  };
+  if (
+    data?.version !== 1 ||
+    !isUsual(data.usual) ||
+    typeof data.estimates !== 'boolean' ||
+    typeof data.monday !== 'boolean' ||
+    !data.days ||
+    data.days.constructor !== Object
+  )
+    fail();
+  for (const [key, day] of Object.entries(data.days)) {
+    if (!valid(key) || !day || day.constructor !== Object) fail();
+    for (const [field, value] of Object.entries(day)) {
+      const ok = {
+        mood: () => moods.includes(value),
+        flow: () => flows.includes(value),
+        symptoms: () =>
+          Array.isArray(value) &&
+          new Set(value).size === value.length &&
+          value.every((x) => symptoms.includes(x)),
+        note: () => typeof value === 'string' && value.length <= 3000,
+        pain: () => Number.isInteger(value) && value >= 0 && value <= 10,
+      };
+      if (!Object.hasOwn(ok, field) || !ok[field]()) fail();
+    }
+  }
+  return data;
+}
+
+export function setDay(data, key, day) {
+  const clean = Object.fromEntries(
+    Object.entries(day).filter(([, v]) => v != null && v !== '' && (!Array.isArray(v) || v.length)),
+  );
+  if (Object.keys(clean).length) data.days[key] = clean;
+  else delete data.days[key];
+}
+
+// Setting a range never invents intensity or overwrites an existing measured flow.
+export function setPeriod(data, start, end, today, remove = false) {
+  if (!valid(start) || !valid(end) || start > end || end > today || diff(end, start) > 365)
+    throw Error('Choose up to 366 days, ending today or earlier.');
+  for (let d = start; d <= end; d = add(d, 1)) {
+    const day = data.days[d] || {};
+    if (remove === bleeding(day)) setDay(data, d, { ...day, flow: remove ? null : 'Period' });
+  }
+}
+
+// A retained boundary may carry intensity that the range editor cannot reconstruct.
+export function revisePeriod(data, original, start, end, today) {
+  setPeriod(data, start, end, today);
+  if (!original) return;
+  for (let d = original.start; d <= original.end; d = add(d, 1)) {
+    if (d >= start && d <= end) continue;
+    const day = data.days[d];
+    if (bleeding(day)) setDay(data, d, { ...day, flow: null });
+  }
+}
+
+export function analyze(data, today) {
+  const periods = [];
+  const entries = Object.keys(data.days)
+    .filter((d) => d <= today)
+    .sort();
+  for (const key of entries) {
+    if (!bleeding(data.days[key])) continue;
+    const last = periods.at(-1);
+    if (last && diff(key, last.end) === 1) {
+      last.end = key;
+      last.length++;
+    } else periods.push({ start: key, end: key, length: 1 });
+  }
+  const last = periods.at(-1);
+  const cycles = periods.slice(1).map((p, i) => diff(p.start, periods[i].start));
+  const recent = cycles.slice(-6).sort((a, b) => a - b);
+  const n = recent.length;
+  const median = n ? Math.round((recent[Math.floor(n / 2)] + recent[Math.floor((n - 1) / 2)]) / 2) : 0;
+  const day = last && diff(today, last.start) + 1;
+  let window, reason;
+  if (!data.estimates) reason = 'Estimates are off in Settings.';
+  else if (!last) reason = 'Add a period to start tracking.';
+  else if (!n && !data.usual)
+    reason = 'Log another period or enter your usual cycle length in Settings.';
+  else if (n && (recent[0] < 10 || recent.at(-1) > 120 || recent.at(-1) - recent[0] > 14))
+    reason =
+      'Recent start dates are too far apart or variable for a useful estimate. Check for missing days.';
+  else {
+    const center = median || data.usual;
+    const low = Math.min(center - 3, recent[0] ?? center);
+    const high = Math.max(center + 3, recent.at(-1) ?? center);
+    if (day > high + 1 || last.length >= low)
+      reason = 'Check your last period dates. There’s no current estimate.';
+    else window = { from: add(last.start, low), to: add(last.start, high), center, count: n };
+  }
+  return { periods, cycles, last, day, window, reason, entries, median };
+}

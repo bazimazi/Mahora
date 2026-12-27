@@ -1,0 +1,494 @@
+import {
+  add,
+  analyze,
+  blank,
+  flows,
+  revisePeriod,
+  setDay,
+  symptoms,
+  todayKey,
+  valid,
+  validate,
+} from './model.js';
+import { makeKey, openVault, seal } from './vault.js';
+import { brand, btn, care, esc, fmt, history, method, moodRow, tool, view } from './views.js';
+import { icon } from './icons.js';
+
+const $ = (selector) => document.querySelector(selector);
+const root = $('#root'),
+  dialog = $('dialog');
+const key = 'mahora-v1';
+let snapshot,
+  data,
+  secret,
+  stats,
+  toastTimer,
+  idle,
+  deadline,
+  busy = false,
+  limit = 30;
+let today = todayKey(),
+  selected = today,
+  month = today.slice(0, 7),
+  page = 'Today';
+const state = () => ({ today, selected, month, page, data, stats, secret });
+const current = () => (page === 'Calendar' ? selected : today);
+const go = (d) => {
+  selected = d;
+  month = d.slice(0, 7);
+};
+const notify = (message) => {
+  clearTimeout(toastTimer);
+  $('#toast').textContent = message;
+  toastTimer = setTimeout(() => ($('#toast').textContent = ''), 3200);
+};
+const render = () => {
+  stats = analyze(data, today);
+  root.innerHTML = view(state());
+  limit = 30;
+};
+function show(title, contents, save = '', id = '') {
+  dialog.innerHTML = `<form id="${id}" autocomplete="off">
+    <div class="row modalhead"><h2 id="title">${title}</h2>${tool('close', 'close', 'Close')}</div>
+    <div class="body">${contents}<div role="alert" class="error"></div></div>
+    ${save ? `<div class="end">${btn('close', 'Cancel', 'secondary')}<button class="primary">${save}</button></div>` : ''}</form>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+const field = (name, label, value) =>
+  `<label>${label}<input type="date" name="${name}" required min="1900-01-01" max="${today}" value="${value}"></label>`;
+const pass = (newPass = false) =>
+  `<label>Passphrase<input name="password" type="password" required autocomplete="${newPass ? 'new' : 'current'}-password" ${newPass ? 'minlength="12"' : ''}></label>${newPass ? '<label>Repeat passphrase<input name="repeat" type="password" required autocomplete="new-password"></label><p>Use at least 12 characters. Keep it safe. There is no recovery if you forget it.</p>' : ''}`;
+
+function entry(d, focus) {
+  const day = data.days[d] || {};
+  const choices = (name, values) =>
+    `<div class="chips">${values
+      .map((v) =>
+        btn(
+          'choose',
+          v,
+          'chip',
+          `name="${name}" value="${v}" aria-pressed="${name === 'symptoms' ? !!day.symptoms?.includes(v) : day[name] === v}"`,
+        ),
+      )
+      .join('')}</div>`;
+  show(
+    day === data.days[d] ? 'Edit entry' : 'Log entry',
+    `
+    ${field('date', 'Date', d)}
+    <section id="flow"><h3>Flow</h3>${choices('flow', flows)}<small>Choose Period for unspecified flow. Spotting won’t start a cycle.</small></section>
+    <section><h3>Mood</h3>${moodRow(day.mood)}</section>
+    <section id="symptoms"><h3>Symptoms</h3>${choices('symptoms', symptoms)}</section>
+    <section id="pain"><h3>Pain level</h3>${choices(
+      'pain',
+      Array.from({ length: 11 }, (_, i) => i),
+    )}<small>0 is no pain. 10 is the worst imaginable.</small></section>
+    <label id="notes">Notes<textarea name="note" rows="3" maxlength="3000" spellcheck="false" placeholder="Anything you’d like to remember?">${esc(day.note || '')}</textarea></label>
+    ${data.days[d] ? btn('delete', icon('trash') + 'Delete entry', 'danger', `value="${d}"`) : ''}`,
+    'Save entry',
+    'entry',
+  );
+  if (focus) {
+    $('#' + focus).scrollIntoView({ block: 'center' });
+    if (focus === 'notes') $('textarea').focus();
+  }
+  const input = dialog.querySelector('[name=date]');
+  input.onchange = () => {
+    if (!input.validity.valid) return;
+    const next = input.value;
+    if (next === d) return;
+    if (dirty && !window.confirm('Discard your changes and open the other date?')) {
+      input.value = d;
+      return;
+    }
+    entry(next);
+  };
+  let dirty = false;
+  dialog.querySelector('form').oninput = (e) => {
+    if (e.target !== input) dirty = true;
+  };
+  dialog.querySelector('form').onclick = (e) => {
+    if (e.target.closest('[aria-pressed]')) dirty = true;
+  };
+}
+function period(d) {
+  const p = stats.periods.find((p) => p.start <= d && p.end >= d);
+  show(
+    p ? 'Edit period' : 'Log period',
+    `<p>Mark the days you had your period. If it’s still going, log through today.</p>
+    ${field('start', 'First day', p?.start || d)}${field('end', 'Last day logged', p?.end || d)}
+    <p id="interval"></p><small>Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.</small>
+    <label>Usual cycle length in days (optional)<input type="number" name="usual" min="10" max="120" value="${data.usual || ''}" placeholder="If known, e.g. 29"></label>
+    ${p ? btn('removePeriod', icon('trash') + 'Remove period', 'danger', `value="${p.start}"`) : ''}`,
+    'Save period',
+    'period',
+  );
+  const form = $('#period');
+  form.dataset.start = p?.start || '';
+  const { start, end } = form.elements;
+  const update = () => {
+    if (start.value > end.value) end.value = start.value;
+    end.min = start.value;
+    const n = (end.valueAsNumber - start.valueAsNumber) / 86400000 + 1;
+    $('#interval').textContent = n > 0 ? n + ' day' + (n === 1 ? '' : 's') + ' of flow' : '';
+  };
+  let endChosen = !!p;
+  start.onchange = () => {
+    if (!endChosen) end.value = start.value;
+    update();
+  };
+  end.onchange = () => {
+    endChosen = true;
+    update();
+  };
+  update();
+}
+function settings() {
+  const option = (name, label) =>
+    `<label class="option"><input name="${name}" type="checkbox" ${data[name] ? 'checked' : ''}>${label}</label>`;
+  show(
+    'Settings',
+    `<h3>Cycle & calendar</h3>
+    <label>Usual cycle length in days (optional)<input name="usual" type="number" min="10" max="120" value="${data.usual || ''}" placeholder="Leave blank if unknown"></label>
+    ${option('estimates', 'Show next period estimates')}${option('monday', 'Start weeks on Monday')}
+    <h3>Privacy & data</h3>
+    <p>Records stay in this app or browser profile. No account, sync or analytics. Clearing site data or uninstalling can erase your records.</p>
+    <p>${secret ? 'Passphrase encryption is on. Mahora locks after five inactive minutes. Unsaved edits are discarded.' : 'Records are unencrypted by default. Anyone with access to this profile may see them. Enable protection before logging sensitive information.'}</p>
+    <div class="stack">${btn(secret ? 'disable' : 'enable', icon('lock') + (secret ? 'Turn off protection' : 'Protect with a passphrase'), 'secondary')}
+    ${btn('backup', 'Create encrypted backup', 'secondary')}${btn('restore', 'Restore from backup', 'secondary')}
+    ${btn('erase', 'Erase all data', 'danger')}</div>`,
+    'Save settings',
+    'settings',
+  );
+}
+const confirmAction = (title, message, action, value = '') =>
+  show(
+    title,
+    `<p>${message}</p><div class="end">${btn('close', 'Cancel', 'secondary')}${btn(action, title, 'primary', `value="${value}"`)}</div>`,
+  );
+function locked() {
+  clearTimeout(idle);
+  secret = data = stats = null;
+  dialog.close();
+  dialog.innerHTML = '';
+  page = 'Today';
+  go(today);
+  root.innerHTML = `<main class="gate card">${brand}<h1>Welcome back</h1><form id="unlock">${pass()}<div class="error" role="alert"></div><button class="primary">Unlock</button></form>${btn('erase', 'Erase local data', 'danger')}</main>`;
+}
+function restartTimer() {
+  if (!secret) return;
+  clearTimeout(idle);
+  deadline = Date.now() + 300000;
+  idle = setTimeout(() => {
+    if (busy) restartTimer();
+    else locked();
+  }, 300000);
+}
+for (const event of ['pointerdown', 'keydown', 'wheel'])
+  document.addEventListener(event, restartTimer, { passive: true });
+
+async function commit(next, message, nextSecret = secret) {
+  const value = next
+    ? JSON.stringify(nextSecret ? await seal(validate(next), nextSecret) : validate(next))
+    : null;
+  const write = () => {
+    if (localStorage.getItem(key) !== snapshot)
+      throw Error('Another window has made changes. Reload before editing.');
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  };
+  if (navigator.locks) await navigator.locks.request(key, write);
+  else write();
+  snapshot = value;
+  data = next || blank();
+  secret = nextSecret;
+  clearTimeout(idle);
+  restartTimer();
+  dialog.close();
+  dialog.innerHTML = '';
+  render();
+  notify(message);
+}
+function toggle(button) {
+  const on = button.getAttribute('aria-pressed') === 'true';
+  if (button.name !== 'symptoms') {
+    const group = button.closest('.chips,.moods');
+    group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  }
+  button.setAttribute('aria-pressed', String(!on));
+}
+
+async function act(button) {
+  const action = button.dataset.do,
+    value = button.value;
+  switch (action) {
+    case 'page':
+      page = value;
+      go(today);
+      window.scrollTo(0, 0);
+      break;
+    case 'date':
+    case 'pastPeriod':
+      page = 'Calendar';
+      go(value);
+      break;
+    case 'prev':
+    case 'next': {
+      const d = month + '-01';
+      if (action === 'prev' && month > '1900-01') go(add(d, -1).slice(0, 7) + '-01');
+      if (action === 'next' && month < '9999-12') go(add(d, 32).slice(0, 7) + '-01');
+      break;
+    }
+    case 'now':
+      go(today);
+      break;
+    case 'history':
+      return entry(value);
+    case 'log':
+      return entry(current() > today ? today : current());
+    case 'entry':
+      return entry(current());
+    case 'symptoms':
+    case 'pain':
+    case 'notes':
+    case 'flow':
+      return entry(today, action);
+    case 'period':
+      return period(current());
+    case 'method':
+      return show('Tracking guide', `<div class="prose">${method}${care}</div>`);
+    case 'settings':
+      return settings();
+    case 'more':
+      limit += 30;
+      $('#results').innerHTML = history(state(), $('#search').value, limit);
+      return;
+    case 'close':
+      dialog.close();
+      return;
+    case 'choose':
+      return toggle(button);
+    case 'mood': {
+      if (dialog.open) return toggle(button);
+      const next = structuredClone(data),
+        day = next.days[today] || {};
+      setDay(next, today, { ...day, mood: day.mood === value ? null : value });
+      return commit(next, day.mood === value ? 'Mood cleared' : 'Mood saved');
+    }
+    case 'delete':
+      return confirmAction(
+        'Delete entry',
+        'Remove all data for ' + fmt(value, 'day') + '? This can split a period.',
+        'confirmedDelete',
+        value,
+      );
+    case 'confirmedDelete': {
+      const next = structuredClone(data);
+      delete next.days[value];
+      return commit(next, 'Entry deleted');
+    }
+    case 'removePeriod':
+      return confirmAction(
+        'Remove period',
+        'Remove flow from this period? Other daily details will stay.',
+        'confirmedRemove',
+        value,
+      );
+    case 'confirmedRemove': {
+      const next = structuredClone(data);
+      const end = stats.periods.find((p) => p.start === value).end;
+      for (let d = value; d <= end; d = add(d, 1)) setDay(next, d, { ...next.days[d], flow: null });
+      return commit(next, 'Period removed');
+    }
+    case 'lock':
+      return locked();
+    case 'enable':
+      return show('Protect your records', pass(true), 'Enable protection', 'enable');
+    case 'disable':
+      return confirmAction(
+        'Turn off protection',
+        'Your records will be stored without passphrase encryption.',
+        'confirmedDisable',
+      );
+    case 'confirmedDisable':
+      return commit(data, 'Protection disabled', null);
+    case 'erase':
+      return show(
+        'Erase all data',
+        `<p>This permanently removes all records and settings in this profile. Separate backups will remain. Type ERASE to continue.</p><label>Confirmation<input required name="confirm" pattern="ERASE"></label>`,
+        'Erase everything',
+        'erase',
+      );
+    case 'backup':
+      return show(
+        'Encrypted backup',
+        '<p>Choose a passphrase for this backup. You’ll need it to restore the file on any device.</p>' +
+          pass(true),
+        'Save backup',
+        'backup',
+      );
+    case 'restore':
+      return show(
+        'Restore a backup',
+        `<p>This replaces all local records and settings. The backup passphrase becomes your app lock.</p>
+      <label>Mahora backup<input type="file" name="file" required></label>${pass()}<label class="option"><input type="checkbox" required>Replace all records on this device</label>`,
+        'Restore',
+        'restore',
+      );
+  }
+  render();
+}
+
+async function submit(form) {
+  const f = new FormData(form);
+  const password = f.get('password');
+  if (f.has('repeat') && password !== f.get('repeat')) throw Error('The passphrases do not match.');
+  const next = structuredClone(data);
+  switch (form.id) {
+    case 'entry': {
+      const chosen = (selector) =>
+        [...form.querySelectorAll(selector + '[aria-pressed=true]')].map((b) => b.value);
+      const [pain] = chosen('[name=pain]');
+      const d = f.get('date');
+      if (!valid(d) || d > today) throw Error('Check the entry date.');
+      setDay(next, d, {
+        mood: chosen('.mood')[0],
+        flow: chosen('[name=flow]')[0],
+        symptoms: chosen('[name=symptoms]'),
+        pain: pain == null ? null : Number(pain),
+        note: f.get('note').trim(),
+      });
+      if (!next.days[d]) throw Error('Add a detail to save, or delete an existing entry.');
+      if (page === 'Calendar') go(d);
+      return commit(next, 'Entry saved');
+    }
+    case 'period': {
+      const a = f.get('start'),
+        b = f.get('end');
+      const original = stats.periods.find((p) => p.start === form.dataset.start);
+      revisePeriod(next, original, a, b, today);
+      next.usual = Number(f.get('usual'));
+      if (page === 'Calendar') go(a);
+      return commit(next, 'Period saved');
+    }
+    case 'settings':
+      next.estimates = f.has('estimates');
+      next.monday = f.has('monday');
+      next.usual = Number(f.get('usual'));
+      return commit(next, 'Settings saved');
+    case 'erase':
+      page = 'Today';
+      go(today);
+      return commit(null, 'Local data erased', null);
+    case 'enable':
+      return commit(data, 'Protection enabled', await makeKey(password));
+    case 'unlock': {
+      let result;
+      try {
+        result = await openVault(JSON.parse(snapshot), password);
+      } catch {
+        throw Error('Cannot unlock. Check the passphrase or backup.');
+      }
+      data = result.data;
+      secret = result.secret;
+      restartTimer();
+      render();
+      return;
+    }
+    case 'backup': {
+      const text = JSON.stringify(await seal(data, await makeKey(password)));
+      if (window.MahoraFiles) window.MahoraFiles.save(text);
+      else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        a.download = 'Mahora-' + today + '.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      }
+      dialog.close();
+      return;
+    }
+    case 'restore': {
+      const file = f.get('file');
+      if (file.size > 10000000) throw Error('Backup is too large.');
+      let result;
+      try {
+        result = await openVault(JSON.parse(await file.text()), password);
+      } catch {
+        throw Error('Check the backup file and passphrase. No records changed.');
+      }
+      if (Object.keys(result.data.days).some((d) => d > today))
+        throw Error('Backup contains future entries. Check your device date.');
+      page = 'Today';
+      go(today);
+      return commit(result.data, 'Backup restored and locked with its passphrase', result.secret);
+    }
+  }
+}
+async function run(fn) {
+  if (busy) return;
+  busy = true;
+  try {
+    await fn();
+  } catch (e) {
+    const message =
+      e instanceof DOMException ? 'Unable to save. Check storage space and permissions.' : e.message;
+    const alert = dialog.open ? $('dialog .error') : $('#root .error');
+    if (alert) {
+      alert.textContent = message;
+      alert.scrollIntoView({ block: 'center' });
+    } else notify(message);
+  } finally {
+    busy = false;
+  }
+}
+document.addEventListener('click', (e) => {
+  const target = e.target.closest('[data-do]');
+  if (target) run(() => act(target));
+});
+document.addEventListener('submit', (e) => {
+  e.preventDefault();
+  run(() => submit(e.target));
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'search') {
+    limit = 30;
+    $('#results').innerHTML = history(state(), e.target.value);
+  }
+});
+dialog.addEventListener('close', () => {
+  if (!dialog.open) dialog.innerHTML = '';
+});
+window.addEventListener('storage', (e) => {
+  if (e.key === key || e.key === null) location.reload();
+});
+function refreshDate() {
+  if (secret && Date.now() >= deadline && !busy) locked();
+  if (today !== todayKey() && !busy && !dialog.open) {
+    today = todayKey();
+    go(today);
+    if (data) render();
+  }
+}
+setInterval(refreshDate, 30000);
+document.addEventListener('visibilitychange', refreshDate);
+function init() {
+  try {
+    snapshot = localStorage.getItem(key);
+    const stored = JSON.parse(snapshot);
+    if (stored?.format === 'mahora-1') return locked();
+    data = snapshot ? validate(stored) : blank();
+  } catch {
+    root.innerHTML = `<main class="gate card">${brand}<h2>Records unavailable</h2><p>Check storage permissions or restore an encrypted backup. Existing data hasn’t been overwritten.</p>${btn('restore', 'Restore from backup', 'secondary')}</main>`;
+    return;
+  }
+  render();
+}
+init();
+if (
+  'serviceWorker' in navigator &&
+  !['appassets.androidplatform.net', 'mahora.local'].includes(location.hostname)
+) {
+  navigator.serviceWorker.register('./sw.js').catch(() => notify('Offline access unavailable'));
+}

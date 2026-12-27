@@ -1,0 +1,237 @@
+import { dateOf, add, diff, moods, bleeding } from './model.js';
+import { icon, face } from './icons.js';
+
+export const esc = (s) =>
+  String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+const formatters = {};
+export function fmt(key, pattern = 'short') {
+  const formats = {
+    short: { month: 'short', day: 'numeric' },
+    month: { month: 'long', year: 'numeric' },
+    full: { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' },
+    day: { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' },
+  };
+  formatters[pattern] ??= new Intl.DateTimeFormat('en-US', { ...formats[pattern], timeZone: 'UTC' });
+  return formatters[pattern].format(dateOf(key));
+}
+export const range = (a, b) =>
+  a === b ? fmt(a) : fmt(a) + ' – ' + (a.slice(0, 7) === b.slice(0, 7) ? Number(b.slice(-2)) : fmt(b));
+export const brand = '<div class="brand"><img width="39" height="39" src="mark.svg" alt="">Mahora</div>';
+export const btn = (action, label, cls = '', attrs = '') =>
+  `<button type="button" class="${cls}" data-do="${action}" ${attrs}>${label}</button>`;
+export const tool = (action, name, label) =>
+  btn(action, icon(name), 'tool', `aria-label="${label}" title="${label}"`);
+export const pages = ['Today', 'Calendar', 'Insights', 'Journal'];
+export const moodRow = (mood) =>
+  `<div class="moods">${moods.map((m, i) => btn('mood', face(i) + m, 'mood', `value="${m}" aria-pressed="${m === mood}"`)).join('')}</div>`;
+const count = (n) => n + ' day' + (n === 1 ? '' : 's');
+
+function calendar({ month, today, data, stats, selected, page }) {
+  const big = page === 'Calendar';
+  const first = month + '-01';
+  const offset = (dateOf(first).getUTCDay() + (data.monday ? 6 : 0)) % 7;
+  const days = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
+  const cells = [];
+  for (let i = -offset; i < Math.ceil((days + offset) / 7) * 7 - offset; i++) {
+    const d = add(first, i);
+    const day = data.days[d];
+    const period = bleeding(day);
+    const predicted = stats.window && d >= stats.window.from && d <= stats.window.to && !period;
+    const other = i < 0 || i >= days;
+    const marked = day && (!period || Object.keys(day).length > 1);
+    const label = [
+      fmt(d, 'full'),
+      d === today ? 'Today' : '',
+      period ? 'Period' : '',
+      predicted ? 'Estimated start' : '',
+      marked ? 'Entry' : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    cells.push(
+      btn(
+        'date',
+        `<span>${Number(d.slice(-2))}</span>`,
+        `date ${other ? 'other' : ''} ${period ? 'period' : ''} ${predicted ? 'forecast' : ''} ${d === today ? 'today' : ''} ${marked ? 'marked' : ''} ${big && d === selected ? 'selected' : ''}`,
+        `value="${d}" aria-label="${label}" ${d < '1900-01-01' ? 'disabled' : ''}`,
+      ),
+    );
+  }
+  return `<section class="card calendar ${big ? 'expanded' : ''}">
+    <div class="row"><h2>${fmt(first, 'month')}</h2><div class="arrows">
+    ${month !== today.slice(0, 7) ? btn('now', 'Today', 'link') : ''}
+    ${tool('prev', 'left', 'Previous month')}${tool('next', 'right', 'Next month')}</div></div>
+    <div class="grid">${(data.monday ? 'Mo Tu We Th Fr Sa Su' : 'Su Mo Tu We Th Fr Sa')
+      .split(' ')
+      .map((s) => `<span class="weekday">${s}</span>`)
+      .join('')}${cells.join('')}</div>
+    <div class="legend"><span><i></i>Period</span>${data.estimates ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>
+  </section>`;
+}
+
+function hero({ stats, today, data }) {
+  const { day, last, window: w, reason } = stats;
+  let title = 'Track your cycle';
+  let copy = 'Log your last period to start learning your cycle patterns.';
+  if (last) {
+    title = `Cycle day ${day}`;
+    copy = w
+      ? `Next period may start <strong>${range(w.from, w.to)}</strong>.<br>${w.count ? 'Based on ' + w.count + ' recent cycle' + (w.count === 1 ? '' : 's') : 'Based on your usual cycle length'}.`
+      : reason;
+  }
+  return `<section class="hero">
+    <div class="eyebrow">${icon('drop')} My cycle</div><h2>${title}</h2>
+    <p>${copy}</p><div class="actions">${btn('period', icon('plus') + (bleeding(data.days[today]) ? 'Edit period' : 'Log period'), 'primary')}
+    ${last ? tool('method', 'info', 'About cycle estimates') : ''}</div>
+  </section>`;
+}
+function dashboard(state) {
+  const day = state.data.days[state.today] || {};
+  return `<div class="dashboard">
+    ${hero(state)}
+    ${calendar(state)}
+    <section class="card checkin"><div class="row"><h2>How are you feeling?</h2>${btn('entry', 'Full check-in ' + icon('arrow'), 'link')}</div>
+    ${moodRow(day.mood)}
+    <div class="symptoms"><div class="row"><h3>Symptoms</h3>${btn('symptoms', icon('plus') + ' Add symptoms', 'link')}</div>
+    ${day.symptoms?.length ? `<div class="tags">${day.symptoms.map((s) => `<span>${s}</span>`).join('')}</div>` : '<p>No symptoms logged today</p>'}</div></section>
+    <section class="card quick"><h2>Quick log</h2>
+    ${[
+      ['drop', 'Flow', day.flow],
+      ['pulse', 'Pain', day.pain != null ? day.pain + '/10' : ''],
+      ['pen', 'Notes', day.note ? 'Edit note' : ''],
+    ]
+      .map(([ic, label, v]) =>
+        btn(
+          label.toLowerCase(),
+          `<span class="badge">${icon(ic)}</span>${label}<small>${v || ''}</small>${icon('right')}`,
+          'quickrow',
+        ),
+      )
+      .join('')}
+    </section></div>`;
+}
+export function summary(day) {
+  return [
+    day?.flow === 'Period' ? 'Period' : day?.flow,
+    day?.mood,
+    day?.pain != null ? 'Pain ' + day.pain + '/10' : '',
+    ...(day?.symptoms || []),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+function calendarView(state) {
+  const { selected: d, data, today, stats } = state;
+  const day = data.days[d];
+  const w = stats.window;
+  const period = stats.periods.find((p) => p.start <= d && p.end >= d);
+  return `<div class="split">${calendar(state)}<section class="card detail"><h2>${fmt(d, 'day')}</h2>
+    ${w && d >= w.from && d <= w.to ? '<p>Estimated period start window</p>' : ''}
+    ${day ? `<p>${summary(day)}</p><p class="note">${esc(day.note || '')}</p>` : '<p>' + (d > today ? 'You can log this day once it arrives.' : 'No entry for this day.') + '</p>'}
+    ${
+      d <= today
+        ? `<div class="stack">${btn('entry', icon(day ? 'pen' : 'plus') + (day ? 'Edit entry' : 'Log entry'), 'primary')}
+    ${btn('period', icon('drop') + (period ? 'Edit period' : 'Log period'), 'secondary')}</div>`
+        : ''
+    }
+    <div class="explain">${icon('info')}<span>Select a day to see its details. Estimates can shift and should never be used for contraception.</span></div></section></div>`;
+}
+export function history({ stats, data }, q = '', limit = 30) {
+  const query = q.trim().toLowerCase();
+  const keys = [];
+  for (let i = stats.entries.length - 1; i >= 0 && keys.length <= limit; i--) {
+    const d = stats.entries[i];
+    if (
+      !query ||
+      [d, fmt(d, 'full'), summary(data.days[d]), data.days[d].note]
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
+    )
+      keys.push(d);
+  }
+  return keys.length
+    ? keys
+        .slice(0, limit)
+        .map((d) => {
+          const day = data.days[d];
+          return btn(
+            'history',
+            `<span><b>${fmt(d, 'day')}</b><span>${summary(day)}</span>${day.note ? `<span class="excerpt">${esc(day.note)}</span>` : ''}</span>${icon('right')}`,
+            'entryrow',
+            `value="${d}"`,
+          );
+        })
+        .join('') + (keys.length > limit ? btn('more', 'Load more', 'secondary') : '')
+    : `<div class="empty">${icon('Journal')}<h2>${q ? 'No matching entries' : 'Your journal is ready'}</h2><p>${q ? 'Try another date, feeling or symptom.' : 'Keep a record of your flow, moods, symptoms and notes.'}</p>${q ? '' : btn('entry', icon('plus') + 'Log entry', 'primary')}</div>`;
+}
+function journal(state) {
+  return `<section class="card journal">${state.stats.entries.length ? `<label class="search">${icon('search')}<input type="search" id="search" placeholder="Search dates, symptoms and notes" aria-label="Search journal"></label>` : ''}<div id="results">${history(state)}</div></section>`;
+}
+
+export const method = `<h3>How estimates work</h3><p>Day 1 is the first logged day of a period. Consecutive flow days count as one period. Spotting is separate. A missing day splits a period.</p><p>We use the middle length (median) of up to six recent cycles, or your usual length until two starts are logged. The estimate spans at least three days either side and includes the shortest and longest recent cycles.</p><p>This planning range is unvalidated. Missed logs, hormonal changes, pregnancy and irregular cycles can make it unreliable. Never use it for contraception, fertility timing or diagnosis.</p>`;
+export const care = `<h3>When to seek care</h3><p>Talk with a clinician if bleeding disrupts your life, lasts more than seven days, occurs between periods, or comes with severe pain. Seek urgent medical help for severe or worsening pelvic pain that painkillers haven’t helped.</p><small>Sources · NHS, Heavy periods and Period pain</small>`;
+function trend(stats) {
+  if (stats.cycles.length < 2) return '';
+  const values = stats.cycles.slice(-6);
+  const max = Math.max(...values);
+  const starts = stats.periods.slice(-values.length - 1, -1);
+  return `<h3>Recent cycle lengths</h3><div class="trend" role="list" aria-label="Cycle length in days by start date">
+    ${values
+      .map((n, i) => {
+        const height = Math.max(1, Math.round((94 * n) / max));
+        return `<div role="listitem" aria-label="${fmt(starts[i].start, 'day')}, ${count(n)}"><b>${n}</b>
+        <svg aria-hidden="true" viewBox="0 0 32 94" preserveAspectRatio="none"><rect y="${94 - height}" width="32" height="${height}" rx="6"/></svg>
+        <small>${fmt(starts[i].start)}</small></div>`;
+      })
+      .join('')}</div>`;
+}
+function insights({ stats: s, data }) {
+  const counts = {};
+  for (const d of s.entries)
+    for (const symptom of data.days[d].symptoms || []) counts[symptom] = (counts[symptom] || 0) + 1;
+  const ordered = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  return `<div class="split"><div class="stack">
+    <section class="card"><div class="row"><h2>Cycle history</h2>${tool('method', 'info', 'About cycle estimates')}</div>
+    <div class="metrics"><div>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></div><div>Last period start<b>${s.last ? fmt(s.last.start) : '—'}</b></div></div>
+    <p>${s.window ? 'Estimated next start · ' + range(s.window.from, s.window.to) : s.reason}</p>
+    ${trend(s)}
+    ${
+      s.periods.length
+        ? `<table><thead><tr><th>Start</th><th>Flow logged</th><th>Cycle</th></tr></thead><tbody>${s.periods
+            .map(
+              (p, i) =>
+                `<tr><td>${btn('pastPeriod', fmt(p.start) + ', ' + p.start.slice(0, 4), 'link', `value="${p.start}"`)}</td><td>${count(p.length)}</td><td>${s.cycles[i] ? count(s.cycles[i]) : 'Current'}</td></tr>`,
+            )
+            .reverse()
+            .join('')}</tbody></table>`
+        : ''
+    }
+    ${btn('period', icon('plus') + 'Log period', 'secondary')}</section>
+    <section class="card"><h2>Symptom patterns</h2><p>${ordered.length ? 'Days reported across ' + s.entries.length + ' logged days.' : 'Log symptoms to see which ones recur most often.'}</p>
+    ${ordered.map(([label, n]) => `<div class="bar"><span>${label}</span><meter min="0" max="${s.entries.length}" value="${n}"></meter>${count(n)}</div>`).join('')}</section>
+    </div><div class="stack"><section class="card prose">${method}</section><section class="card prose">${care}</section></div></div>`;
+}
+export function view(state) {
+  const { page, secret, today } = state;
+  const nav = pages
+    .map((name) =>
+      btn(
+        'page',
+        icon(name) + name,
+        'navitem',
+        `value="${name}" ${page === name ? 'aria-current="page"' : ''}`,
+      ),
+    )
+    .join('');
+  return `<header><div class="wrap">${brand}<nav aria-label="Main">${nav}</nav>
+    <div class="actions">${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('settings', 'settings', 'Settings')}</div></div></header>
+    <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
+    ${btn('log', icon('plus') + 'Log entry', 'primary')}</div>
+    ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}
+    <footer>${btn('settings', icon('lock') + (secret ? 'Encrypted on this device' : 'Saved on this device'), 'muted')}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;
+}

@@ -1,0 +1,10 @@
+# Release integrity values must survive checkout on Windows.
+web/*.js text eol=lf
+web/*.css text eol=lf
+web/*.html text eol=lf
+web/*.webmanifest text eol=lf
+web/*.txt text eol=lf
+web/*.svg text eol=lf
+# These released assets contain mixed line endings covered by sw.js hashes.
+web/entry.js -text
+web/observation-icons.js -text

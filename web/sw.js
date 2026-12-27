@@ -1,0 +1,38 @@
+const cacheName = 'mahora-shell-v2';
+const shell = [
+  './',
+  'index.html',
+  'style.css',
+  'app.js',
+  'model.js',
+  'icons.js',
+  'views.js',
+  'vault.js',
+  'dawn.jpg',
+  'mark.svg',
+  'icon-192.png',
+  'icon-512.png',
+  'manifest.webmanifest',
+];
+self.addEventListener('install', (event) =>
+  event.waitUntil(caches.open(cacheName).then((c) => c.addAll(shell))),
+);
+self.addEventListener('activate', (event) =>
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys())
+        if (name.startsWith('mahora-shell-') && name !== cacheName) await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  ),
+);
+self.addEventListener('fetch', (event) => {
+  if (event.request.method === 'GET' && new URL(event.request.url).origin === self.location.origin)
+    event.respondWith(
+      caches
+        .open(cacheName)
+        .then(
+          async (c) => (await c.match(event.request, { ignoreSearch: true })) || fetch(event.request),
+        ),
+    );
+});
