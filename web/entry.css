@@ -812,6 +812,53 @@ dialog:has(> #checkEntry) { width: min(96%, 548px); max-height: 94dvh; }
 }
 .nextCheckin input { flex: none; margin: 0; }
 .nextCheckin small { display: block; font-size: 13px; font-weight: 450; color: #68525e; margin-top: 3px; }
+.draftActions [data-do=saveDraft]:has(bdi) { display: block; padding: 10px 14px; line-height: 1.4; }
+.moveCard {
+  display: grid;
+  gap: 10px;
+  border: 1px solid #e1d7ec;
+  border-radius: 20px;
+  padding: 14px;
+  background: #f7f3fb;
+}
+.moveCard .draftTarget { background: transparent; padding: 0; justify-content: flex-start; }
+.moveCard .draftTarget .icon { width: 23px; height: 23px; color: #72488a; }
+.moveCard .draftTarget div { display: grid; gap: 2px; }
+.moveCard small, .moveConflict { color: #614d6e; font-size: 14px; line-height: 1.45; }
+.moveCard .draftTarget bdi { font-size: 17px; }
+.moveCard .moveDraft {
+  border: 1px solid #cfbdda;
+  border-radius: 24px;
+  background: white;
+  color: #633d81;
+  font-size: 15px;
+  min-height: 46px;
+  padding: 7px 12px;
+  white-space: normal;
+}
+.moveDraft .icon, .moveNotice .icon { width: 18px; height: 18px; flex: none; }
+:root[dir=rtl] .moveDraft .icon { transform: scaleX(-1); }
+.moveUnavailable :is(.moveDraft,#moveHint) { display:none; }
+.moveConflict strong { display: block; margin-top: 4px; }
+.moveNotice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  background: #f4eff9;
+  color: #563a6e;
+  font-size: 14px;
+  line-height: 1.4;
+  gap: 8px;
+  padding-inline: 16px 10px;
+}
+.moveNotice .link { min-height: 44px; padding: 6px 9px; color: inherit; flex: none; }
+.moveDraft:disabled, .moveNotice button:disabled { opacity: .6; cursor: default; }
+.moveDraft:hover:not(:disabled) { background: #fefbff; border-color: #835b9d; }
+@media (max-height:680px) {
+  #entryReview .body { gap: 12px; }
+  .moveCard { gap: 6px; padding: 10px 12px; }
+}
 .priorEntrySaved {
   display: flex;
   align-items: center;

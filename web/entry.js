@@ -9,7 +9,7 @@ import { t, isFa, number, localize } from './language.js';
 import { pickerView, refreshSymptoms, revealSymptoms, searchSymptoms, setSymptomScope } from './symptom-picker.js';
 import { icon, face } from './icons.js';
 import { btn, esc } from './controls.js';
-import { readEntry } from './draft.js';
+import { canUndoMove, readEntry } from './draft.js';
 import { drop, paintReadings, updateAdvance } from './entry-readings.js';
 
 const minimum = '1900-01-01';
@@ -224,6 +224,10 @@ function updateLabel(node, value) {
 
 export function updateEntry(form) {
   const draft = readEntry(form);
+  if (form.moveOrigin && !canUndoMove(form,draft)) {
+    delete form.moveOrigin;
+    form.querySelector('.moveNotice')?.remove();
+  }
   const count = Object.values(draft).filter(v=>v != null).length;
   const text = isFa() ? number(count) + ' بخش تکمیل شده' : count + (count === 1 ? ' section filled' : ' sections filled');
   updateLabel(form.querySelector('.entryCount'), count ? text : t('Add any detail'));

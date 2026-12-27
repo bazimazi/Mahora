@@ -664,6 +664,14 @@ const labels = {
   'Save and switch dates': 'ذخیره و تغییر تاریخ',
   'Discard and switch dates': 'کنار گذاشتن تغییرات و رفتن به تاریخ دیگر',
   'Open next': 'تاریخ بعدی',
+  'Selected date': 'تاریخ انتخاب‌شده',
+  'Save on': 'ذخیره برای',
+  'and switch dates': 'و تغییر تاریخ',
+  'Move draft here': 'انتقال پیش‌نویس به این روز',
+  'Only the new answers above will move. Nothing is saved yet.': 'فقط پاسخ‌های جدید بالا منتقل می‌شوند. هنوز چیزی ذخیره نشده است.',
+  'This draft can’t move because the other day already has answers for these sections.': 'انتقال پیش‌نویس ممکن نیست چون برای بخش‌های زیر در آن روز پاسخ ثبت شده است.',
+  'This draft can no longer move. Keep editing to review your answers.': 'دیگر نمی‌توان این پیش‌نویس را منتقل کرد. برای بررسی پاسخ‌ها، ویرایش را ادامه دهید.',
+  'Draft moved from': 'پیش‌نویس منتقل شد از',
   'Save changes on the original date or discard them before opening another day.':
     'پیش از باز کردن روز دیگر، تغییرات را برای تاریخ اصلی ذخیره کنید یا آن‌ها را کنار بگذارید.',
   'Save these changes before closing the entry?':

@@ -29,7 +29,7 @@ import { offerPastAnswers, pastView, mountPastAnswers, applyPastAnswers } from '
 import { entryView, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay } from './entry.js';
 import { advanceDate } from './entry-readings.js';
 import { setSymptomScope } from './symptom-picker.js';
-import { readEntry, draftChanges, draftView } from './draft.js';
+import { readEntry, draftChanges, draftView, movePlan, canUndoMove } from './draft.js';
 import { journalChange, applyRevision, revisionView } from './undo.js';
 import {
   version,
@@ -277,8 +277,9 @@ function entry(d, focus, step, recovered) {
 function reviewDraft(editor, destination, resumed = false) {
   const changes = draftChanges(editor);
   if (!changes.length) return false;
+  const plan = destination && !incoming && movePlan(editor.initialEntry,readEntry(editor),data.days[destination]);
   show(resumed ? 'Unfinished entry' : 'Unsaved changes',
-    draftView(editor.entryDate, changes, destination, resumed), '', 'entryReview');
+    draftView(editor.entryDate, changes, destination, resumed, plan ? plan.conflicts || [] : undefined), '', 'entryReview');
   const review = $('#entryReview');
   review.editor = editor;
   review.destination = destination;
@@ -290,6 +291,29 @@ function reviewDraft(editor, destination, resumed = false) {
   return true;
 }
 
+function moveDraft(editor, destination, undo = false) {
+  if (!valid(destination) || destination > today || editor.entryDate > today) throw Error('Choose a date through today.');
+  const plan = movePlan(editor.initialEntry,readEntry(editor),data.days[destination]);
+  // Storage events can arrive after a click. Never rely on the eligibility
+  // check from when the user first opened the date switcher.
+  if (!plan?.answers || incoming || localStorage.getItem(key) !== snapshot ||
+      (undo && !canUndoMove(editor)))
+    throw Error('This draft can no longer move. Keep editing to review your answers.');
+  entry(destination,undefined,editor.guideStep);
+  const next = $('#entry');
+  for (const [field,value] of Object.entries(plan.answers)) {
+    if (field === 'note') next.elements.note.value = editor.elements.note.value;
+    else setAnswer(next,field,value);
+  }
+  updateEntry(next);
+  if (undo) return next.querySelector('.editingDate').focus({preventScroll:true});
+  next.moveOrigin = {date:editor.entryDate, answers:readEntry(next), note:next.elements.note.value};
+  next.querySelector('.modalhead').insertAdjacentHTML('afterend',
+    `<div class="moveNotice"><span role="status" tabindex="-1">${t('Draft moved from')} <bdi>${fmt(editor.entryDate,'dated')}</bdi></span>
+      ${btn('undoMove',icon('undo')+t('Undo'),'link')}</div>`);
+  next.querySelector('.moveNotice span').focus({preventScroll:true});
+}
+
 function restoreEditor(editor, focus) {
   dialog.replaceChildren(editor);
   if (incoming) showUpdateNotice();
@@ -298,7 +322,8 @@ function restoreEditor(editor, focus) {
   editor.querySelector('.entryContent').scrollTop = editor.fieldTop || 0;
   editor.querySelector('.entryWhen').scrollTop = editor.dateTop || 0;
   const previous = focus ? editor.querySelector(focus) : editor.lastInput;
-  const target = previous && !previous.closest('[hidden]') ? previous : editor.querySelector('.end .primary:not([hidden]),.guideNext:not([hidden])');
+  const target = previous?.getClientRects().length && !previous.disabled ? previous :
+    editor.querySelector('.editingDate');
   target.focus({ preventScroll: true });
   if (body.contains(target)) target.scrollIntoView({ block: 'nearest' });
 }
@@ -633,6 +658,9 @@ async function readLatest(raw) {
 function showUpdateNotice(again = false) {
   const form = dialog.querySelector('form');
   if (!form || !editors.has(form.id)) return;
+  form.querySelector('.moveCard')?.classList.add('moveUnavailable');
+  form.querySelector('.moveNotice')?.remove();
+  delete form.moveOrigin;
   let note = form.querySelector('.updateNotice');
   if (!note) {
     note = document.createElement('p');
@@ -855,8 +883,12 @@ function closeDialog() {
   const check = $('#checkEntry');
   if (check) return restoreEditor(check.editor,'[data-do=checkEntry]');
   const step = $('#entryReview, #confirmedDelete');
-  if (step?.editor) return restoreEditor(step.editor, step.id === 'confirmedDelete'
-    ? '[data-do=delete]' : step.destination ? '[name=date]:not([type=hidden]),.dateButton' : null);
+  if (step?.editor) {
+    if (step.id === 'confirmedDelete') return restoreEditor(step.editor,'[data-do=delete]');
+    if (!step.destination) return restoreEditor(step.editor);
+    const week = !step.editor.classList.contains('monthOpen') && matchMedia('(max-width:780px)').matches;
+    return restoreEditor(step.editor,week ? '.entryStrip [tabindex="0"]' : '[name=date]:not([type=hidden]),.dateButton');
+  }
   if ($('#entry') && reviewDraft($('#entry'))) return;
   const amounts = $('#flowDays');
   const returnTo = amounts?.previousPeriod || $('#periodReview')?.periodDraft.previous || $('#addPeriods')?.previousPeriod;
@@ -1536,6 +1568,10 @@ async function act(button) {
       }
       return requestLock();
     }
+    case 'moveDraft':
+      return moveDraft(button.form.editor,button.form.destination);
+    case 'undoMove':
+      return moveDraft(button.form,button.form.moveOrigin.date,true);
     case 'saveDraft': {
       const { editor, destination } = $('#entryReview');
       if (destination > today) throw Error('Choose a date through today.');
@@ -2093,6 +2129,8 @@ function updateDayNotice(form, editor) {
   const future = date > today;
   if (form.id === 'entry') {
     form.querySelector('.end .primary').disabled = future;
+    const undoMove = form.querySelector('[data-do=undoMove]');
+    if (undoMove) undoMove.disabled = future || editor.moveOrigin.date > today;
     form.querySelector('[data-do=checkEntry]').disabled = future;
     const past = form.querySelector('[data-do=pastAnswers]');
     if (past) past.disabled = future;
@@ -2102,6 +2140,8 @@ function updateDayNotice(form, editor) {
   } else if (form.id === 'entryReview') {
     const save = form.querySelector('[data-do=saveDraft]');
     if (save) save.disabled = future || form.destination > today;
+    const move = form.querySelector('[data-do=moveDraft]');
+    if (move) move.disabled = future || form.destination > today;
     form.querySelector('[data-do=discardDraft]').disabled = form.destination > today;
   }
   if (editor.openedOn === today && !future && !(form.destination > today)) return;
