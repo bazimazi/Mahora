@@ -2107,6 +2107,11 @@ input[type='checkbox'] {
   border-radius: 14px;
   background: var(--paper);
 }
+#fileStatus:not(:empty) {
+  display: block;
+  margin-block-start: 4px;
+  font-weight: 650;
+}
 #toast {
   position: fixed;
   bottom: 36px;

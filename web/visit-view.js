@@ -167,7 +167,7 @@ export function visitPreview({ result }) {
     </div>
     ${summaryPreview(result)}
     <pre id="reportText" tabindex="0" hidden></pre>
-    <div class="end"><p class="notice">The text file is unencrypted. Keep it private.${solar()?' <strong>Saved files use Gregorian dates.</strong>':''}</p>
+    <div class="end"><p class="notice">The text file is unencrypted. Keep it private.${solar()?' <strong>Saved files use Gregorian dates.</strong>':''}<span id="fileStatus" role="status"></span></p>
     ${btn('revise','Edit selection','secondary')}${btn('saveReport','Save text file','primary')}</div>`;
 }
 

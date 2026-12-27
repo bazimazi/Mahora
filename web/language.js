@@ -1,5 +1,11 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Visit summary saved.': 'خلاصهٔ ویزیت ذخیره شد.',
+  'Encrypted backup saved.': 'نسخهٔ پشتیبان رمزگذاری‌شده ذخیره شد.',
+  'Save cancelled.': 'ذخیره لغو شد.',
+  'Couldn’t save. Check the location and free space.': 'ذخیره انجام نشد. محل ذخیره و فضای خالی را بررسی کنید.',
+  'Download requested. Check your downloads.': 'درخواست دانلود ارسال شد. پوشهٔ دانلودها را بررسی کنید.',
+  'Try again': 'تلاش دوباره',
   'Leave Calendar?': 'از تقویم خارج می‌شوید؟',
   'Your selected period dates and flow amounts haven’t been saved.': 'تاریخ‌های قاعدگی و میزان خون‌ریزی انتخاب‌شده هنوز ذخیره نشده‌اند.',
   'Keep marking': 'ادامهٔ انتخاب',

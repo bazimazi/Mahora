@@ -119,6 +119,7 @@ const cover = screenCover({
     if (lockPending) return;
     if (checkExpiry()) return;
     cover.dismiss();
+    if (pendingFile?.outcome) finishFile(pendingFile.id, pendingFile.outcome);
     restartTimer();
     refreshDate();
   },
@@ -159,17 +160,18 @@ function forgetRevision() {
   $('.revisionAction')?.remove();
   if ($('#toast [data-do=revision]')) $('#toast').replaceChildren();
 }
-const notify = (message, offerRevision = false) => {
+const notify = (message, offerRevision = false, action = '') => {
   clearTimeout(toastTimer);
   const toast = $('#toast');
   toast.textContent = t(message);
+  if (action) toast.insertAdjacentHTML('beforeend', action);
   if (offerRevision && revision)
     toast.insertAdjacentHTML('beforeend', btn('revision', t(revision.redo ? 'Redo' : 'Undo'), 'toastAction'));
   toastTimer = setTimeout(() => {
     if (toast.contains(document.activeElement))
       toast.addEventListener('focusout', () => toast.replaceChildren(), { once:true });
     else toast.replaceChildren();
-  }, offerRevision ? 5000 : 3200);
+  }, action ? 10000 : offerRevision ? 5000 : 3200);
 };
 const render = (reuseStats = false) => {
   useDates(data.calendar);
@@ -507,6 +509,7 @@ const confirmAction = (title, message, action, value = '') =>
     action,
   );
 function locked() {
+  pendingFile = null;
   forgetRevision();
   cover.dismiss();
   deadline = undefined;
@@ -620,6 +623,7 @@ window.addEventListener('mahora-window-close', event => {
   }
 });
 window.chrome?.webview?.addEventListener('message', (e) => {
+  if (typeof e.data === 'string' && e.data.startsWith('file:')) fileResult(e.data);
   if (e.data === 'background') away();
   if (e.data === 'clock' || e.data === 'foreground') refreshDate();
 });
@@ -1033,23 +1037,59 @@ function closeDialog(explicit=false) {
   } else dialog.close();
 }
 
+// Only the request ID and file type survive a trip to a native file picker.
+let pendingFile;
+function finishFile(id, outcome) {
+  if (!pendingFile || pendingFile.id !== id || !data) return;
+  if (cover.active) {
+    pendingFile.outcome = outcome;
+    return;
+  }
+  const { isReport } = pendingFile;
+  pendingFile = null;
+  const message = {
+    saved: isReport ? 'Visit summary saved.' : 'Encrypted backup saved.',
+    cancelled: 'Save cancelled.',
+    failed: 'Couldn’t save. Check the location and free space.',
+    browser: 'Download requested. Check your downloads.',
+  }[outcome];
+  if (isReport) {
+    const status = $('#fileStatus');
+    if (status?.dataset.request === id) status.textContent = t(message);
+  } else if (!dialog.open) {
+    const verify = outcome === 'saved' || outcome === 'browser';
+    notify(message, false, verify ? btn('restore', t('Check backup'), 'toastAction')
+      : btn('backup', t('Try again'), 'toastAction'));
+  }
+}
+function fileResult(value) {
+  const match = /^file:([a-f0-9]{32}):(saved|cancelled|failed)$/.exec(value);
+  if (match) finishFile(match[1], match[2]);
+}
+window.addEventListener('mahora-file', e => fileResult(e.detail));
 function download(text, isReport = false) {
-  if (location.hostname === 'mahora.local' && window.chrome?.webview) {
-    window.chrome.webview.postMessage(text);
-    return;
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
+  pendingFile = { id, isReport };
+  if (isReport) {
+    $('#fileStatus').dataset.request = id;
+    $('#fileStatus').textContent = '';
+  } else dialog.close();
+  try {
+    if (location.hostname === 'mahora.local' && window.chrome?.webview)
+      return window.chrome.webview.postMessage(id + '\n' + text);
+    if (window.MahoraFiles)
+      return window.MahoraFiles[isReport ? 'saveReport' : 'save'](id, text);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(
+      new Blob([text], { type: isReport ? 'text/plain;charset=utf-8' : 'application/json' }),
+    );
+    a.download = isReport ? 'Visit-summary-' + today + '.txt' : 'Mahora-' + today + '.json';
+    try { a.click(); }
+    finally { setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
+    finishFile(id, 'browser');
+  } catch {
+    finishFile(id, 'failed');
   }
-  if (window.MahoraFiles) {
-    if (isReport) window.MahoraFiles.saveReport(text);
-    else window.MahoraFiles.save(text);
-    return;
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(
-    new Blob([text], { type: isReport ? 'text/plain;charset=utf-8' : 'application/json' }),
-  );
-  a.download = isReport ? 'Visit-summary-' + today + '.txt' : 'Mahora-' + today + '.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
 function reviewBackup(result, returning = false) {
@@ -1954,10 +1994,12 @@ async function act(button) {
         'erase',
       );
     case 'backup':
+      $('#toast').replaceChildren();
       show('Encrypted backup',exportView(describeBackup(data),passwordField),'Save backup','backup');
       $('#backup [name=password]').setAttribute('aria-describedby','backupHint');
       return;
     case 'restore':
+      $('#toast').replaceChildren();
       // Start locked when opening a native file picker would lock this session.
       if (secret && policy.away === 'lock') locked();
       show('Check or restore backup',openFileView(pass),'Check backup','restore');
@@ -2250,7 +2292,6 @@ async function submit(form, openDate) {
     case 'backup': {
       const text = JSON.stringify(await seal(data, await makeKey(password)));
       download(text);
-      dialog.close();
       return;
     }
     case 'restore': {
