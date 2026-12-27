@@ -1,5 +1,12 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  Review: 'مرور',
+  'Review entry': 'مرور ثبت روزانه',
+  'Note included': 'دارای یادداشت',
+  Restored: 'بازگردانی شد',
+  'Select any row to edit it.': 'برای ویرایش، ردیف مورد نظر را انتخاب کنید.',
+  'The next day has an entry. Its answers stay separate.': 'برای روز بعد اطلاعاتی ثبت شده است. پاسخ‌های هر روز جدا می‌ماند.',
+  'No answers will be copied to the next day.': 'هیچ پاسخی به روز بعد منتقل نمی‌شود.',
   Yesterday: 'دیروز',
   'Nearby days': 'روزهای نزدیک',
   'Jump to': 'رفتن به',

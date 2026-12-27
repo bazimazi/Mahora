@@ -419,3 +419,138 @@ dialog:has(> #entry) {
   #entry .entryChoice, #entry .mood { border: 1px solid ButtonText; }
   #entry .filled i, #entry .loggedDay i, #entry .flowDay i { background: ButtonText; }
 }
+.reviewEntryButton {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+  min-height: 44px;
+  text-align: start;
+  margin-inline-end: auto;
+  color: var(--wine);
+  font-size: 15px;
+  line-height: 1.25;
+}
+.reviewEntryButton span, .checkinDate, .answerRow, .answerLink small, .nextCheckin { display: flex; align-items: center; }
+.reviewEntryButton .icon { width: 16px; height: 16px; }
+.reviewEntryButton .entryCount { font-weight: 450; font-size: 13px; }
+dialog:has(> #checkEntry) { width: min(96%, 548px); max-height: 94dvh; }
+#checkEntry .body { display: block; padding: 14px 22px 18px; }
+.checkinDate {
+  border-radius: 16px;
+  background: linear-gradient(90deg, #ffefeb, #fff1ece8 65%, #fff1ec33), url(dawn.jpg) center 55%/cover;
+  color: #75253e;
+  padding: 16px;
+  gap: 10px;
+}
+#checkEntry .checkinDate h3 { margin: 0; font-size: 17px; }
+.checkinRows { margin-top: 6px; }
+.answerRow { border-bottom: 1px solid var(--line); gap: 5px; }
+.answerLink {
+  display: grid;
+  grid-template-columns: 39px minmax(0,1fr) 18px;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 13px;
+  text-align: start;
+  padding: 10px 6px 10px 3px;
+}
+.answerLink > i {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--wine);
+  background: #ffedf1;
+}
+.answerLink[value=pain] > i { color: #934324; background: #fff0e6; }
+.answerLink[value=symptoms] > i { color: #65487c; background: #f4edff; }
+.answerLink[value=impact] > i { color: #31695f; background: #e6f4f0; }
+.answerLink[value=notes] > i { color: #554f88; background: #eeeffc; }
+#checkEntry .face { width: 32px; height: 32px; }
+.answerLink > .icon { width: 16px; color: #876471; }
+.answerLink small { flex-wrap: wrap; gap: 3px 8px; color: #6d5763; line-height: 1.4; font-weight: 500; font-size: 13px; }
+.answerLink small b {
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 1px 7px;
+  background: #f9e9ee;
+  color: #922040;
+}
+.answerLink strong { display: block; margin-top: 2px; font-size: 15px; line-height: 1.4; font-weight: 620; }
+.emptyAnswer .answerLink strong { color: #766571; font-size: 14px; font-weight: 430; }
+.emptyAnswer .answerLink i { color: #705962; background: #f8f4f5; }
+.answerUndo {
+  flex: none;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  color: var(--wine);
+  background: #fbf3f5;
+}
+.answerUndo .icon { width: 18px; }
+.checkinStatus { display: block; margin-top: 10px; font-size: 13px; line-height: 1.45; color: #705664; }
+.nextCheckin {
+  cursor: pointer;
+  gap: 11px;
+  background: #fbf4f6;
+  padding: 13px 15px;
+  border-radius: 15px;
+  color: #771838;
+  margin-top: 13px;
+  line-height: 1.4;
+}
+.nextCheckin input { flex: none; margin: 0; }
+.nextCheckin small { display: block; font-size: 13px; font-weight: 450; color: #68525e; margin-top: 3px; }
+.priorEntrySaved {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 18px;
+  background: #e8f4ec;
+  color: #285946;
+  font-size: 13px;
+  font-weight: 550;
+}
+.priorEntrySaved .icon { width: 16px; height: 16px; }
+#checkEntry .end { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#checkEntry .end .nextCheckin { grid-column: 1 / -1; margin: 0; }
+#checkEntry .primary:disabled { background: #e8dde1; color: #70535d; box-shadow: none; }
+#checkEntry .end button { min-height: 44px; }
+[dir=rtl] :is(.answerUndo,.reviewEntryButton) .icon,
+[dir=rtl] .answerLink > .icon { transform: scaleX(-1); }
+[dir=rtl] .checkinDate { background-image: linear-gradient(90deg,#ffefeac4,#fff2efed),url(dawn.jpg); }
+@media (hover:hover) {
+  .answerLink:hover, .answerUndo:hover, .nextCheckin:hover { background-color: #fcebf0; }
+  .reviewEntryButton:hover span { text-decoration: underline; }
+}
+@media (max-width:590px) {
+  dialog:has(> #checkEntry) { margin: 0; width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  #checkEntry { height: 100%; max-height: 100%; }
+  #checkEntry .body { flex: 1; padding: 10px 16px 14px; }
+  #checkEntry .modalhead { padding-block: 7px; }
+  #checkEntry .end { padding: 10px 15px; }
+  #checkEntry .end button { flex: 1; padding-inline: 8px; }
+  .answerLink { padding-block: 8px; gap: 10px; }
+  .checkinDate { padding: 13px; }
+  #checkEntry .checkinDate h3 { font-size: 16px; }
+  .reviewEntryButton .entryCount { font-size: 12px; }
+  .nextCheckin { margin-top: 9px; font-size: 14px; }
+}
+@media (max-width:365px) {
+  .reviewEntryButton .entryCount { font-size: 11px; }
+  .answerLink { gap: 7px; }
+  .answerLink strong { font-size: 14px; }
+  #checkEntry .body { padding-inline: 12px; }
+  .answerLink small { font-size: 12px; }
+  .nextCheckin { padding: 11px; }
+}
+@media (max-height: 540px) {
+  #checkEntry .end { gap: 5px 10px; padding-block: 6px; }
+  #checkEntry .modalhead { padding-block: 4px; }
+  #checkEntry .nextCheckin { padding: 7px 12px; }
+  #checkEntry .nextCheckin small { display: none; }
+}

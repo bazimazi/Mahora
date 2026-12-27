@@ -290,7 +290,9 @@ export function mountEntry(form, state, focus, blocked) {
     form.querySelector('.entryWhen').scrollTop = 0;
     browse(form,state,form.entryDate);
   });
-  form.querySelector('.end').insertAdjacentHTML('afterbegin','<span class="entryCount" role="status"></span>');
+  form.querySelector('.end').insertAdjacentHTML('afterbegin',btn('checkEntry',
+    `<span>${t('Review')}${icon('right')}</span><small class="entryCount" role="status"></small>`,
+    'reviewEntryButton','aria-haspopup="dialog"'));
   const search = form.querySelector('.symptomSearch input');
   search.addEventListener('input',()=>filterSymptoms(form));
   form.addEventListener('input',event=>{ if (event.target !== search) updateEntry(form); });

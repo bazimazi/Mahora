@@ -22,7 +22,8 @@ import {
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
-import { entryView, mountEntry, updateEntry, entryAction } from './entry.js';
+import { checkinView, mountCheckin, restoreAnswer } from './checkin.js';
+import { entryView, mountEntry, updateEntry, entryAction, jumpEntry } from './entry.js';
 import { readEntry, draftChanges, draftView } from './draft.js';
 import { journalChange, applyRevision, revisionView } from './undo.js';
 import {
@@ -555,7 +556,7 @@ for (const event of ['pointerdown', 'keydown', 'wheel'])
       // Repeated native dialog dismissals can send a non-cancelable cancel
       // event. Handle Escape before that default action can drop the draft.
       if (e.key === 'Escape' && dialog.open && !e.isComposing &&
-          (document.querySelector('#entry, #entryReview, #confirmedDelete') || unsavedEntry())) {
+          (document.querySelector('#entry, #entryReview, #checkEntry, #confirmedDelete') || unsavedEntry())) {
         e.preventDefault();
         if (!busy && !e.repeat) {
           restartTimer();
@@ -579,6 +580,7 @@ const editors = new Set([
   'settings',
   'entry',
   'entryReview',
+  'checkEntry',
   'period',
   'addPeriods',
   'periodReview',
@@ -782,6 +784,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     localStorage.setItem(screenKey, JSON.stringify(policy));
   }
   data = next || blank();
+  const savedDate = draft.previous?.entryDate || pendingSave?.previous?.entryDate;
   const savedRange = draft.previous?.periodDraft?.calendarRange || pendingSave?.previous?.periodDraft?.calendarRange;
   if (savedRange) delete filters.marking;
   const savedDays = draft.previous?.id === 'periodDays' || pendingSave?.previous?.id === 'periodDays';
@@ -805,10 +808,16 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   if (cover.active && !lockPending) cover.show(!!secret);
   if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
   notify(message, !!draft.operation);
-  if (draft.openDate && !lockPending) entry(draft.openDate);
+  if (draft.openDate && !lockPending) {
+    entry(draft.openDate);
+    if (savedDate) $('#entry .modalhead').insertAdjacentHTML('afterend',
+      `<div class="priorEntrySaved" role="status">${icon('check')}${t(message)} · ${fmt(savedDate,'dated')}</div>`);
+  }
 }
 
 function closeDialog() {
+  const check = $('#checkEntry');
+  if (check) return restoreEditor(check.editor,'[data-do=checkEntry]');
   const step = $('#entryReview, #confirmedDelete');
   if (step?.editor) return restoreEditor(step.editor, step.id === 'confirmedDelete'
     ? '[data-do=delete]' : step.destination ? '[name=date]:not([type=hidden]),.dateButton' : null);
@@ -1182,6 +1191,23 @@ async function act(button) {
       if (data) return entry(todayKey());
       $('#unlock input')?.focus();
       return;
+    case 'checkEntry': {
+      const editor = button.form;
+      if (editor.querySelector('.picker:not([hidden])')) throw Error('Choose “Use date” or close the date picker first.');
+      if (!editor.reportValidity()) return;
+      if (editor.elements.date.value !== editor.entryDate) throw Error('Check the entry date.');
+      show('Review entry',checkinView(editor.entryDate,today,data),'Save entry','checkEntry');
+      return mountCheckin($('#checkEntry'),editor);
+    }
+    case 'editAnswer': {
+      const editor = button.form.editor;
+      restoreEditor(editor,'[data-do=checkEntry]');
+      if (value === 'symptoms' && editor.querySelector('.symptomSearch input').value)
+        entryAction(editor.querySelector('[data-do=clearSymptomSearch]'),state());
+      return jumpEntry(editor,value);
+    }
+    case 'restoreAnswer':
+      return restoreAnswer(button.form,value);
     case 'entryDate':
     case 'entryReturn':
     case 'entryStep':
@@ -1530,6 +1556,13 @@ async function submit(form, openDate) {
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
+  if (form.id === 'checkEntry') {
+    const { editor } = form;
+    const date = editor.entryDate;
+    const destination = f.has('continueEntry') && date < today ? add(date,1) : undefined;
+    restoreEditor(editor,'.end .primary');
+    return submit(editor,destination);
+  }
   if (form.id === 'summary') return previewReport(f);
   if (form.id === 'revision') {
     if (!revision) throw Error('The journal changed. This action is no longer available.');
