@@ -346,7 +346,7 @@ function insights(state) {
             .join('')}</tbody></table></div>`
         : ''
     }
-    ${btn('period', icon('plus') + 'Log period', 'secondary')}</section>
+    ${btn('addPeriods', icon('plus') + 'Add past periods', 'secondary')}</section>
     <section class="card" id="comparison">${comparisonView(state)}</section>
     <section class="card" id="patterns">${patternView(state)}</section>
     </div><div class="stack">

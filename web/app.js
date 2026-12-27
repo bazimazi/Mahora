@@ -5,7 +5,6 @@ import {
   contexts,
   flows,
   isUsual,
-  revisePeriod,
   setDay,
   symptoms,
   activities,
@@ -35,6 +34,9 @@ import {
   syncUpdate,
 } from './offline.js';
 import { mountDays, applyChanges, moveDate } from './periods.js';
+import {
+  planPeriods, periodReview, historyEditor, addRange, renumberRanges, toggleLastDay, readRanges,
+} from './history.js';
 import { firstWeekday } from './year.js';
 import { impactView } from './impact.js';
 import { estimateView, reviewHistory } from './estimates.js';
@@ -162,13 +164,13 @@ function show(title, contents, save = '', id = '') {
 const field = (name, label, value) =>
   solar()
     ? `<div class="solarDate"><input type="hidden" name="${name}" value="${value}">
-  ${btn('pickDate', `<span>${label}<bdi>${fmt(value, 'day')}</bdi></span>${icon('pen')}`, 'dateButton')}
-  <div class="picker" hidden>${dateOptions(value, today)}<div class="row"><small>${value} · ${t('Gregorian')}</small>${btn('applyDate', 'Use date', 'secondary')}</div></div></div>`
+  ${btn('pickDate', `<span>${label}<bdi>${value ? fmt(value, 'day') : t('Choose date')}</bdi></span>${icon('pen')}`, 'dateButton')}
+  <div class="picker" hidden>${value ? dateOptions(value, today) : '<div class="dateParts"></div>'}<div class="row"><small>${value} · ${t('Gregorian')}</small>${btn('applyDate', 'Use date', 'secondary')}</div></div></div>`
     : `<label>${label}<input type="date" name="${name}" required min="1900-01-01" max="${today}" value="${value}"></label>`;
 function syncDates() {
   for (const group of dialog.querySelectorAll('.solarDate')) {
     const input = group.querySelector('input');
-    group.querySelector('bdi').textContent = fmt(input.value, 'day');
+    group.querySelector('bdi').textContent = input.value ? fmt(input.value, 'day') : t('Choose date');
   }
 }
 function changeField(value) {
@@ -274,13 +276,20 @@ function readLength(value) {
     throw Error('Enter a cycle length of 10 to 120 days or leave it blank.');
   return Number(raw);
 }
+function reviewRanges(previous, plan, options = {}) {
+  show('Review changes', periodReview(plan), 'Save changes', 'periodReview');
+  const form = $('#periodReview');
+  form.periodDraft = { previous, plan, ...options };
+  form.querySelector('.end .secondary').textContent = t('Edit dates');
+}
 function period(d) {
   const p = stats.periods.find((p) => p.start <= d && p.end >= d);
   show(
     p ? 'Edit period' : 'Log period',
-    `<p>Mark the days you had your period. If it’s still going, log through today.</p>
+    `<div class="periodIntro"><p>Mark the days you had your period. If it’s still going, log through today.</p>
+    ${btn('addPeriods', icon('plus') + 'Add past periods', 'link')}</div>
     ${field('start', 'First day', p?.start || d)}${field('end', 'Last day logged', p?.end || d)}
-    <p id="interval"></p><small>Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.</small>
+    <p id="interval"></p><small>${p ? 'Changing these dates edits this period. Use Add past periods to keep it and record other dates.' : 'Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.'}</small>
     ${cycleLengthField('If known, e.g. 29')}
     ${p ? btn('removePeriod', icon('trash') + 'Remove period', 'danger', `value="${p.start}"`) : ''}`,
     'Save period',
@@ -288,6 +297,7 @@ function period(d) {
   );
   const form = $('#period');
   form.dataset.start = p?.start || '';
+  form.initialDates = [form.elements.start.value, form.elements.end.value, form.elements.usual.value];
   const { start, end } = form.elements;
   const update = () => {
     if (start.value > end.value) end.value = start.value;
@@ -500,6 +510,8 @@ const editors = new Set([
   'settings',
   'entry',
   'period',
+  'addPeriods',
+  'periodReview',
   'periodDays',
   'context',
   'confirmedDelete',
@@ -703,6 +715,13 @@ async function commit(next, message, nextSecret = secret, resolution) {
 }
 
 function closeDialog() {
+  const returnTo = $('#periodReview')?.periodDraft.previous || $('#addPeriods')?.previousPeriod;
+  if (returnTo) {
+    dialog.replaceChildren(returnTo);
+    if (incoming) showUpdateNotice();
+    returnTo.querySelector(returnTo.id === 'period' ? '[name=start]:not([type=hidden]),.dateButton' : '.end .primary').focus();
+    return;
+  }
   const previous = $('#appStorage')?.previousSettings;
   if (previous) {
     unmountStorage();
@@ -966,7 +985,8 @@ async function act(button) {
       const open = panel.hidden;
       for (const p of dialog.querySelectorAll('.picker')) p.hidden = true;
       if (open) {
-        const d = button.previousElementSibling.value;
+        const d = button.previousElementSibling.value ||
+          button.closest('.historyRange')?.querySelector('.rangeStart input').value || today;
         panel.querySelector('.dateParts').outerHTML = dateOptions(d, today);
         readParts(panel);
         localize(panel);
@@ -1106,6 +1126,29 @@ async function act(button) {
       return entry(today, action);
     case 'period':
       return period(current());
+    case 'addPeriods': {
+      const previous = $('#period');
+      const dirty = previous && ['start', 'end', 'usual'].some((key, i) => previous.elements[key].value !== previous.initialDates[i]);
+      const notice = dirty ? '<small class="notice">Only the dates entered here will be saved. Cancel to return to your earlier draft.</small>' : '';
+      show('Add past periods', notice + historyEditor(), 'Review changes', 'addPeriods');
+      const form = $('#addPeriods');
+      form.previousPeriod = previous;
+      return addRange(form, field);
+    }
+    case 'morePeriods':
+      return addRange(button.form, field);
+    case 'rangeEnd':
+      return toggleLastDay(button, field);
+    case 'removeRange': {
+      const row = button.closest('fieldset');
+      const list = row.parentElement;
+      const target = row.nextElementSibling || row.previousElementSibling;
+      if (!target) return;
+      row.remove();
+      renumberRanges(list);
+      target.querySelector('.rangeStart :is(input:not([type=hidden]),button)').focus();
+      return;
+    }
     case 'periodDays':
       show('Edit period days', '', 'Review changes', 'periodDays');
       return mountDays($('#periodDays'), state(), () => busy || cover.active);
@@ -1258,6 +1301,20 @@ async function submit(form) {
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
+  if (form.id === 'addPeriods') {
+    const plan = planPeriods(data, readRanges(form), today);
+    if (!plan.changes.length) throw Error('All of these dates already have period flow.');
+    return reviewRanges(form, plan);
+  }
+  if (form.id === 'periodReview') {
+    const {plan, usual, date} = form.periodDraft;
+    if (plan.replacing && !f.has('confirmFlow')) throw Error('Confirm the flow changes before saving.');
+    const next = structuredClone(data);
+    applyChanges(next, plan.changes);
+    if (usual !== undefined) next.usual = usual;
+    if (date && page === 'Calendar') go(date);
+    return commit(next, 'Period days saved');
+  }
   if (form.id === 'journalFilters') {
     const by = readJournalOptions(form, today);
     dialog.close();
@@ -1399,8 +1456,12 @@ async function submit(form) {
       const a = f.get('start'),
         b = f.get('end');
       const original = stats.periods.find((p) => p.start === form.dataset.start);
-      revisePeriod(next, original, a, b, today);
-      next.usual = readLength(f.get('usual'));
+      const usual = readLength(f.get('usual'));
+      const plan = planPeriods(data, [{start:a, end:b}], today, original);
+      if (plan.changes.length && (original || plan.replacing || plan.joined || plan.kept))
+        return reviewRanges(form, plan, { usual, date:a });
+      applyChanges(next, plan.changes);
+      next.usual = usual;
       if (page === 'Calendar') go(a);
       return commit(next, 'Period saved');
     }

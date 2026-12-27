@@ -31,6 +31,14 @@ export function groupChanges(changes) {
   return ranges;
 }
 
+export function flowChangesView(changes) {
+  const rows = groupChanges(changes).map(({ start, end, before, after }) => {
+    const dates = fmt(start, 'dated') + (end === start ? '' : ' – ' + fmt(end, 'dated'));
+    return `<li><bdi>${dates}</bdi><span>${t(before || 'No flow logged')} <span class="spoken">${isFa() ? 'به' : 'to'}</span>${icon('arrow')} ${t(after || 'No flow logged')}</span></li>`;
+  });
+  return `<ul class="batchReview">${rows.join('')}</ul>`;
+}
+
 const minimum = '1900-01-01';
 export function moveDate(cursor, key, today, week, rtl) {
   const { first, offset } = monthInfo(cursor, week);
@@ -127,13 +135,9 @@ export function mountDays(form, { data, today, month }, blocked) {
   }
   function review() {
     reviewed = periodChanges(data, toggles, today);
-    const rows = groupChanges(reviewed).map(({ start, end, before, after }) => {
-      const dates = fmt(start, 'dated') + (end === start ? '' : ' – ' + fmt(end, 'dated'));
-      return `<li><bdi>${dates}</bdi><span>${t(before || 'No flow logged')} <span class="spoken">${isFa() ? 'به' : 'to'}</span>${icon('arrow')} ${t(after || 'No flow logged')}</span></li>`;
-    });
     body.innerHTML = `<h3 tabindex="-1">${t('Review changes')}</h3>
       <p>${t('Only flow will change. Other details stay. Consecutive days count as one period.')}</p>
-      <ul class="batchReview">${rows.join('')}</ul><div role="alert" class="error"></div>`;
+      ${flowChangesView(reviewed)}<div role="alert" class="error"></div>`;
     delete secondary.dataset.do;
     secondary.dataset.batch = 'edit';
     secondary.textContent = t('Edit selection');

@@ -1,5 +1,33 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Add past periods': 'ثبت قاعدگی‌های گذشته',
+  'Add another period': 'افزودن قاعدگی دیگر',
+  'Enter one first day per period. Add the last day only if you know it. Existing periods stay in your journal.':
+    'برای هر قاعدگی یک روز شروع وارد کنید. فقط اگر روز آخر را می‌دانید آن را اضافه کنید. قاعدگی‌های ثبت‌شده در دفترچه باقی می‌مانند.',
+  'Dates can be in any order. Review the combined dates before saving.':
+    'تاریخ‌ها را به هر ترتیبی می‌توانید وارد کنید. پیش از ذخیره، بازه‌های ترکیب‌شده را مرور کنید.',
+  'Changing these dates edits this period. Use Add past periods to keep it and record other dates.':
+    'تغییر این تاریخ‌ها همین قاعدگی را ویرایش می‌کند. برای حفظ آن و ثبت تاریخ‌های دیگر، «ثبت قاعدگی‌های گذشته» را بزنید.',
+  'Add last day': 'افزودن روز آخر',
+  'Remove last day': 'حذف روز آخر',
+  'Only the dates entered here will be saved. Cancel to return to your earlier draft.':
+    'فقط تاریخ‌های واردشده در این بخش ذخیره می‌شوند. برای بازگشت به پیش‌نویس قبلی، انصراف را بزنید.',
+  'Choose date': 'انتخاب تاریخ',
+  'Remove row': 'حذف ردیف',
+  'Choose a first day.': 'روز اول را انتخاب کنید.',
+  'Edit dates': 'ویرایش تاریخ‌ها',
+  'Periods after saving': 'قاعدگی‌ها پس از ذخیره',
+  'Overlapping or consecutive dates form one period, including any adjoining days already logged.':
+    'تاریخ‌های هم‌پوشان یا متوالی همراه با روزهای مجاور که از قبل ثبت شده‌اند یک قاعدگی را تشکیل می‌دهند.',
+  'Already logged and unchanged': 'قبلاً ثبت شده و بدون تغییر',
+  'Flow changes': 'تغییرات خون‌ریزی',
+  'New period days have unspecified flow. Other daily details stay on their original dates.':
+    'شدت خون‌ریزی در روزهای جدید مشخص نشده است. جزئیات دیگر هر روز در تاریخ اصلی خود باقی می‌ماند.',
+  'I’ve reviewed the flow that will be removed or replaced.':
+    'موارد خون‌ریزی را که حذف یا جایگزین می‌شوند مرور کرده‌ام.',
+  'Replace the listed spotting with period flow.': 'لکه‌بینی نشان‌داده‌شده با خون‌ریزی قاعدگی جایگزین شود.',
+  'Confirm the flow changes before saving.': 'پیش از ذخیره تغییرات خون‌ریزی را تأیید کنید.',
+  'All of these dates already have period flow.': 'برای همهٔ این تاریخ‌ها قبلاً خون‌ریزی قاعدگی ثبت شده است.',
   'Review estimates': 'مرور تخمین‌ها',
   'Estimate review': 'مرور تخمین‌ها',
   'Next period start': 'شروع قاعدگی بعدی',
