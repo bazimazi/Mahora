@@ -72,6 +72,8 @@ import {
   method,
   tool,
   view,
+  chartPanel,
+  periodHistory,
   patternView,
   comparisonView,
   conflictView,
@@ -168,7 +170,22 @@ const render = (reuseStats = false) => {
   if (page !== 'Journal' || !stats.entries.length || filters.journal?.by?.to > today)
     delete filters.journal;
   const monthWasOpen=!!$('.homeDates details[open]');
+  const recordsOpen=!!$('.cycleRecords[open]');
+  const emptyCharts=$('.emptyCharts');
+  if (page!=='Insights') delete filters.chart;
   root.innerHTML = view(state());
+  const records = $('.cycleRecords');
+  if (records) {
+    records.ontoggle = () => {
+      if (!records.isConnected) return;
+      const list = records.querySelector('.recordList');
+      if (!records.open) return list.replaceChildren();
+      list.innerHTML = periodHistory(state());
+      localize(list);
+    };
+    records.open = recordsOpen;
+  }
+  if (emptyCharts && $('.emptyCharts')) $('.emptyCharts').open=emptyCharts.open;
   if (monthWasOpen && page==='Today') $('.homeDates details').open=true;
   localize(root);
   syncUpdate();
@@ -1240,6 +1257,18 @@ async function act(button) {
       }
       return;
     }
+    case 'chart': {
+      const previous = filters.chart;
+      filters.chart = value;
+      const panel = $('.chartPanel');
+      panel.innerHTML = chartPanel(state());
+      localize(panel);
+      const target = value ? panel.querySelector('.chartBack') : panel.querySelector(`[value="${previous}"]`);
+      target?.focus({preventScroll:true});
+      panel.scrollIntoView({block:'start'});
+      if (!value) target?.scrollIntoView({block:'nearest'});
+      return;
+    }
     case 'context':
       return changeDate(today);
     case 'reviewChanges':
@@ -1433,6 +1462,7 @@ async function act(button) {
       $('.date.selected').focus({ preventScroll: true });
       return;
     case 'page':
+      delete filters.chart;
       delete filters.marking;
       delete filters.weekView;
       delete filters.year;

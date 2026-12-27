@@ -5,22 +5,21 @@
 .dashboard .symptoms { padding-top:10px; }
 .dashboard .symptoms .link { width:100%; min-height:44px; justify-content:start; }
 .dashboard .symptoms .icon:last-child { margin-inline-start:auto; }
-.dashboard .quick,.homeDates,.moreInsights { padding:7px 20px; border-radius:18px; }
+.dashboard .quick,.homeDates { padding:7px 20px; border-radius:18px; }
 .dashboard .homeDates { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; }
 .homeDates details { flex:1; min-width:min(100%,150px); }
 .homeDates details[open] { flex-basis:100%; }
 .homeDates .calendar { grid-row:auto; padding:10px 0; }
 .homeDates .batchOpen { margin:0; width:auto; padding-inline:12px; border-radius:14px; background:transparent; }
 .homeDates details[open]+.batchOpen { width:100%; }
-:is(.dashboard,.moreInsights,.calendarShortcuts) summary {
+:is(.dashboard,.cycleRecords,.calendarShortcuts,.emptyCharts) summary {
   display:flex; align-items:center; gap:10px; cursor:pointer; padding:4px 0; min-height:48px;
   list-style:none; font-weight:600; color:#573040; font-size:15px;
 }
-:is(.dashboard,.moreInsights,.calendarShortcuts) summary::-webkit-details-marker { display:none; }
-:is(.dashboard,.moreInsights,.calendarShortcuts) summary .icon { width:19px; color:var(--wine); }
-:is(.dashboard,.moreInsights,.calendarShortcuts) summary .icon:last-child { margin-inline-start:auto; transform:rotate(90deg); }
-:is(.dashboard details,.moreInsights,.calendarShortcuts)[open] > summary .icon:last-child { transform:rotate(-90deg); }
-.moreInsights .card { padding-inline:0; box-shadow:none; border:none; border-top:1px solid var(--line); border-radius:0; }
+:is(.dashboard,.cycleRecords,.calendarShortcuts,.emptyCharts) summary::-webkit-details-marker { display:none; }
+:is(.dashboard,.cycleRecords,.calendarShortcuts,.emptyCharts) summary .icon { width:19px; color:var(--wine); }
+:is(.dashboard,.cycleRecords,.calendarShortcuts,.emptyCharts) summary .icon:last-child { margin-inline-start:auto; transform:rotate(90deg); }
+:is(.dashboard details,.cycleRecords,.calendarShortcuts,.emptyCharts)[open] > summary .icon:last-child { transform:rotate(-90deg); }
 .calendarShortcuts { margin-top:12px; border-top:1px solid var(--line); }
 .entryActions .secondary { background:white; }
 .dashboard .homeDates details[open] { min-width:0; }
@@ -40,6 +39,69 @@
   .homeDates .batchOpen { padding-inline:4px; font-size:13px; }
   .homeDates details { min-width:min(100%,118px); }
   .entryActions .secondary { padding-inline:13px; }
+}
+/* Keep the cycle overview, chart choices and visit tools in reach. */
+.cycleOverview.card { padding-block:17px 12px; }
+.cycleOverview .metrics {
+  display:grid; grid-template-columns:1fr 1fr; gap:0; margin:10px 0 12px;
+  padding:18px 0; background:linear-gradient(112deg,#fff1ed,#fcecf1);
+}
+.cycleOverview .metrics > div { display:flex; align-items:center; gap:14px; padding-inline:20px; }
+.cycleOverview .metrics > div+div { border-inline-start:1px solid #e8cdd5; }
+.cycleOverview .metrics .icon { color:var(--wine); width:23px; height:23px; flex:none; }
+.cycleOverview .metrics b { margin-top:3px; }
+.estimateLine { display:flex; gap:0 12px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-block:4px 8px; }
+.estimateLine p { margin:4px 0; font-size:15px; color:#614454; }
+.estimateLine .reviewLink { margin:0; min-height:44px; }
+.cycleRecords { border-top:1px solid var(--line); }
+.cycleRecords summary span { font-size:13px; padding:2px 8px; color:#773552; background:#faeef2; border-radius:10px; }
+.cycleRecords .periodHistory { max-height:350px; scroll-padding-block:50px 10px; }
+.cycleRecords .periodHistory td button { min-height:44px; }
+.cycleOverview .addHistory { min-height:44px; gap:10px; }
+.cycleOverview .addHistory .icon { width:19px; }
+.chartPanel { scroll-margin-block:14px 90px; }
+.emptyCharts.card { padding-block:7px; }
+.emptyCharts .chartPanel { padding-top:10px; border-top:1px solid var(--line); }
+.chartPanel.card { padding-block:21px 12px; }
+.chartChoices h2 { margin:0 0 8px; }
+.chartPanel section + .chartChoices { margin-top:24px; padding-top:18px; border-top:1px solid var(--line); }
+.chartPanel section + .chartChoices h2 { font-size:16px; }
+.chartChoice {
+  width:100%; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px;
+  padding:15px 0; text-align:start; line-height:1.45; color:var(--ink);
+}
+.chartChoice + .chartChoice { border-top:1px solid var(--line); }
+.chartChoice { scroll-margin-block:12px 88px; }
+.chartPanel select { min-height:44px; }
+.chartChoice .icon:first-child { width:46px; height:46px; padding:11px; border-radius:16px; background:#e4f5ef; color:#236757; }
+.chartChoice[value=comparison] .icon:first-child { background:#eeeafa; color:#6c4687; }
+.chartChoice[value=dailyImpact] .icon:first-child { background:#ffede7; color:#a3433d; }
+.chartChoice strong,.chartChoice small { display:block; }
+.chartChoice strong { font-size:16px; font-weight:600; }
+.chartChoice small { margin-top:3px; font-size:14px; color:var(--muted); font-weight:400; }
+.chartChoice .icon:last-child { width:18px; color:#805467; }
+.chartBack { color:var(--wine); min-height:44px; margin:-9px 0 10px; gap:6px; font-size:15px; }
+[dir=rtl] :is(.chartBack .icon,.chartChoice .icon:last-child) { transform:scaleX(-1); }
+@media(hover:hover) {
+  .chartChoice:hover strong,.chartBack:hover { text-decoration:underline; color:var(--wine); }
+}
+@media(max-width:600px),(min-width:851px) and (max-width:980px) {
+  .cycleOverview .metrics .icon { display:none; }
+  .cycleOverview .metrics { padding-block:14px; font-size:13px; }
+  .cycleOverview .metrics > div { padding-inline:12px; }
+}
+@media(max-width:480px) {
+  .insightPage,.insightPage .stack { gap:12px; }
+  .cycleOverview.card { padding-block:12px 8px; }
+  .chartPanel.card { padding-block:17px 8px; }
+  .chartChoice { gap:11px; padding:13px 0; }
+  .chartChoice .icon:first-child { width:41px; height:41px; padding:10px; border-radius:14px; }
+  .chartChoice small { font-size:13px; }
+  .estimateLine p { margin:2px 0 0; }
+}
+@media(max-width:360px) {
+  .cycleOverview .metrics > div { padding-inline:8px; }
+  .cycleOverview .metrics b { font-size:20px; }
 }
 #entry .entryModes { grid-template-columns: .8fr 1.12fr 1.08fr; }
 #entry :is(.pickTitle,.topicBar,.viewHint,.entryNav small) { display:none; }

@@ -3170,6 +3170,7 @@ input[type='checkbox'] {
 }
 .dayLink {
   display: grid;
+  min-height:44px;
   grid-template-columns: 65px 1fr 18px;
   text-align: start;
   width: 100%;
@@ -3221,7 +3222,6 @@ input[type='checkbox'] {
   }
   .weekChart {
     gap: 1px;
-    margin-inline: -5px;
   }
   .weekBar {
     font-size: 11px;
@@ -3239,7 +3239,7 @@ input[type='checkbox'] {
     padding: 7px 5px;
   }
 }
-@media (max-width: 399px) {
+@media (max-width: 560px) {
   .weekChart:has(.weekBar:nth-child(12)) {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
@@ -3248,6 +3248,17 @@ input[type='checkbox'] {
   .weekChart:has(.weekBar:nth-child(12)) .weekStack i {
     height: 9px;
   }
+}
+@media (max-width: 449px) {
+  .weekChart:has(.weekBar:nth-child(8)):not(:has(.weekBar:nth-child(12))) {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:5px;
+  }
+  .weekChart:has(.weekBar:nth-child(8)) .weekStack i { height:7px; }
+}
+@media (max-width: 359px) {
+  .weekChart:has(.weekBar:nth-child(12)) { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 @media (max-width: 365px) {
   header .actions {

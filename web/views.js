@@ -325,34 +325,56 @@ export function comparisonView({ data, stats, filters }) {
     <p>${metric === 'impact' ? 'The count shows days with any disruption out of days with an impact check-in. Each day counts once.' : pain ? 'Each average uses days with a pain score, including zero. A dash means no pain score was recorded.' : 'The top number counts days with the selected symptom out of days with a symptom check-in. An open circle means the symptom was not selected. A dash means there was no check-in.'}</p>
     <p>Each window is counted separately. These observations cannot establish a cause or a diagnosis.</p></details>`;
 }
+const charts = [
+  ['patterns','leaf','Symptom patterns','See how symptoms vary by week',patternView],
+  ['comparison','layers','Compare cycles','Compare the first or last seven days',comparisonView],
+  ['dailyImpact','heart','Daily impact','See which activities were affected',impactView],
+];
+
+export function chartPanel(state) {
+  const active = charts.find(([key])=>key===state.filters.chart);
+  const choices = charts.filter(chart=>chart!==active).map(([key,art,title,hint])=>
+    btn('chart',icon(art)+`<span><strong>${t(title)}</strong><small>${t(hint)}</small></span>`+icon('right'),
+      'chartChoice',`value="${key}"`)).join('');
+  const heading = active ? 'Other charts' : state.stats.entries.length ? 'Explore charts' : '';
+  const menu = `<div class="chartChoices">${heading ? `<h2>${t(heading)}</h2>` : ''}${choices}</div>`;
+  if (!active) return menu;
+  const [key,,title,,draw] = active;
+  return `${btn('chart',icon('left')+t('All charts'),'chartBack',`aria-description="${t(title)}"`)}
+    <section id="${key}">${draw(state)}</section>${menu}`;
+}
+
+export function periodHistory({stats:s,today}) {
+  const rows = s.periods.map((p,i)=>{
+    const cycle = s.cycles[i] ? cycleLink(p.start,count(s.cycles[i]))
+      : i === s.periods.length-1 && s.day ? cycleLink(today,t('Current'),'link',p.start) : 'Excluded';
+    const start = btn('pastPeriod',fmt(p.start,'dated'),'link',`value="${p.start}"`);
+    return `<tr><td>${start}</td><td>${count(p.length)}</td><td>${cycle}</td></tr>`;
+  });
+  return `${trend(s)}
+    <div class="periodHistory"><table><thead><tr><th>Start</th><th>Flow logged</th><th>Cycle</th></tr></thead>
+    <tbody>${rows.reverse().join('')}</tbody></table></div>`;
+}
+
 function insights(state) {
   const s = state.stats;
-  const empty=!s.entries.length;
-  const more=empty ? `<details class="moreInsights card"><summary>${icon('Insights')}${t('Explore charts')}${icon('right')}</summary>` : '';
-  return `<div class="split"><div class="stack">
-    <section class="card"><div class="row"><h2>Cycle history</h2>${tool('method', 'info', 'About cycle estimates')}</div>
-    ${s.last?`<div class="metrics"><div>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></div><div>Last period start<b>${fmt(s.last.start)}</b></div></div>`:''}
-    <p>${s.window ? (isFa() ? 'شروع احتمالی بعدی · ' : 'Estimated next start · ') + range(s.window.from, s.window.to) : s.reason}</p>
-    ${state.data.estimates && !s.paused && s.last ? btn('estimateReview', icon('Insights') + 'Review estimates' + icon('right'), 'link reviewLink') : ''}
-    ${trend(s)}
+  return `<div class="split insightPage"><div class="stack">
+    <section class="card cycleOverview"><div class="row"><h2>Cycle overview</h2>${tool('method', 'info', 'About cycle estimates')}</div>
+    ${s.last?`<div class="metrics"><div>${icon('refresh')}<span>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></span></div><div>${icon('drop')}<span>Last period start<b>${fmt(s.last.start)}</b></span></div></div>`:''}
+    <div class="estimateLine"><p>${s.window ? (isFa() ? 'شروع احتمالی بعدی · ' : 'Estimated next start · ') + range(s.window.from, s.window.to) : s.reason}</p>
+    ${state.data.estimates && !s.paused && s.last ? btn('estimateReview', 'Review estimates' + icon('right'), 'link reviewLink') : ''}</div>
     ${
       s.periods.length
-        ? `<div class="periodHistory"><table><thead><tr><th>Start</th><th>Flow logged</th><th>Cycle</th></tr></thead><tbody>${s.periods
-            .map(
-              (p, i) =>
-                `<tr><td>${btn('pastPeriod', fmt(p.start, 'dated'), 'link', `value="${p.start}"`)}</td><td>${count(p.length)}</td><td>${s.cycles[i] ? cycleLink(p.start, count(s.cycles[i])) : i === s.periods.length - 1 && s.day ? cycleLink(state.today, t('Current'), 'link', p.start) : 'Excluded'}</td></tr>`,
-            )
-            .reverse()
-            .join('')}</tbody></table></div>`
+        ? `<details class="cycleRecords"><summary>${icon('Calendar')}${t('Period history')}<span>${number(s.periods.length)}</span>${icon('right')}</summary>
+          <div class="recordList"></div></details>`
         : ''
     }
-    ${btn('addPeriods', icon('plus') + 'Add past periods', 'secondary')}</section>
-    ${more}
-    <section class="card" id="comparison">${comparisonView(state)}</section>
-    <section class="card" id="patterns">${patternView(state)}</section>
-    ${empty?'':'</div><div class="stack">'}
-    <section class="card" id="dailyImpact">${impactView(state)}</section>
-    ${empty?'</details></div><div class="stack">':''}
+    ${btn('addPeriods', icon('plus') + 'Add past periods', s.periods.length?'link addHistory':'secondary')}</section>
+    ${s.entries.length ? `<div class="card chartPanel">${chartPanel(state)}</div>` :
+      `<details class="card emptyCharts" ${state.filters.chart?'open':''}>
+        <summary>${icon('Insights')}${t('Explore charts')}${icon('right')}</summary>
+        <div class="chartPanel">${chartPanel(state)}</div></details>`}
+    </div><div class="stack">
     <section class="card context"><h2>Cycle changes</h2>
     <p>${s.paused ? (isFa() ? 'توقف تخمین از ' : 'Estimates paused since ') + fmt(s.boundary, 'dated') + '.' : s.boundary ? (isFa() ? 'محاسبه بر اساس شروع‌های قاعدگی از ' : 'Using period starts since ') + fmt(s.boundary, 'dated') + '.' : 'Record a change such as pregnancy or a new contraceptive to pause estimates.'}</p>
     ${s.changes
