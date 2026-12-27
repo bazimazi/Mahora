@@ -1,0 +1,50 @@
+import { add, symptoms } from './model.js';
+
+// Compare two independently counted windows. Each row is bounded by two
+// observed starts in the current uninterrupted tracking history.
+export function compareCycles(data, stats, { metric = '', limit = 6 } = {}) {
+  if (![3, 6, 12].includes(limit) || (metric !== '' && metric !== 'pain' && !symptoms.includes(metric)))
+    throw Error('Invalid comparison filter');
+  const lengths = stats.currentCycles.slice(-limit);
+  const recent = stats.periods.slice(-lengths.length - 1);
+  const pain = metric === 'pain';
+  const empty = () => ({ recorded: 0, positive: 0, total: 0, sum: 0 });
+  const totals = { first: empty(), last: empty() };
+  function windowDays(start, length, side) {
+    const tally = empty();
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const offset = side === 'first' ? i : length - 7 + i;
+      if (offset < 0 || offset >= length) return null;
+      const date = add(start, offset),
+        entry = data.days[date];
+      const list = entry?.symptoms;
+      // A reported zero or empty list is different from an omitted field.
+      const value = pain
+        ? entry?.pain
+        : list === undefined
+          ? undefined
+          : Number(metric ? list.includes(metric) : list.length > 0);
+      tally.total++;
+      if (value !== undefined) {
+        tally.recorded++;
+        tally.sum += value;
+        if (value > 0) tally.positive++;
+      }
+      return { date, day: offset + 1, value };
+    });
+    for (const key of Object.keys(tally)) totals[side][key] += tally[key];
+    return { days, ...tally };
+  }
+  const rows = lengths
+    .map((length, index) => {
+      const start = recent[index].start;
+      return {
+        start,
+        length,
+        first: windowDays(start, length, 'first'),
+        last: windowDays(start, length, 'last'),
+      };
+    })
+    .reverse();
+  return { rows, totals, pain, overlap: rows.some((row) => row.length < 14) };
+}

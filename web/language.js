@@ -1,5 +1,38 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Compare cycles': 'مقایسه چرخه‌ها',
+  'Comparisons are paused. After a restart, two new period starts will create the first row.':
+    'مقایسه متوقف است. پس از شروع دوباره، با ثبت دو شروع قاعدگی جدید اولین ردیف نمایش داده می‌شود.',
+  'Log two period starts to see one complete cycle. Each later start adds a row for comparison.':
+    'برای دیدن یک چرخه کامل، شروع دو قاعدگی را ثبت کنید. هر شروع بعدی یک ردیف به مقایسه اضافه می‌کند.',
+  'Cycle day': 'روز چرخه',
+  'Days before next period': 'روزهای مانده تا قاعدگی بعدی',
+  'Number of cycles': 'تعداد چرخه‌ها',
+  'Compare by': 'معیار مقایسه',
+  'Average pain score': 'میانگین شدت درد',
+  'Days reported': 'روزهای دارای علامت',
+  'Comparison window': 'بازه مقایسه',
+  'First 7 days': '۷ روز اول',
+  'Last 7 days': '۷ روز آخر',
+  'Day 1 is the period start.': 'روز ۱، روز شروع قاعدگی است.',
+  'Day 1 here means one day before the next period.': 'عدد ۱ در اینجا یعنی یک روز پیش از قاعدگی بعدی.',
+  'Cycle start': 'شروع چرخه',
+  'Scores from 0 to 10': 'شدت درد از ۰ تا ۱۰',
+  Reported: 'گزارش‌شده',
+  'Not selected': 'انتخاب‌نشده',
+  'Select a day to review or edit it. Only logged values count. The current cycle is excluded.':
+    'برای مرور یا ویرایش، یک روز را انتخاب کنید. فقط موارد ثبت‌شده محاسبه می‌شوند. چرخه جاری در مقایسه نمی‌آید.',
+  'For cycles under 14 days the two windows overlap. Blank spaces are outside the cycle.':
+    'در چرخه‌های کوتاه‌تر از ۱۴ روز، دو بازه هم‌پوشانی دارند. جاهای خالی خارج از چرخه‌اند.',
+  'How to read this comparison': 'راهنمای مقایسه',
+  'Each row runs from one period start to the day before the next. Only completed cycles since your latest restart are included. Missing period dates may change the rows.':
+    'هر ردیف از شروع یک قاعدگی تا روز پیش از قاعدگی بعدی است. فقط چرخه‌های کامل پس از آخرین شروع دوباره نمایش داده می‌شوند. ثبت ناقص تاریخ‌های قاعدگی می‌تواند ردیف‌ها را تغییر دهد.',
+  'Each average uses days with a pain score, including zero. A dash means no pain score was recorded.':
+    'میانگین از روزهای دارای امتیاز درد، از جمله صفر، به دست می‌آید. خط تیره یعنی شدت درد ثبت نشده است.',
+  'The top number counts days with the selected symptom out of days with a symptom check-in. An open circle means the symptom was not selected. A dash means there was no check-in.':
+    'عدد بالا نشان می‌دهد در چند روز از روزهای ثبت وضعیت علائم، علامت مورد نظر گزارش شده است. دایره توخالی یعنی علامت انتخاب نشده و خط تیره یعنی وضعیت علائم ثبت نشده است.',
+  'Each window is counted separately. These observations cannot establish a cause or a diagnosis.':
+    'هر بازه جداگانه محاسبه می‌شود. از این مشاهدات نمی‌توان علت را تعیین یا بیماری را تشخیص داد.',
   'Enter a cycle length of 10 to 120 days or leave it blank.':
     'طول چرخه را بین ۱۰ تا ۱۲۰ روز وارد کنید یا خالی بگذارید.',
   Mahora: 'ماهورا',

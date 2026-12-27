@@ -46,6 +46,7 @@ import {
   tool,
   view,
   patternView,
+  comparisonView,
 } from './views.js';
 import { reminderService, reminderText, reminderKey } from './reminders.js';
 import { icon } from './icons.js';
@@ -498,6 +499,13 @@ function toggle(button) {
   button.setAttribute('aria-pressed', String(!on));
 }
 
+function updateComparison(patch, focus) {
+  filters.comparison = { ...filters.comparison, ...patch };
+  const card = $('#comparison');
+  card.innerHTML = comparisonView(state());
+  localize(card);
+  card.querySelector(focus)?.focus({ preventScroll: true });
+}
 async function act(button) {
   const action = button.dataset.do,
     value = button.value;
@@ -578,6 +586,17 @@ async function act(button) {
       button.setAttribute('aria-pressed', String(!on));
       return;
     }
+    case 'compareDay': {
+      entry(value, filters.comparison?.metric === 'pain' ? 'pain' : 'symptoms');
+      const stamp = document.createElement('small');
+      stamp.className = 'comparisonDate';
+      stamp.textContent =
+        fmt(value, 'day') + ' · ' + t('Cycle day') + ' ' + number(button.dataset.cycleDay);
+      $('#title').append(stamp);
+      return;
+    }
+    case 'compareSide':
+      return updateComparison({ side: value }, '[aria-pressed=true]');
     case 'week':
       filters.week = Number(value);
       $('#patterns').innerHTML = patternView(state());
@@ -815,7 +834,13 @@ async function submit(form) {
       if (!next.days[d] && !data.days[d]?.context)
         throw Error('Add a detail to save, or delete an existing entry.');
       if (page === 'Calendar') go(d);
-      return commit(next, 'Entry saved');
+      const fromComparison = !!form.querySelector('.comparisonDate');
+      await commit(next, 'Entry saved');
+      if (fromComparison && !dialog.open) {
+        const cell = $(`#comparison .compareDay[value="${d}"]`);
+        (cell || $('#cycleMetric'))?.focus({ preventScroll: true });
+      }
+      return;
     }
     case 'period': {
       const a = f.get('start'),
@@ -907,6 +932,8 @@ document.addEventListener('change', (e) => {
     return;
   }
   const { id, value } = e.target;
+  if (id === 'cycleLimit') return updateComparison({ limit: Number(value) }, '#cycleLimit');
+  if (id === 'cycleMetric') return updateComparison({ metric: value }, '#cycleMetric');
   if (id !== 'patternWeeks' && id !== 'patternFocus') return;
   if (id === 'patternWeeks') filters.weeks = Number(value);
   else filters.focus = value;

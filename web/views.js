@@ -2,6 +2,7 @@ import { add, moods, bleeding, symptoms, resume } from './model.js';
 import { fmt, range, firstOfMonth, monthInfo, persian } from './dates.js';
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
+import { compareCycles } from './comparison.js';
 import { icon, face } from './icons.js';
 import { t, isFa, number, languageButton, searchKey } from './language.js';
 
@@ -236,6 +237,105 @@ export function patternView({ data, today, filters }) {
     ${ranking.length ? `<details class="frequency"><summary>All symptoms in this range</summary>${ranking.map(([name, n]) => `<div class="bar"><span>${name}</span><meter aria-label="${name}" min="0" max="${checked}" value="${n}"></meter>${count(n)}</div>`).join('')}</details>` : ''}`
     }`;
 }
+export function comparisonView({ data, stats, filters }) {
+  const heading = '<h2>Compare cycles</h2>';
+  if (!stats.currentCycles.length) {
+    const message = stats.paused
+      ? 'Comparisons are paused. After a restart, two new period starts will create the first row.'
+      : 'Log two period starts to see one complete cycle. Each later start adds a row for comparison.';
+    return `${heading}<p class="comparisonIntro">${message}</p>`;
+  }
+  const { metric = '', limit = 6, side = 'first' } = filters.comparison || {};
+  const { rows, totals, pain, overlap } = compareCycles(data, stats, { metric, limit });
+  const fa = isFa();
+  const measure = pain ? 'Pain level' : metric || 'Any symptom';
+  const windowLabel = side === 'first' ? 'Cycle day' : 'Days before next period';
+  const ratio = ({ recorded, positive, sum }) => {
+    if (!recorded) return '—';
+    if (!pain) return fa ? number(positive) + ' از ' + number(recorded) : positive + ' of ' + recorded;
+    const mean = (sum / recorded).toLocaleString(fa ? 'fa-IR' : 'en-US', { maximumFractionDigits: 1 });
+    return fa ? mean + ' از ۱۰' : mean + ' / 10';
+  };
+  const coverage = ({ recorded, total }) =>
+    fa ? `${number(recorded)} از ${number(total)} روز ثبت شده` : `${recorded} of ${total} days logged`;
+  const option = (value, label, current) =>
+    `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
+  const periods = [3, 6, 12]
+    .map((n) => option(n, fa ? `تا ${number(n)} چرخه` : `Up to ${n} cycles`, limit))
+    .join('');
+  const metrics = ['', 'pain', ...symptoms]
+    .map((m) => option(m, m === 'pain' ? 'Pain level' : m || 'Any symptom', metric))
+    .join('');
+  const tab = (key, label) =>
+    btn(
+      'compareSide',
+      `<span>${label}</span><b>${ratio(totals[key])}</b><small>${coverage(totals[key])}</small>`,
+      'compareTab',
+      `aria-pressed="${side === key}" value="${key}"`,
+    );
+  const cell = (day) => {
+    if (!day) return '<span class="outside" aria-hidden="true"></span>';
+    const { value, date } = day;
+    const missing = value === undefined;
+    const kind = missing
+      ? 'unknown'
+      : pain
+        ? value === 0
+          ? 'clear'
+          : value <= 3
+            ? 'low'
+            : value <= 6
+              ? 'mid'
+              : 'high'
+        : value
+          ? 'high'
+          : 'clear';
+    const marker = missing ? '–' : pain ? number(value) : value ? '✓' : '○';
+    const description = missing
+      ? t('Unrecorded')
+      : pain
+        ? fa
+          ? `درد ${number(value)} از ۱۰`
+          : `Pain ${value} of 10`
+        : t(measure) + ' · ' + t(value ? 'Reported' : 'Not selected');
+    const title = [fmt(date, 'day'), t('Cycle day') + ' ' + number(day.day), description].join(' · ');
+    return btn(
+      'compareDay',
+      marker,
+      'compareDay ' + kind,
+      `value="${date}" data-cycle-day="${day.day}" aria-label="${title}" title="${title}"`,
+    );
+  };
+  const header = Array.from(
+    { length: 7 },
+    (_, i) => `<span>${number(side === 'first' ? i + 1 : 7 - i)}</span>`,
+  ).join('');
+  const body = rows
+    .map(
+      (row) => `<div class="compareRow" role="group" aria-label="${fmt(row.start, 'dated')}">
+    <div class="compareStart"><bdi>${fmt(row.start, 'dated')}</bdi><small>${count(row.length)}</small></div>
+    <div class="compareDays">${row[side].days.map(cell).join('')}</div>
+    </div>`,
+    )
+    .join('');
+  return `<div class="row">${heading}<select id="cycleLimit" aria-label="Number of cycles">${periods}</select></div>
+    <div class="row compareFilters"><select id="cycleMetric" aria-label="Compare by">${metrics}</select>
+    <span>${pain ? 'Average pain score' : 'Days reported'}</span></div>
+    <div class="compareTabs" role="group" aria-label="Comparison window">${tab('first', 'First 7 days')}${tab('last', 'Last 7 days')}</div>
+    <div aria-live="polite" class="compareCaption">${side === 'first' ? 'Day 1 is the period start.' : 'Day 1 here means one day before the next period.'}</div>
+    <div class="compareTable">
+      <div class="compareHead"><span>Cycle start</span><span>${windowLabel}</span></div>
+      <div class="compareRow compareNumbers" aria-hidden="true"><span></span><div class="compareDays">${header}</div></div>
+      ${body}
+    </div>
+    <div class="compareKey">${pain ? '<span>Scores from 0 to 10</span>' : '<span><b>✓</b>Reported</span><span><b>○</b>Not selected</span>'}<span><b>–</b>Unrecorded</span></div>
+    <small class="compareHelp">Select a day to review or edit it. Only logged values count. The current cycle is excluded.</small>
+    ${overlap ? '<small class="compareHelp">For cycles under 14 days the two windows overlap. Blank spaces are outside the cycle.</small>' : ''}
+    <details class="compareInfo"><summary>How to read this comparison</summary>
+    <p>Each row runs from one period start to the day before the next. Only completed cycles since your latest restart are included. Missing period dates may change the rows.</p>
+    <p>${pain ? 'Each average uses days with a pain score, including zero. A dash means no pain score was recorded.' : 'The top number counts days with the selected symptom out of days with a symptom check-in. An open circle means the symptom was not selected. A dash means there was no check-in.'}</p>
+    <p>Each window is counted separately. These observations cannot establish a cause or a diagnosis.</p></details>`;
+}
 function insights(state) {
   const s = state.stats;
   return `<div class="split"><div class="stack">
@@ -255,6 +355,7 @@ function insights(state) {
         : ''
     }
     ${btn('period', icon('plus') + 'Log period', 'secondary')}</section>
+    <section class="card" id="comparison">${comparisonView(state)}</section>
     <section class="card" id="patterns">${patternView(state)}</section>
     </div><div class="stack">
     <section class="card context"><h2>Cycle changes</h2>

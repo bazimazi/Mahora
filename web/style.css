@@ -1328,6 +1328,221 @@ input[type='checkbox'] {
   background: #fff;
   z-index: 1;
 }
+.comparisonDate {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+#comparison {
+  container-type: inline-size;
+}
+.compareDay,
+.compareTab,
+#comparison select {
+  scroll-margin-block: 90px;
+}
+#comparison .row {
+  flex-wrap: wrap;
+}
+.compareFilters {
+  margin: 16px 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.compareTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.compareTab {
+  display: grid;
+  justify-items: start;
+  justify-content: stretch;
+  gap: 4px;
+  padding: 14px 17px;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  text-align: start;
+}
+.compareTab b {
+  font-size: 25px;
+  line-height: 1.3;
+}
+.compareTab small {
+  font-size: 13px;
+  font-weight: 400;
+}
+.compareTab[aria-pressed='true'] {
+  background: #fff1f4;
+  border-color: #c64f71;
+  color: var(--wine);
+  box-shadow: inset 0 0 0 1px #c64f71;
+}
+.compareTab[aria-pressed='true'] small {
+  color: #82324a;
+}
+.compareCaption,
+.compareHelp,
+.compareKey,
+.compareInfo {
+  color: var(--muted);
+  font-size: 14px;
+}
+.compareCaption {
+  margin: 18px 0 12px;
+}
+.compareTable {
+  --label: clamp(115px, 26%, 155px);
+}
+.compareRow,
+.compareHead {
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  gap: 10px;
+}
+.compareHead {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.compareHead span:last-child {
+  text-align: center;
+}
+.compareRow {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.compareDays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+}
+.compareNumbers {
+  padding: 5px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.compareStart {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.compareStart small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+}
+.compareDay {
+  height: 40px;
+  border-radius: 10px;
+  line-height: 1;
+  font-size: 16px;
+  font-weight: 700;
+}
+.compareDay.unknown {
+  background: #f7f4f4;
+  color: #74676e;
+}
+.compareDay.clear {
+  box-shadow: inset 0 0 0 1px #dabdc7;
+  color: #85334b;
+}
+.compareDay.low {
+  background: #fbe2e8;
+  color: #8f2748;
+}
+.compareDay.mid {
+  background: #f5a1b3;
+  color: #541125;
+}
+.compareDay.high {
+  background: #b12a50;
+  color: white;
+}
+.compareDay:hover {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.compareKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin: 15px 0 10px;
+  font-size: 13px;
+}
+.compareKey span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.compareKey b {
+  color: var(--wine);
+  font-size: 17px;
+}
+.compareHelp {
+  display: block;
+  margin-bottom: 8px;
+}
+.compareInfo {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.compareInfo summary {
+  color: var(--wine);
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 4px;
+}
+.compareInfo p:last-child {
+  margin-bottom: 0;
+}
+@container (max-width:435px) {
+  .compareTable {
+    --label: 0px;
+  }
+  .compareRow,
+  .compareHead {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .compareHead span:first-child,
+  .compareNumbers > span,
+  .compareStart small {
+    display: none;
+  }
+  .compareStart {
+    font-size: 13px;
+  }
+  .compareDays {
+    gap: 4px;
+  }
+  .compareDay {
+    height: 36px;
+    border-radius: 9px;
+  }
+  .compareTab {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .compareTab b {
+    font-size: 20px;
+  }
+  .compareTab small {
+    font-size: 12px;
+  }
+  .compareFilters {
+    font-size: 13px;
+  }
+}
+#comparison select,
 #patterns select {
   max-width: 100%;
   font:
