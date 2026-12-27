@@ -32,9 +32,10 @@ export function groupChanges(changes) {
 }
 
 export function flowChangesView(changes) {
+  const label = flow => t(flow === 'Period' ? 'Unspecified flow' : flow || 'No flow logged');
   const rows = groupChanges(changes).map(({ start, end, before, after }) => {
     const dates = fmt(start, 'dated') + (end === start ? '' : ' – ' + fmt(end, 'dated'));
-    return `<li><bdi>${dates}</bdi><span>${t(before || 'No flow logged')} <span class="spoken">${isFa() ? 'به' : 'to'}</span>${icon('arrow')} ${t(after || 'No flow logged')}</span></li>`;
+    return `<li><bdi>${dates}</bdi><span>${label(before)} <span class="spoken">${isFa() ? 'به' : 'to'}</span>${icon('arrow')} ${label(after)}</span></li>`;
   });
   return `<ul class="batchReview">${rows.join('')}</ul>`;
 }

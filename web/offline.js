@@ -1,7 +1,7 @@
 import { t, isFa } from './language.js';
 import { icon } from './icons.js';
 
-export const version = '0.29.0';
+export const version = '0.30.0';
 const platform =
   location.hostname === 'mahora.local'
     ? 'Windows'

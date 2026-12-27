@@ -1,0 +1,142 @@
+.flowDaysOpen {
+  display: flex;
+  text-align: start;
+  gap: 10px;
+  min-height: 74px;
+  width: 100%;
+  border-radius: 17px;
+  padding: 12px;
+  border: 1px solid #efd6de;
+  color: var(--wine);
+  background: linear-gradient(110deg,#fff1f4,#fff9f8);
+}
+.flowDaysOpen:disabled { filter: grayscale(1); }
+.flowDaysOpen .amountIcon {
+  flex: none;
+  border-radius: 13px;
+  width: 36px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: #fbdce6;
+}
+.flowDaysOpen .amountIcon .icon { width: 23px; height: 23px; }
+.flowDaysOpen span:nth-child(2) { flex: 1; }
+.flowDaysOpen b { font-size: 15px; }
+.flowDaysOpen small { display: block; font-size: 13px; font-weight: 450; color: #735661; }
+.flowDaysOpen > i { display: flex; align-items: end; gap: 3px; }
+.flowDaysOpen > i:empty { display: none; }
+.flowDaysOpen > i i { width: 5px; background: #c43560; height: 27px; border-radius: 5px; }
+.flowDaysOpen [data-level="0"] { height: 5px; background: #d3b6be; }
+.flowDaysOpen [data-level="1"] { height: 9px; background: #ee829d; }
+.flowDaysOpen [data-level="2"] { height: 15px; background: #df5077; }
+.flowDaysOpen [data-level="3"] { height: 21px; }
+:root[dir=rtl] :is(.flowDaysOpen > .icon, .amountPaging .icon) { transform: scaleX(-1); }
+dialog:has(> #flowDays) { width: min(96%,560px); max-height: 96dvh; }
+#flowDays .body {
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+  padding: 16px 22px;
+  align-content: start;
+  scroll-padding-top: 60px;
+}
+#flowDays [hidden], #flowDays .error:empty { display: none; }
+.amountSummary {
+  border-radius: 16px;
+  padding: 14px 18px;
+  background: linear-gradient(105deg,#ffedf0 35%,#fff0efad),url(dawn.jpg) center 61%/cover;
+  color: #76203c;
+}
+.amountSummary strong { display: block; font-size: 17px; }
+.amountProgress { font-weight: 550; font-size: 14px; margin-top: 2px; }
+#flowDays .body p { color: #69545e; font-size: 14px; }
+.amountPaging, .amountActions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.amountPaging strong { text-align: center; font-size: 14px; }
+.amountPaging .tool { background: var(--paper); color: var(--wine); flex: none; }
+.amountPaging button:disabled { opacity: .35; }
+.amountTable { min-width: 0; }
+.amountHead, .amountDay {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(92px,1.45fr) repeat(4,minmax(0,1fr));
+  gap: 6px;
+}
+.amountHead {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  background: white;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6d5661;
+  text-align: center;
+  line-height: 1.25;
+  border-bottom: 1px solid var(--line);
+}
+.amountHead span:first-child { text-align: start; }
+.amountDay { padding-block: 7px; border-bottom: 1px solid var(--line); }
+.amountDay bdi, .amountDay small { display: block; }
+.amountDay bdi { font-size: 15px; font-weight: 650; }
+.amountDay small { font-size: 13px; }
+.amountDay.hasAmount small { color: var(--wine); font-weight: 600; }
+.amountDay button {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 48px;
+  background: #fcf8f8;
+  border-radius: 14px;
+  border: 1px solid transparent;
+}
+.amountDay button[aria-pressed=true] {
+  background: #ffe6ee;
+  border-color: var(--wine);
+  box-shadow: inset 0 0 0 1px var(--wine);
+}
+.amountDay .entryDrop { width: 29px; height: 32px; }
+.amountDay button .icon { display: none; }
+.amountDay [aria-pressed=true] .icon {
+  display: block;
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -2px;
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 50%;
+  color: white;
+  background: var(--wine);
+  stroke-width: 3px;
+}
+.amountDay button:focus-visible { outline-offset: 0; }
+.amountActions small { max-width: 62%; }
+.amountActions button { font-size: 14px; min-height: 44px; }
+.amountActions button:disabled { color: var(--muted); font-weight: 450; }
+@media (hover:hover) {
+  .amountDay button:hover, .flowDaysOpen:hover { border-color: var(--wine); }
+}
+@media (max-width:520px) {
+  dialog:has(> #flowDays) { width: 100%; max-height: 100dvh; border-radius: 0; }
+  #flowDays { height: 100dvh; }
+  #flowDays .body { flex: 1; padding-inline: 16px; }
+  #flowDays :is(.modalhead,.end) { padding: 10px 16px; }
+  #flowDays .end { padding-bottom: max(10px,env(safe-area-inset-bottom)); }
+  #flowDays .primary { flex: 1; }
+  .amountDay, .amountHead { gap: 4px; }
+  .amountHead { font-size: 12px; }
+  .amountDay .entryDrop { width: 26px; height: 30px; }
+}
+@media (max-width:365px) {
+  #flowDays .body { padding-inline: 10px; }
+  .amountDay, .amountHead { grid-template-columns: minmax(78px,1.5fr) repeat(4,minmax(0,1fr)); gap: 3px; }
+  .amountDay small, .amountHead { font-size: 11px; }
+  .amountDay bdi { font-size: 14px; }
+  .amountSummary { padding: 12px; }
+  .amountSummary strong { font-size: 15px; }
+  .amountDay button { min-height: 44px; }
+}
+@media (forced-colors:active) {
+  .amountDay button[aria-pressed=true] { border: 3px solid Highlight; }
+  .amountDay button[aria-pressed=true] .icon { color: ButtonText; }
+  .amountDay .entryDrop { forced-color-adjust: none; }
+}

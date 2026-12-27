@@ -40,6 +40,7 @@ import {
 import { chooseRange } from './month.js';
 import { mountDays, applyChanges, moveDate } from './periods.js';
 import { periodCalendar, mountPeriodCalendar } from './period-picker.js';
+import { flowShortcut, flowDaysView, mountFlowDays } from './flow-days.js';
 import {
   planPeriods, periodReview, historyEditor, addRange, renumberRanges, toggleLastDay, readRanges,
 } from './history.js';
@@ -348,6 +349,7 @@ function period(d) {
   show(
     p ? 'Edit period' : 'Log period',
     `${periodCalendar()}<div class="periodDetails">
+    ${flowShortcut()}
     <h3>Enter dates manually</h3>
     ${field('start', 'First day', p?.start || d)}${field('end', 'Last day logged', p?.end || d)}
     ${cycleLengthField('If known, e.g. 29')}
@@ -601,6 +603,7 @@ const editors = new Set([
   'checkEntry',
   'pastAnswers',
   'period',
+  'flowDays',
   'addPeriods',
   'periodReview',
   'periodDays',
@@ -853,11 +856,18 @@ function closeDialog() {
   if (step?.editor) return restoreEditor(step.editor, step.id === 'confirmedDelete'
     ? '[data-do=delete]' : step.destination ? '[name=date]:not([type=hidden]),.dateButton' : null);
   if ($('#entry') && reviewDraft($('#entry'))) return;
-  const returnTo = $('#periodReview')?.periodDraft.previous || $('#addPeriods')?.previousPeriod;
+  const amounts = $('#flowDays');
+  const returnTo = amounts?.previousPeriod || $('#periodReview')?.periodDraft.previous || $('#addPeriods')?.previousPeriod;
   if (returnTo) {
     dialog.replaceChildren(returnTo);
     if (incoming) showUpdateNotice();
     syncLocalDay();
+    if (amounts) {
+      returnTo.querySelector('.body').scrollTop = returnTo.amountScroll;
+      const open = returnTo.querySelector('.flowDaysOpen');
+      (open.disabled ? returnTo.querySelector('.bounds [aria-pressed=true]') : open).focus({preventScroll:true});
+      return;
+    }
     returnTo.querySelector(returnTo.id === 'period' ? '.bounds [aria-pressed=true]' : '.end .primary').focus();
     return;
   }
@@ -1410,9 +1420,18 @@ async function act(button) {
       return entry(today, action);
     case 'period':
       return period(current());
+    case 'flowDays': {
+      const previous = button.form;
+      if (previous.querySelector('.picker:not([hidden])')) throw Error('Choose “Use date” or close the date picker first.');
+      const dates = previous.amountDates;
+      if (!dates.length) throw Error('Choose up to 366 days, ending today or earlier.');
+      previous.amountScroll = previous.querySelector('.body').scrollTop;
+      show('Flow by day',flowDaysView(dates),'Apply amounts','flowDays');
+      return mountFlowDays($('#flowDays'),previous,data.days,dates,()=>busy || cover.active);
+    }
     case 'addPeriods': {
       const previous = $('#period');
-      const dirty = previous && ['start', 'end', 'usual'].some((key, i) => previous.elements[key].value !== previous.initialDates[i]);
+      const dirty = previous && (previous.amounts.size || ['start', 'end', 'usual'].some((key, i) => previous.elements[key].value !== previous.initialDates[i]));
       const notice = dirty ? '<small class="notice">Only the dates entered here will be saved. Cancel to return to your earlier draft.</small>' : '';
       show('Add past periods', notice + historyEditor(), 'Review changes', 'addPeriods');
       const form = $('#addPeriods');
@@ -1659,10 +1678,17 @@ async function submit(form, openDate) {
     if (!plan.changes.length) throw Error('All of these dates already have period flow.');
     return reviewRanges(form, plan);
   }
+  if (form.id === 'flowDays') {
+    const previous = form.previousPeriod;
+    previous.amounts = form.amounts;
+    previous.refreshAmounts();
+    return closeDialog();
+  }
   if (form.id === 'periodReview') {
     const {plan, usual, date} = form.periodDraft;
-      if (plan.changes.some(change => change.after && change.date > todayKey()))
-        throw Error('This date is ahead of your device date. Check the date before saving.');
+    const localDay = todayKey();
+    if (plan.changes.some(change => change.after && change.date > localDay))
+      throw Error('This date is ahead of your device date. Check the date before saving.');
     if (plan.replacing && !f.has('confirmFlow')) throw Error('Confirm the flow changes before saving.');
     const next = structuredClone(data);
     applyChanges(next, plan.changes);
@@ -1792,7 +1818,7 @@ async function submit(form, openDate) {
         b = f.get('end');
       const original = stats.periods.find((p) => p.start === form.dataset.start);
       const usual = readLength(f.get('usual'));
-      const plan = planPeriods(data, [{start:a, end:b}], today, original);
+      const plan = planPeriods(data, [{start:a, end:b}], today, original, form.amounts);
       if (plan.changes.length && (original || plan.replacing || plan.joined || plan.kept))
         return reviewRanges(form, plan, { usual, date:a });
       applyChanges(next, plan.changes);

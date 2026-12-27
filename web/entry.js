@@ -113,7 +113,7 @@ export function updateEntryDay(form,state) {
   }
 }
 
-function drop(flow) {
+export function drop(flow, prefix = '') {
   // A consistent silhouette with a changing fill line, plus separate marks
   // for spotting and an unspecified period. Text remains visible throughout.
   const path = 'M18 3C15 9 7 15 7 23a11 11 0 0 0 22 0C29 15 21 9 18 3Z';
@@ -123,7 +123,7 @@ function drop(flow) {
   const art = !i ? '<circle cx="11" cy="21" r="4" fill="#d55570"/><circle cx="22" cy="12" r="3" fill="#f3a1a1"/><circle cx="24" cy="26" r="5" fill="#eb788b"/>' :
     `<path d="${path}" stroke="#b12c51" stroke-width="1.7" fill="#ffebee" />
      ${flow === 'Period' ? '<path d="M13 24q.5 4 5 5" fill="none" stroke="#b12c51" stroke-width="2" stroke-linecap="round"/>' :
-       `<clipPath id="drop${i}"><path d="${path}"/></clipPath><path d="M5 ${y}q6-3 13 0t13 0v30H5Z" clip-path="url(#drop${i})" fill="${fill}"/>`}`;
+       `<clipPath id="${prefix}drop${i}"><path d="${path}"/></clipPath><path d="M5 ${y}q6-3 13 0t13 0v30H5Z" clip-path="url(#${prefix}drop${i})" fill="${fill}"/>`}`;
   return `<svg class="entryDrop" viewBox="0 0 36 38" aria-hidden="true">${art}</svg>`;
 }
 

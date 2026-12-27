@@ -2,6 +2,7 @@ import { diff, valid, bleeding } from './model.js';
 import { fmt, persian, nextMonth } from './dates.js';
 import { visibleDates } from './month.js';
 import { moveDate } from './periods.js';
+import { flowDates, updateFlowShortcut } from './flow-days.js';
 import { firstWeekday } from './year.js';
 import { isFa, number, t } from './language.js';
 import { icon } from './icons.js';
@@ -54,6 +55,11 @@ export function mountPeriodCalendar(form, { today, data }, syncDates, blocked) {
   const control = key => $(`[data-boundary="${key}"]`);
   const grid = $('.periodGrid');
   const available = d => valid(d) && d <= today;
+  form.amounts = new Map();
+  form.refreshAmounts = () => {
+    form.amountDates = flowDates(start.value,end.value,today);
+    updateFlowShortcut(form,data.days,form.amountDates);
+  };
 
   function draw() {
     const a = start.value, b = end.value;
@@ -111,6 +117,7 @@ export function mountPeriodCalendar(form, { today, data }, syncDates, blocked) {
     syncDates();
     for (const p of form.querySelectorAll('.picker')) p.hidden = true;
     $('.error').textContent = '';
+    form.refreshAmounts();
     draw();
   }
   start.onchange = () => {
@@ -185,6 +192,7 @@ export function mountPeriodCalendar(form, { today, data }, syncDates, blocked) {
     const focused = grid.contains(document.activeElement);
     if (cursor > today) cursor = today;
     start.max = end.max = today;
+    form.refreshAmounts();
     draw();
     if (focused) focusCursor();
   };

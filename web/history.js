@@ -1,4 +1,4 @@
-import { add, bleeding, diff, revisePeriod, valid } from './model.js';
+import { add, bleeding, diff, flows, revisePeriod, valid } from './model.js';
 import { fmt } from './dates.js';
 import { t, number, isFa, localize } from './language.js';
 import { btn } from './controls.js';
@@ -7,7 +7,7 @@ import { flowChangesView } from './periods.js';
 
 // New ranges only add flow. Only an explicit single-period edit owns an
 // original range and can remove its old days. Build a preview without writes.
-export function planPeriods(data, ranges, today, original) {
+export function planPeriods(data, ranges, today, original, amounts = new Map()) {
   if (!ranges.length || (original && ranges.length !== 1)) throw Error('Choose a first day.');
   const staged = { days: { ...data.days } };
   const selected = new Set();
@@ -18,6 +18,13 @@ export function planPeriods(data, ranges, today, original) {
     for (let d = start; d <= end; d = add(d,1)) selected.add(d);
   }
   const touched = new Set(selected);
+  // Edits follow their calendar date when a boundary changes. Never apply
+  // a hidden choice outside the final range or to an adjoining period.
+  for (const [date, flow] of amounts) {
+    if (!selected.has(date)) continue;
+    if (!flows.includes(flow) || flow === 'Spotting') throw Error('Choose a period flow amount.');
+    staged.days[date] = { ...staged.days[date], flow };
+  }
   if (original)
     for (let d = original.start; d <= original.end; d = add(d,1)) touched.add(d);
 
@@ -48,6 +55,7 @@ export function planPeriods(data, ranges, today, original) {
 const dayCount = n => isFa() ? number(n) + ' روز' : n + (n === 1 ? ' day' : ' days');
 export function periodReview(plan) {
   const {changes, periods, kept, replacing, removing, joined} = plan;
+  const changedAmount = changes.some(c => c.before && c.before !== 'Spotting');
   const rows = periods.map(({start,end,length}) =>
     `<li><bdi>${fmt(start,'dated')}${start === end ? '' : ' – ' + fmt(end,'dated')}</bdi>
       <span>${dayCount(length)}</span></li>`).join('');
@@ -55,9 +63,11 @@ export function periodReview(plan) {
     ${joined ? '<small>Overlapping or consecutive dates form one period, including any adjoining days already logged.</small>' : ''}
     ${kept ? `<small>${t('Already logged and unchanged')} · ${dayCount(kept)}</small>` : ''}</section>
     <section><h3>Flow changes</h3>${flowChangesView(changes)}
-      <small>New period days have unspecified flow. Other daily details stay on their original dates.</small></section>
+      <small>${changes.some(c=>c.after && c.after !== 'Period') || changedAmount
+        ? 'Days without an amount still count as period days. Other daily details stay on their original dates.'
+        : 'New period days have unspecified flow. Other daily details stay on their original dates.'}</small></section>
     ${replacing ? `<label class="option rangeConfirm"><input type="checkbox" name="confirmFlow">
-      ${removing ? 'I’ve reviewed the flow that will be removed or replaced.' : 'Replace the listed spotting with period flow.'}</label>` : ''}`;
+      ${removing || changedAmount ? 'I’ve reviewed the flow that will be removed or replaced.' : 'Replace the listed spotting with period flow.'}</label>` : ''}`;
 }
 
 export function historyEditor() {
