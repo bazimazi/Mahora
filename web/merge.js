@@ -1,6 +1,6 @@
 import { setDay, validate } from './model.js';
 
-const fields = ['flow', 'mood', 'symptoms', 'impact', 'pain', 'note', 'context'];
+export const fields = ['flow', 'mood', 'symptoms', 'impact', 'pain', 'note', 'context'];
 export function equal(a, b) {
   return (
     a === b ||

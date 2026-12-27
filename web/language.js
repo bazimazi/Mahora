@@ -1,5 +1,27 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  Undo: 'واگرد',
+  Redo: 'انجام دوباره',
+  'Undo last change': 'برگرداندن آخرین تغییر',
+  'Redo last change': 'انجام دوبارهٔ آخرین تغییر',
+  'Change undone': 'تغییر برگردانده شد',
+  'Change redone': 'تغییر دوباره انجام شد',
+  'Clear undo': 'پاک کردن امکان واگرد',
+  'Clear redo': 'پاک کردن امکان انجام دوباره',
+  'Review what will change if you undo your last edit.':
+    'مواردی را که با برگرداندن آخرین ویرایش تغییر می‌کنند مرور کنید.',
+  'Review what will change if you redo this edit.':
+    'مواردی را که با انجام دوبارهٔ این ویرایش تغییر می‌کنند مرور کنید.',
+  'Only your last edit is kept in memory. Locking, reloading or saving another change clears this option.':
+    'فقط آخرین ویرایش در حافظه می‌ماند. با قفل کردن، بارگیری مجدد یا ذخیرهٔ تغییری دیگر این امکان پاک می‌شود.',
+  'The journal changed. This action is no longer available.':
+    'دفترچه تغییر کرده است. این کار دیگر امکان‌پذیر نیست.',
+  'Recovery cleared. Saved records are unchanged.':
+    'امکان بازگردانی پاک شد. اطلاعات ذخیره‌شده تغییری نکرد.',
+  'Remove note': 'حذف یادداشت',
+  'Restore note': 'بازگرداندن یادداشت',
+  'Replace note': 'جایگزینی یادداشت',
+  'Note text stays hidden in this preview.': 'متن یادداشت در این پیش‌نمایش پنهان می‌ماند.',
   'Add past periods': 'ثبت قاعدگی‌های گذشته',
   'Add another period': 'افزودن قاعدگی دیگر',
   'Enter one first day per period. Add the last day only if you know it. Existing periods stay in your journal.':

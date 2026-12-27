@@ -372,6 +372,10 @@ function insights(state) {
 }
 export function view(state) {
   const { page, secret, today } = state;
+  const action = state.revisionAction;
+  const label = action === 'redo' ? 'Redo last change' : 'Undo last change';
+  const recovery = action ? btn('revision', icon(action) + `<small>${action === 'redo' ? 'Redo' : 'Undo'}</small>`,
+    'revisionAction', `aria-label="${label}" title="${label}" aria-haspopup="dialog"`) : '';
   const nav = pages
     .map((name) =>
       btn(
@@ -385,7 +389,7 @@ export function view(state) {
   return `<header><div class="wrap">${brand}<nav aria-label="Main">${nav}</nav>
     <div class="actions">${tool('hide', 'hide', 'Hide screen')}${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('reminder', 'bell', 'Daily reminder')}${tool('settings', 'settings', 'Settings')}</div></div></header>
     <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
-    ${btn('log', icon('plus') + 'Log entry', 'primary')}</div>
+    <div class="entryActions">${recovery}${btn('log', icon('plus') + 'Log entry', 'primary')}</div></div>
     ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}
     ${btn('storage', icon('refresh') + 'Update ready' + icon('right'), 'releaseAlert', 'hidden')}
     <footer>${btn('settings', secret ? icon('lock') + 'Encrypted on this device' : icon('info') + 'Privacy & storage', 'muted')}${languageButton()}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;

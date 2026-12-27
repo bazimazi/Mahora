@@ -25,6 +25,7 @@ import {
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
+import { journalChange, applyRevision, revisionView } from './undo.js';
 import {
   version,
   startOffline,
@@ -114,7 +115,7 @@ const reminders = reminderService((message) => {
   alertBox.hidden = false;
 });
 let filters = { weeks: 8, focus: '', week: null };
-let pendingSave, pendingRestore, report;
+let pendingSave, pendingRestore, report, revision;
 let snapshot,
   data,
   secret,
@@ -127,16 +128,29 @@ let today = todayKey(),
   selected = today,
   month = today,
   page = 'Today';
-const state = () => ({ today, selected, month, page, data, stats, secret, filters });
+const state = () => ({ today, selected, month, page, data, stats, secret, filters,
+  revisionAction: revision ? (revision.redo ? 'redo' : 'undo') : null });
 const current = () => (page === 'Calendar' && !filters.year ? selected : today);
 const go = (d) => {
   selected = d;
   month = d;
 };
-const notify = (message) => {
+function forgetRevision() {
+  revision = undefined;
+  $('.revisionAction')?.remove();
+  if ($('#toast [data-do=revision]')) $('#toast').replaceChildren();
+}
+const notify = (message, offerRevision = false) => {
   clearTimeout(toastTimer);
-  $('#toast').textContent = t(message);
-  toastTimer = setTimeout(() => ($('#toast').textContent = ''), 3200);
+  const toast = $('#toast');
+  toast.textContent = t(message);
+  if (offerRevision && revision)
+    toast.insertAdjacentHTML('beforeend', btn('revision', t(revision.redo ? 'Redo' : 'Undo'), 'toastAction'));
+  toastTimer = setTimeout(() => {
+    if (toast.contains(document.activeElement))
+      toast.addEventListener('focusout', () => toast.replaceChildren(), { once:true });
+    else toast.replaceChildren();
+  }, offerRevision ? 5000 : 3200);
 };
 const render = () => {
   useDates(data.calendar);
@@ -148,6 +162,7 @@ const render = () => {
   syncUpdate();
 };
 function show(title, contents, save = '', id = '') {
+  if ($('#toast [data-do=revision]')) $('#toast').replaceChildren();
   dialog.innerHTML = `<form id="${id}" autocomplete="off">
     <div class="row modalhead"><h2 id="title">${title}</h2>${tool('close', 'close', 'Close')}</div>
     <div class="body">${contents}<div role="alert" class="error"></div></div>
@@ -409,6 +424,7 @@ const confirmAction = (title, message, action, value = '') =>
     action,
   );
 function locked() {
+  forgetRevision();
   cover.dismiss();
   deadline = undefined;
   useDates();
@@ -481,7 +497,11 @@ function away() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) away();
 });
-window.addEventListener('pagehide', away);
+window.addEventListener('pagehide', () => {
+  forgetRevision();
+  if ($('#revision')) dialog.close();
+  away();
+});
 window.addEventListener('pageshow', refreshDate);
 window.addEventListener('mahora-background', away);
 window.chrome?.webview?.addEventListener('message', (e) => {
@@ -564,6 +584,12 @@ function refreshFromStorage() {
   }
   const review = $('#resolve')?.resolution;
   if (raw === (review?.raw ?? snapshot)) return;
+  forgetRevision();
+  if ($('#revision')) {
+    dialog.close();
+    dialog.replaceChildren();
+    notify('The journal changed. This action is no longer available.');
+  }
   if (!compatible(raw)) {
     if (secret) locked();
     location.reload();
@@ -628,10 +654,11 @@ function resolveEdits(conflicts, draft, raw, again) {
   if (again) showUpdateNotice(true);
   form.querySelector('input')?.focus({ preventScroll: true });
 }
-async function commit(next, message, nextSecret = secret, resolution) {
+const saveEdit = (next, message) => commit(next, message, secret, undefined, 'edit');
+async function commit(next, message, nextSecret = secret, resolution, operation) {
   // Keep the first edit in memory until a storage decision has been made.
   if (next && !nextSecret && next.storage !== 'plain' && (next.usual || Object.keys(next.days).length)) {
-    pendingSave = { next, message, previous: dialog.open ? dialog.querySelector('form') : null };
+    pendingSave = { next, message, operation, previous: dialog.open ? dialog.querySelector('form') : null };
     show(
       'Protect your records',
       `<div class="privacyIntro">${icon('lock')}<p>Your entry is ready. Choose how Mahora should save it on this device.</p></div>
@@ -644,16 +671,24 @@ async function commit(next, message, nextSecret = secret, resolution) {
     return;
   }
   const previous = dialog.open ? dialog.querySelector('form') : null;
-  const draft = resolution?.draft || { next, message, nextSecret, previous };
+  const draft = resolution?.draft || { next, message, nextSecret, previous, operation };
   const stale = 'Another window has made changes. Reload before editing.';
   const write = async () => {
     const raw = localStorage.getItem(key);
+    let source = data;
+    // A reversal must apply to the exact snapshot the user reviewed. Never
+    // merge an undo into another window's newer journal, even for disjoint days.
+    if (draft.operation === 'reverse' && (!revision || raw !== snapshot)) {
+      refreshQueued = true;
+      throw Error('The journal changed. This action is no longer available.');
+    }
     if (raw !== snapshot || resolution) {
       if (!next || !compatible(raw) || (previous && !editors.has(previous.id))) {
         refreshQueued = true;
         throw Error(stale);
       }
       const latest = await readLatest(raw);
+      source = latest;
       const sameReview = resolution?.raw === raw;
       const result = mergeEdits(data, next, latest, {
         deleteEntry: draft.previous?.id === 'confirmedDelete',
@@ -670,12 +705,16 @@ async function commit(next, message, nextSecret = secret, resolution) {
     const value = next
       ? JSON.stringify(nextSecret ? await seal(validate(next), nextSecret) : validate(next))
       : null;
+    const change = draft.operation === 'edit' ? journalChange(source, next) : undefined;
     if (localStorage.getItem(key) !== raw) {
       refreshQueued = true;
       throw Error('Another window has made changes. Reload before editing.');
     }
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
+    // Saving an unchanged form should not lose a real, recoverable edit.
+    if (draft.operation === 'reverse' && revision) revision = {...revision, redo:!revision.redo};
+    else if (change || draft.operation !== 'edit' || raw !== snapshot) revision = change;
     snapshot = value;
     incoming = false;
     return true;
@@ -711,7 +750,8 @@ async function commit(next, message, nextSecret = secret, resolution) {
   }
   if (savedDays) $('.batchOpen')?.focus({ preventScroll: true });
   if (cover.active && !lockPending) cover.show(!!secret);
-  notify(message);
+  if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
+  notify(message, !!draft.operation);
 }
 
 function closeDialog() {
@@ -951,6 +991,16 @@ async function act(button) {
   if (incoming && $('#settings') && !['close', 'language', 'storage'].includes(action))
     throw Error('Save or close Settings to load the latest journal first.');
   switch (action) {
+    case 'revision': {
+      if (!revision || dialog.open) return;
+      return show(revision.redo ? 'Redo last change' : 'Undo last change',
+        revisionView(revision), revision.redo ? 'Redo' : 'Undo', 'revision');
+    }
+    case 'forgetRevision':
+      forgetRevision();
+      dialog.close();
+      $('[data-do=log]')?.focus({preventScroll:true});
+      return notify('Recovery cleared. Saved records are unchanged.');
     case 'language': {
       const draft = $('#settings') ? new FormData($('#settings')) : null;
       changeLanguage();
@@ -1179,7 +1229,7 @@ async function act(button) {
     case 'close':
       return closeDialog();
     case 'plain':
-      return commit({ ...pendingSave.next, storage: 'plain' }, pendingSave.message, null);
+      return commit({ ...pendingSave.next, storage: 'plain' }, pendingSave.message, null, undefined, pendingSave.operation);
     case 'report':
       return configureReport();
     case 'revise':
@@ -1199,7 +1249,7 @@ async function act(button) {
       const next = structuredClone(data),
         day = next.days[today] || {};
       setDay(next, today, { ...day, mood: day.mood === value ? null : value });
-      return commit(next, day.mood === value ? 'Mood cleared' : 'Mood saved');
+      return saveEdit(next, day.mood === value ? 'Mood cleared' : 'Mood saved');
     }
     case 'delete':
       return confirmAction(
@@ -1218,7 +1268,7 @@ async function act(button) {
     case 'confirmedDelete': {
       const next = structuredClone(data);
       delete next.days[value];
-      return commit(next, 'Entry deleted');
+      return saveEdit(next, 'Entry deleted');
     }
     case 'removePeriod':
       return confirmAction(
@@ -1231,7 +1281,7 @@ async function act(button) {
       const next = structuredClone(data);
       const end = stats.periods.find((p) => p.start === value).end;
       for (let d = value; d <= end; d = add(d, 1)) setDay(next, d, { ...next.days[d], flow: null });
-      return commit(next, 'Period removed');
+      return saveEdit(next, 'Period removed');
     }
     case 'hide':
       return cover.show(!!secret);
@@ -1301,6 +1351,11 @@ async function submit(form) {
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
+  if (form.id === 'revision') {
+    if (!revision) throw Error('The journal changed. This action is no longer available.');
+    return commit(applyRevision(data, revision), revision.redo ? 'Change redone' : 'Change undone',
+      secret, undefined, 'reverse');
+  }
   if (form.id === 'addPeriods') {
     const plan = planPeriods(data, readRanges(form), today);
     if (!plan.changes.length) throw Error('All of these dates already have period flow.');
@@ -1313,7 +1368,7 @@ async function submit(form) {
     applyChanges(next, plan.changes);
     if (usual !== undefined) next.usual = usual;
     if (date && page === 'Calendar') go(date);
-    return commit(next, 'Period days saved');
+    return saveEdit(next, 'Period days saved');
   }
   if (form.id === 'journalFilters') {
     const by = readJournalOptions(form, today);
@@ -1391,7 +1446,7 @@ async function submit(form) {
       const changes = form.reviewedDays();
       if (!changes) return;
       applyChanges(next, changes);
-      return commit(next, 'Period days saved');
+      return saveEdit(next, 'Period days saved');
     }
     case 'context': {
       const d = f.get('date'),
@@ -1399,10 +1454,10 @@ async function submit(form) {
       if (!valid(d) || d > today) throw Error('Check the change date.');
       if (!context && !next.days[d]?.context) throw Error('Choose a change to record.');
       setDay(next, d, { ...next.days[d], context });
-      return commit(next, context ? 'Cycle change saved' : 'Cycle change removed');
+      return saveEdit(next, context ? 'Cycle change saved' : 'Cycle change removed');
     }
     case 'privacy':
-      return commit(pendingSave.next, pendingSave.message, await makeKey(password));
+      return commit(pendingSave.next, pendingSave.message, await makeKey(password), undefined, pendingSave.operation);
     case 'change':
       return commit(next, 'Passphrase changed', await makeKey(password));
     case 'disable':
@@ -1445,7 +1500,7 @@ async function submit(form) {
         throw Error('Add a detail to save, or delete an existing entry.');
       if (page === 'Calendar') go(d);
       const fromComparison = !!form.querySelector('.comparisonDate');
-      await commit(next, 'Entry saved');
+      await saveEdit(next, 'Entry saved');
       if (fromComparison && !dialog.open) {
         const cell = $(`#comparison .compareDay[value="${d}"]`);
         (cell || $('#cycleMetric'))?.focus({ preventScroll: true });
@@ -1463,7 +1518,7 @@ async function submit(form) {
       applyChanges(next, plan.changes);
       next.usual = usual;
       if (page === 'Calendar') go(a);
-      return commit(next, 'Period saved');
+      return saveEdit(next, 'Period saved');
     }
     case 'settings':
       next.estimates = f.has('estimates');
@@ -1555,6 +1610,17 @@ document.addEventListener('submit', (e) => {
   if (!cover.active) run(() => submit(e.target));
 });
 document.addEventListener('keydown', (e) => {
+  if (!e.repeat && !e.isComposing && !e.altKey && (e.ctrlKey || e.metaKey) &&
+      revision && !busy && !dialog.open && !cover.active &&
+      !e.target.closest('input,textarea,select,[contenteditable]')) {
+    const key = e.key.toLowerCase();
+    const redo = (key === 'z' && e.shiftKey) || (key === 'y' && !e.shiftKey);
+    if ((redo || key === 'z') && redo === revision.redo) {
+      e.preventDefault();
+      $('.revisionAction')?.click();
+      return;
+    }
+  }
   if (!e.target.matches('.yearDay') || e.ctrlKey || e.metaKey || e.altKey || cover.active || busy) return;
   const next = moveDate(e.target.value, e.key, today, firstWeekday(data), persian());
   if (!next) return;
