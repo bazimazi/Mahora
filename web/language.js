@@ -544,8 +544,24 @@ const labels = {
   'Anything you’d like to remember?': 'چه چیزی را می‌خواهید به خاطر بسپارید؟',
   'Delete entry': 'حذف ثبت روزانه',
   'Save entry': 'ذخیره',
-  'Discard your changes and open the other date?':
-    'تغییرات ذخیره‌نشده کنار گذاشته شود و تاریخ دیگر باز شود؟',
+  'Unsaved changes': 'تغییرات ذخیره‌نشده',
+  Editing: 'در حال ویرایش',
+  'Changed fields': 'موارد تغییریافته',
+  'Keep editing': 'ادامهٔ ویرایش',
+  'Discard changes': 'کنار گذاشتن تغییرات',
+  'Save and switch dates': 'ذخیره و تغییر تاریخ',
+  'Discard and switch dates': 'کنار گذاشتن تغییرات و رفتن به تاریخ دیگر',
+  'Open next': 'تاریخ بعدی',
+  'Save changes on the original date or discard them before opening another day.':
+    'پیش از باز کردن روز دیگر، تغییرات را برای تاریخ اصلی ذخیره کنید یا آن‌ها را کنار بگذارید.',
+  'Save these changes before closing the entry?':
+    'پیش از بستن این ثبت روزانه، تغییرات ذخیره شوند؟',
+  'Deleting this entry also discards your unsaved changes.':
+    'با حذف این ثبت روزانه، تغییرات ذخیره‌نشده هم از دست می‌روند.',
+  'Finish or discard this entry, then close the window again.':
+    'ثبت روزانه را ذخیره کنید یا تغییرات را کنار بگذارید، سپس دوباره پنجره را ببندید.',
+  'Return to Mahora before closing the window.':
+    'پیش از بستن پنجره به ماهورا برگردید.',
   'Mark the days you had your period. If it’s still going, log through today.':
     'روزهای قاعدگی را مشخص کنید. اگر هنوز ادامه دارد، تا امروز ثبت کنید.',
   'First day': 'روز اول',

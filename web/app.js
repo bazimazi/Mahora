@@ -25,6 +25,7 @@ import {
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
+import { readEntry, draftChanges, draftView } from './draft.js';
 import { journalChange, applyRevision, revisionView } from './undo.js';
 import {
   version,
@@ -163,6 +164,8 @@ const render = () => {
   syncUpdate();
 };
 function show(title, contents, save = '', id = '') {
+  const editor = $('#entry');
+  if (editor) editor.returnTop = editor.querySelector('.body').scrollTop;
   if ($('#toast [data-do=revision]')) $('#toast').replaceChildren();
   dialog.innerHTML = `<form id="${id}" autocomplete="off">
     <div class="row modalhead"><h2 id="title">${title}</h2>${tool('close', 'close', 'Close')}</div>
@@ -172,6 +175,7 @@ function show(title, contents, save = '', id = '') {
   if (incoming) showUpdateNotice();
   if (!dialog.open) {
     dialog.showModal();
+    window.MahoraNavigation?.dialogOpen(true);
     if (cover.active) cover.raise();
   } else dialog.querySelector('.modalhead button').focus();
   dialog.scrollTop = 0;
@@ -263,24 +267,69 @@ function entry(d, focus) {
     $('#' + focus).scrollIntoView({ block: 'center' });
     if (focus === 'notes') $('textarea').focus();
   }
-  const input = dialog.querySelector('[name=date]');
+  const form = $('#entry');
+  form.entryDate = d;
+  form.initialEntry = readEntry(form);
+  form.oninput = updateDraftWarning;
+  form.addEventListener('focusin', event => {
+    if (event.target.closest('.body') && !event.target.closest('.picker'))
+      form.lastInput = event.target;
+  });
+  if (form.contains(document.activeElement) && document.activeElement.matches('textarea'))
+    form.lastInput = document.activeElement;
+  const input = form.elements.date;
   input.onchange = () => {
     if (!input.validity.valid) return;
     const next = input.value;
-    if (next === d) return;
-    if (dirty && !window.confirm(t('Discard your changes and open the other date?'))) {
-      input.value = d;
-      return;
-    }
-    entry(next);
+    if (next === d || !valid(next) || next > today) return;
+    input.value = d;
+    syncDates();
+    if (!reviewDraft(form, next)) entry(next);
   };
-  let dirty = false;
-  dialog.querySelector('form').oninput = (e) => {
-    if (e.target !== input && !e.target.closest('.picker')) dirty = true;
-  };
-  dialog.querySelector('form').onclick = (e) => {
-    if (e.target.closest('[aria-pressed]')) dirty = true;
-  };
+}
+
+function reviewDraft(editor, destination) {
+  const changes = draftChanges(editor);
+  if (!changes.length) return false;
+  show('Unsaved changes', draftView(editor.entryDate, changes, destination), '', 'entryReview');
+  const review = $('#entryReview');
+  review.editor = editor;
+  review.destination = destination;
+  review.querySelector('.secondary').focus({ preventScroll: true });
+  return true;
+}
+
+function restoreEditor(editor, focus) {
+  dialog.replaceChildren(editor);
+  if (incoming) showUpdateNotice();
+  const body = editor.querySelector('.body');
+  body.scrollTop = editor.returnTop || 0;
+  const target = (focus ? editor.querySelector(focus) : editor.lastInput) || editor.querySelector('.end .primary');
+  target.focus({ preventScroll: true });
+  if (body.contains(target)) target.scrollIntoView({ block: 'nearest' });
+}
+
+function unsavedEntry() {
+  if (!dialog.open) return false;
+  const form = dialog.querySelector('form');
+  const previous = pendingSave?.previous || form?.resolution?.draft.previous || form;
+  const editor = previous?.editor || previous;
+  return editor?.id === 'entry' && draftChanges(editor).length > 0;
+}
+
+function warnBeforeUnload(event) {
+  if (!unsavedEntry()) return;
+  event.preventDefault();
+  event.returnValue = true;
+}
+function updateDraftWarning() {
+  if (unsavedEntry()) window.addEventListener('beforeunload', warnBeforeUnload);
+  else window.removeEventListener('beforeunload', warnBeforeUnload);
+}
+function reloadJournal() {
+  // A replaced journal or changed protection must end this session immediately.
+  window.removeEventListener('beforeunload', warnBeforeUnload);
+  location.reload();
 }
 function cycleLengthField(placeholder) {
   return `<label>Usual cycle length in days (optional)<input name="usual" ${isFa() ? 'type="text" inputmode="numeric"' : 'type="number" min="10" max="120"'} value="${number(data.usual || '')}" placeholder="${placeholder}"></label>`;
@@ -505,6 +554,27 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('pageshow', refreshDate);
 window.addEventListener('mahora-background', away);
+window.addEventListener('mahora-back', () => {
+  if (checkExpiry() || busy || cover.active || !dialog.open) return;
+  restartTimer();
+  closeDialog();
+});
+window.addEventListener('mahora-window-close', event => {
+  if (checkExpiry() && !busy) return;
+  if (!unsavedEntry()) return;
+  event.preventDefault();
+  if (busy) return;
+  if (!cover.active && $('#entry')) reviewDraft($('#entry'));
+  const host = cover.active ? $('#screenCover .coverCard') : dialog.querySelector('.body');
+  if (host && !host.querySelector('.exitHint')) {
+    const hint = document.createElement('p');
+    hint.className = 'notice exitHint';
+    hint.setAttribute('role', 'status');
+    hint.textContent = t(cover.active ? 'Return to Mahora before closing the window.'
+      : 'Finish or discard this entry, then close the window again.');
+    host.prepend(hint);
+  }
+});
 window.chrome?.webview?.addEventListener('message', (e) => {
   if (e.data === 'background') away();
   if (e.data === 'clock' || e.data === 'foreground') refreshDate();
@@ -515,6 +585,17 @@ for (const event of ['pointerdown', 'keydown', 'wheel'])
     (e) => {
       if (cover.active && e.key === 'Escape') e.preventDefault();
       if (checkExpiry() || cover.active) return;
+      // Repeated native dialog dismissals can send a non-cancelable cancel
+      // event. Handle Escape before that default action can drop the draft.
+      if (e.key === 'Escape' && dialog.open && !e.isComposing &&
+          (document.querySelector('#entry, #entryReview, #confirmedDelete') || unsavedEntry())) {
+        e.preventDefault();
+        if (!busy && !e.repeat) {
+          restartTimer();
+          closeDialog();
+        }
+        return;
+      }
       if (e.key === 'Escape' && !e.repeat && !dialog.open && data) {
         e.preventDefault();
         cover.show(!!secret);
@@ -530,6 +611,7 @@ let incoming = false,
 const editors = new Set([
   'settings',
   'entry',
+  'entryReview',
   'period',
   'addPeriods',
   'periodReview',
@@ -581,7 +663,7 @@ function refreshFromStorage() {
   try {
     raw = localStorage.getItem(key);
   } catch {
-    return location.reload();
+    return reloadJournal();
   }
   const review = $('#resolve')?.resolution;
   if (raw === (review?.raw ?? snapshot)) return;
@@ -593,7 +675,7 @@ function refreshFromStorage() {
   }
   if (!compatible(raw)) {
     if (secret) locked();
-    location.reload();
+    reloadJournal();
     return;
   }
   if (dialog.open) {
@@ -610,7 +692,7 @@ function refreshFromStorage() {
       incoming = true;
       return;
     }
-    if (!editors.has(dialog.querySelector('form')?.id)) return location.reload();
+    if (!editors.has(dialog.querySelector('form')?.id)) return reloadJournal();
     if (review) {
       return run(async () => {
         const latest = await readLatest(raw);
@@ -631,7 +713,7 @@ function refreshFromStorage() {
     try {
       latest = await readLatest(raw);
     } catch {
-      return location.reload();
+      return reloadJournal();
     }
     snapshot = raw;
     data = latest;
@@ -655,11 +737,11 @@ function resolveEdits(conflicts, draft, raw, again) {
   if (again) showUpdateNotice(true);
   form.querySelector('input')?.focus({ preventScroll: true });
 }
-const saveEdit = (next, message) => commit(next, message, secret, undefined, 'edit');
-async function commit(next, message, nextSecret = secret, resolution, operation) {
+const saveEdit = (next, message, openDate) => commit(next, message, secret, undefined, 'edit', openDate);
+async function commit(next, message, nextSecret = secret, resolution, operation, openDate) {
   // Keep the first edit in memory until a storage decision has been made.
   if (next && !nextSecret && next.storage !== 'plain' && (next.usual || Object.keys(next.days).length)) {
-    pendingSave = { next, message, operation, previous: dialog.open ? dialog.querySelector('form') : null };
+    pendingSave = { next, message, operation, openDate, previous: dialog.open ? dialog.querySelector('form') : null };
     show(
       'Protect your records',
       `<div class="privacyIntro">${icon('lock')}<p>Your entry is ready. Choose how Mahora should save it on this device.</p></div>
@@ -672,7 +754,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation)
     return;
   }
   const previous = dialog.open ? dialog.querySelector('form') : null;
-  const draft = resolution?.draft || { next, message, nextSecret, previous, operation };
+  const draft = resolution?.draft || { next, message, nextSecret, previous, operation, openDate };
   const stale = 'Another window has made changes. Reload before editing.';
   const write = async () => {
     const raw = localStorage.getItem(key);
@@ -753,9 +835,14 @@ async function commit(next, message, nextSecret = secret, resolution, operation)
   if (cover.active && !lockPending) cover.show(!!secret);
   if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
   notify(message, !!draft.operation);
+  if (draft.openDate && !lockPending) entry(draft.openDate);
 }
 
 function closeDialog() {
+  const step = $('#entryReview, #confirmedDelete');
+  if (step?.editor) return restoreEditor(step.editor, step.id === 'confirmedDelete'
+    ? '[data-do=delete]' : step.destination ? '[name=date]:not([type=hidden]),.dateButton' : null);
+  if ($('#entry') && reviewDraft($('#entry'))) return;
   const returnTo = $('#periodReview')?.periodDraft.previous || $('#addPeriods')?.previousPeriod;
   if (returnTo) {
     dialog.replaceChildren(returnTo);
@@ -776,8 +863,9 @@ function closeDialog() {
   if (resolution) {
     const form = resolution.draft.previous;
     if (!form) return dialog.close();
-    dialog.replaceChildren(form);
     incoming = true;
+    if (form.id === 'entry') return restoreEditor(form);
+    dialog.replaceChildren(form);
     showUpdateNotice();
     form.querySelector('button').focus();
     return;
@@ -785,6 +873,7 @@ function closeDialog() {
   if (pendingSave?.previous) {
     const form = pendingSave.previous;
     pendingSave = null;
+    if (form.id === 'entry') return restoreEditor(form);
     dialog.replaceChildren(form);
     if (incoming) showUpdateNotice();
     form.querySelector('button').focus();
@@ -1276,8 +1365,20 @@ async function act(button) {
     }
     case 'close':
       return closeDialog();
+    case 'saveDraft': {
+      const { editor, destination } = $('#entryReview');
+      restoreEditor(editor, '.end .primary');
+      editor.elements.date.value = editor.entryDate;
+      syncDates();
+      return submit(editor, destination);
+    }
+    case 'discardDraft': {
+      const { destination } = $('#entryReview');
+      if (destination) return entry(destination);
+      return dialog.close();
+    }
     case 'plain':
-      return commit({ ...pendingSave.next, storage: 'plain' }, pendingSave.message, null, undefined, pendingSave.operation);
+      return commit({ ...pendingSave.next, storage: 'plain' }, pendingSave.message, null, undefined, pendingSave.operation, pendingSave.openDate);
     case 'report':
       return configureReport();
     case 'revise':
@@ -1299,8 +1400,9 @@ async function act(button) {
       setDay(next, today, { ...day, mood: day.mood === value ? null : value });
       return saveEdit(next, day.mood === value ? 'Mood cleared' : 'Mood saved');
     }
-    case 'delete':
-      return confirmAction(
+    case 'delete': {
+      const editor = $('#entry');
+      confirmAction(
         'Delete entry',
         isFa()
           ? `همه اطلاعات ${fmt(value, 'day')} حذف شود؟ ممکن است یک قاعدگی به دو بخش تقسیم شود.${data.days[value]?.context ? ' حذف این تغییر چرخه باعث محاسبه دوباره تخمین‌ها می‌شود.' : ''}`
@@ -1313,6 +1415,16 @@ async function act(button) {
         'confirmedDelete',
         value,
       );
+      $('#confirmedDelete').editor = editor;
+      if (draftChanges(editor).length) {
+        const warning = document.createElement('p');
+        warning.className = 'notice';
+        warning.textContent = t('Deleting this entry also discards your unsaved changes.');
+        $('#confirmedDelete .body .end').before(warning);
+      }
+      $('#confirmedDelete .secondary').focus({ preventScroll: true });
+      return;
+    }
     case 'confirmedDelete': {
       const next = structuredClone(data);
       delete next.days[value];
@@ -1395,7 +1507,7 @@ async function act(button) {
   render();
 }
 
-async function submit(form) {
+async function submit(form, openDate) {
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
@@ -1506,34 +1618,27 @@ async function submit(form) {
       return saveEdit(next, context ? 'Cycle change saved' : 'Cycle change removed');
     }
     case 'privacy':
-      return commit(pendingSave.next, pendingSave.message, await makeKey(password), undefined, pendingSave.operation);
+      return commit(pendingSave.next, pendingSave.message, await makeKey(password), undefined, pendingSave.operation, pendingSave.openDate);
     case 'change':
       return commit(next, 'Passphrase changed', await makeKey(password));
     case 'disable':
       return commit({ ...next, storage: 'plain' }, 'Protection disabled', null);
     case 'entry': {
-      const chosen = (selector) =>
-        [...form.querySelectorAll(selector + '[aria-pressed=true]')].map((b) => b.value);
-      const [pain] = chosen('[name=pain]');
-      const selectedSymptoms = chosen('[name=symptoms]');
-      const impact = chosen('[name=impact]');
       const d = f.get('date');
-      if (!valid(d) || d > today) throw Error('Check the entry date.');
-      setDay(next, d, {
-        context: f.get('context'),
-        mood: chosen('.mood')[0],
-        flow: chosen('[name=flow]')[0],
-        symptoms:
-          selectedSymptoms.length || chosen('[data-do=none]').length ? selectedSymptoms : undefined,
-        impact: impact.length || chosen('[data-do=unaffected]').length ? impact : undefined,
-        pain: pain == null ? null : Number(pain),
-        note: f.get('note').trim(),
-      });
+      if (!valid(d) || d > today || d !== form.entryDate) throw Error('Check the entry date.');
+      setDay(next, d, readEntry(form));
       if (!next.days[d] && !data.days[d]?.context)
         throw Error('Add a detail to save, or delete an existing entry.');
       if (page === 'Calendar') go(d);
       const fromComparison = !!form.querySelector('.comparisonDate');
-      await saveEdit(next, 'Entry saved');
+      // The write may wait for another tab. Don't accept edits that would
+      // disappear when the already captured snapshot finishes saving.
+      form.inert = true;
+      try {
+        await saveEdit(next, 'Entry saved', openDate);
+      } finally {
+        form.inert = false;
+      }
       if (fromComparison && !dialog.open) {
         const cell = $(`#comparison .compareDay[value="${d}"]`);
         (cell || $('#cycleMetric'))?.focus({ preventScroll: true });
@@ -1632,6 +1737,7 @@ async function run(fn) {
       refreshQueued = false;
       refreshFromStorage();
     }
+    updateDraftWarning();
   }
 }
 document.addEventListener('click', (e) => {
@@ -1719,6 +1825,8 @@ dialog.addEventListener('cancel', (e) => {
 });
 dialog.addEventListener('close', () => {
   if (!dialog.open) {
+    window.MahoraNavigation?.dialogOpen(false);
+    window.removeEventListener('beforeunload', warnBeforeUnload);
     unmountStorage();
     pendingSave = pendingRestore = report = null;
     dialog.innerHTML = '';
