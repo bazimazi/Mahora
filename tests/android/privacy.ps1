@@ -1,0 +1,42 @@
+param(
+    [Parameter(Mandatory=$true)][ValidatePattern('^emulator-\d+$')][string]$Serial,
+    [ValidateSet('Privacy', 'Journal', 'Upgrade', 'Transfer', 'History')][string]$Suite = 'Privacy',
+    [ValidateSet('seed','baseline','upgrade','restart','reboot','delivery')][string]$Stage
+)
+$ErrorActionPreference='Stop'
+$root = (Resolve-Path "$PSScriptRoot\..\..").Path
+$sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { 'C:\Program Files (x86)\Android\android-sdk' }
+$jdk = if ($env:JAVA_HOME) { $env:JAVA_HOME } else { 'C:\Program Files (x86)\Android\openjdk\jdk-21.0.8' }
+$tools = "$sdk\build-tools\36.0.0"
+$platform = "$sdk\platforms\android-36\android.jar"
+$adb = "$sdk\platform-tools\adb.exe"
+$store = "$root\artifacts\android\debug.jks"
+$out = "$root\artifacts\android\privacy-test"
+function Invoke-PrivacyTool($program) {
+    & $program @args
+    if ($LASTEXITCODE -ne 0) { throw "$program failed with $LASTEXITCODE" }
+}
+if ((& $adb -s $Serial shell getprop ro.kernel.qemu) -ne "1") {throw 'Use a fresh disposable Android emulator.'}
+if (!(Test-Path $store)) {throw 'Build and install the debug app first.'}
+New-Item -ItemType Directory -Force "$out\classes" | Out-Null
+Invoke-PrivacyTool "$tools\aapt2.exe" link -o "$out\base.apk" -I $platform --manifest "$PSScriptRoot\AndroidManifest.xml" -A "$PSScriptRoot\assets"
+Invoke-PrivacyTool "$jdk\bin\javac.exe" -encoding UTF-8 --release 11 -cp $platform -d "$out\classes" "$PSScriptRoot\PrivacyTest.java" "$PSScriptRoot\JournalTest.java"
+Invoke-PrivacyTool "$jdk\bin\jar.exe" cf "$out\test.jar" -C "$out\classes" .
+Invoke-PrivacyTool "$jdk\bin\java.exe" -cp "$tools\lib\d8.jar" com.android.tools.r8.D8 --min-api 26 --lib $platform --output "$out" "$out\test.jar"
+Invoke-PrivacyTool "$jdk\bin\jar.exe" uf "$out\base.apk" -C $out classes.dex
+Invoke-PrivacyTool "$tools\zipalign.exe" -f 4 "$out\base.apk" "$out\aligned.apk"
+Invoke-PrivacyTool "$jdk\bin\java.exe" -jar "$tools\lib\apksigner.jar" sign --ks $store --ks-pass pass:android --out "$out\test.apk" "$out\aligned.apk"
+Invoke-PrivacyTool $adb -s $Serial install -r "$out\test.apk"
+$runner = if ($Suite -eq 'Privacy') {'PrivacyTest'} else {'JournalTest'}
+if ($Suite -eq 'History') {
+    $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w -e stage history "app.mahora.privacytest/.$runner"
+} elseif ($Suite -eq 'Transfer') {
+    $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w -e stage transfer "app.mahora.privacytest/.$runner"
+} elseif ($Suite -eq 'Upgrade') {
+    if (!$Stage) {throw 'Specify a stage for the upgrade check.'}
+    $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w -e stage $Stage "app.mahora.privacytest/.$runner"
+} else {
+    $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w "app.mahora.privacytest/.$runner"
+}
+$result
+if (!($result -match "$Suite=PASS") -or !($result -match 'INSTRUMENTATION_CODE: -1')) {throw "Android $Suite test failed"}

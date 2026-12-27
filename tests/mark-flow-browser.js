@@ -1,0 +1,186 @@
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import { add } from '../web/model.js';
+const {chromium} = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const browser=await chromium.launch({channel:process.env.BROWSER || 'chrome'});
+const pass='synthetic-mark-range';
+const errors=[];
+try {
+  for (const fa of [false,true]) {
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,timezoneId:'Asia/Tehran'});
+    page.setDefaultTimeout(16000);
+    page.on('pageerror',e=>errors.push(e.message));
+    const today=fa?'2025-03-23':'2024-03-03';
+    const date=n=>add(today,n);
+    await page.clock.install({time:new Date(today+'T12:00:00+03:30')});
+    const days={
+      [date(-3)]:{flow:'Spotting',pain:0,note:'PRIVATE'},
+      [date(-2)]:{flow:'Heavy',symptoms:[]},
+      [date(-1)]:{mood:'Good',impact:['Sleep']}
+    };
+    await page.goto('http://127.0.0.1:4173/');
+    await page.evaluate(async ({fa,days,pass})=>{
+      await navigator.serviceWorker.ready;
+      const { blank }=await import('./model.js');
+      const { makeKey,seal }=await import('./vault.js');
+      const data={...blank(),days};
+      if(fa){data.calendar='fa';data.saturday=true;localStorage.setItem('mahora-language','fa');}
+      localStorage.setItem('mahora-v1',JSON.stringify(await seal(data,await makeKey(pass))));
+    },{fa,days,pass});
+    await page.context().setOffline(true);
+    await page.reload();
+    const raw=()=>page.evaluate(()=>localStorage.getItem('mahora-v1'));
+    const read=()=>page.evaluate(async pass=>{
+      const {openVault}=await import('./vault.js');
+      return (await openVault(JSON.parse(localStorage.getItem('mahora-v1')),pass)).data.days;
+    },pass);
+    const $=s=>page.locator(s);
+    const tap=s=>$(s).tap();
+    const day=n=>'.monthGrid [value="'+date(n)+'"]';
+    const choose=(n,level)=>tap('.amountDay[data-date="'+date(n)+'"] [value="'+level+'"]');
+    const chart=()=>$('.rangeBar [data-level]').evaluateAll(nodes=>nodes.map(el=>Number(el.dataset.level)));
+    const edge=key=>tap('[data-do=markEdge][value='+key+']');
+    const unlocked=async()=>{
+      await page.fill('#unlock input',pass);
+      await tap('#unlock .primary');
+      await tap('nav [value=Calendar]');
+    };
+    await unlocked();
+    const original=await raw();
+    await tap('[data-do=markPeriod]');
+    assert.equal(await $('.flowDaysOpen').count(),0);
+    await tap(day(-1));
+    await tap('.monthCard [data-do=prev]');
+    await tap(day(-4));
+    assert.deepEqual(await chart(),[0,0,3,0]);
+    await tap('[data-do=markThrough]');
+    assert.deepEqual(await chart(),[0,0,3,0,0]);
+    await tap('.rangeBar .flowDaysOpen');
+    assert.doesNotMatch(await $('#flowDays').innerHTML(),/PRIVATE|Sleep/);
+    await choose(-4,'Very heavy');
+    await choose(-3,'Medium');
+    await choose(-1,'Light');
+    await choose(0,'Medium');
+    await tap('#flowDays .primary');
+    assert.deepEqual(await chart(),[4,2,3,1,2]);
+    assert.equal(await $(day(-1)+' .amount i').count(),1);
+    assert.equal(await raw(),original);
+    await tap('.rangeBar .flowDaysOpen');
+    await tap('[data-reset-amounts]');
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await chart(),[4,2,3,1,2]);
+    await edge('start');
+    assert.equal(await $('.monthGrid .selected').getAttribute('value'),date(-4));
+    await page.keyboard.press(fa?'ArrowLeft':'ArrowRight');
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await chart(),[2,3,1,2]);
+    assert.equal(await $(day(-3)+' .spotMark').count(),1);
+    assert.equal(await $(day(-3)+' .amount i').count(),2);
+    assert.equal(await $(day(-4)+' .amount').count(),0);
+    await edge('end');
+    await tap(day(-1));
+    assert.deepEqual(await chart(),[2,3,1]);
+    await tap(day(0));
+    assert.deepEqual(await chart(),[2,3,1,2]);
+    await tap('[data-do=reviewMark]');
+    assert.doesNotMatch(await $('#periodReview').innerHTML(),/PRIVATE|Sleep/);
+    await tap('#periodReview .secondary');
+    assert.deepEqual(await chart(),[2,3,1,2]);
+    await tap('[data-do=reviewMark]');
+    await tap('#periodReview .primary');
+    await $('#periodReview .error:not(:empty)').waitFor();
+    assert.equal(await raw(),original);
+    await page.check('[name=confirmFlow]');
+    await tap('#periodReview .primary');
+    await $('.revisionAction').waitFor();
+    assert.equal(await $('.rangeBar').count(),0);
+    const after=structuredClone(days);
+    after[date(-3)].flow='Medium';
+    after[date(-1)].flow='Light';
+    after[today]={flow:'Medium'};
+    assert.deepEqual(await read(),after);
+    await tap('.revisionAction');
+    await tap('#revision .primary');
+    await $('dialog').waitFor({state:'hidden'});
+    assert.deepEqual(await read(),days);
+    await tap('.monthCard [data-do=now]');
+    await tap('[data-do=weekView]');
+    await tap('[data-do=markPeriod]');
+    await tap(day(0));
+    await tap('.monthCard [data-do=prev]');
+    await tap(day(-7));
+    await tap('.rangeBar .flowDaysOpen');
+    assert.equal(await $('.amountDay').count(),7);
+    await choose(-7,'Light');
+    await tap('[data-flow-page="1"]');
+    await choose(0,'Heavy');
+    await tap('#flowDays .primary');
+    await tap('.monthCard [data-do=next]');
+    assert.equal(await $(day(0)+' .amount i').count(),3);
+    await tap('[data-do=resetMark]');
+    await tap(day(0));
+    assert.deepEqual(await chart(),[0]);
+    await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});
+    await page.setViewportSize({width:320,height:568});
+    await $('.rangeBar .flowDaysOpen').focus();
+    await page.keyboard.press('Enter');
+    await choose(0,'Heavy');
+    await $('#flowDays .primary').focus();
+    await page.keyboard.press('Enter');
+    await $('.rangeBar .flowDaysOpen:focus').waitFor();
+    assert.ok(await page.evaluate(()=>{
+      const el=document.activeElement, rect=el.getBoundingClientRect();
+      const day=document.querySelector('.monthGrid .previewBand');
+      const bar=day.querySelector('.amount i');
+      return rect.top>=0 && rect.bottom<=document.querySelector('nav').getBoundingClientRect().top &&
+        el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)) &&
+        getComputedStyle(bar).backgroundColor!==getComputedStyle(day,'::before').backgroundColor;
+    }),'The returned focus and the preview bar must be visible in high contrast');
+    await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage',{key:'mahora-lock-now',newValue:'1'})));
+    await $('#unlock').waitFor();
+    assert.equal(await $('.rangeBar,.monthGrid,.amountDay').count(),0);
+    await unlocked();
+    assert.equal(await $('.rangeBar').count(),0);
+    assert.deepEqual(await read(),days);
+    await page.close();
+  }
+  // A second tab logs spotting while the first is still choosing amounts.
+  // Review the newer value before replacing it and keep its note.
+  const profile=await browser.newContext({viewport:{width:320,height:568}});
+  profile.setDefaultTimeout(16000);
+  const a=await profile.newPage();
+  const b=await profile.newPage();
+  for (const tab of [a,b]) tab.on('pageerror',e=>errors.push(e.message));
+  await a.goto('http://127.0.0.1:4173/');
+  await a.evaluate(async()=>{await navigator.serviceWorker.ready;});
+  await a.click('.mood[value=Good]');
+  await a.click('.plainOption summary');
+  await a.click('[data-do=plain]');
+  await a.waitForSelector('dialog',{state:'hidden'});
+  await b.goto(a.url());
+  await profile.setOffline(true);
+  await a.click('nav [value=Calendar]');
+  await a.click('[data-do=markPeriod]');
+  await a.click('.monthGrid .today');
+  await a.click('.rangeBar .flowDaysOpen');
+  await a.click('.amountDay [value=Light]');
+  await b.click('[data-do=log]');
+  await b.click('.entryModes [value=all]');
+  await b.click('#entry [name=flow][value=Spotting]');
+  await b.fill('textarea','PRIVATE concurrent');
+  await b.click('#entry .primary');
+  await a.waitForSelector('#flowDays .updateNotice');
+  await a.click('#flowDays .primary');
+  await a.waitForSelector('.monthGrid .today .spotMark');
+  assert.equal(await a.locator('.monthGrid .today .amount i').count(),1);
+  await a.click('[data-do=reviewMark]');
+  assert.doesNotMatch(await a.innerHTML('#periodReview'),/PRIVATE/);
+  await a.check('#periodReview [name=confirmFlow]');
+  await a.click('#periodReview .primary');
+  await a.waitForSelector('.monthGrid .today.period');
+  const saved=await a.evaluate(()=>JSON.parse(localStorage.getItem('mahora-v1')).days);
+  assert.deepEqual(Object.values(saved),[{mood:'Good',flow:'Light',note:'PRIVATE concurrent'}]);
+  await profile.close();
+  assert.deepEqual(errors,[]);
+  console.log('PASS calendar boundaries, date-specific flow, keyboard, leap day, Nowruz, spotting review, encrypted undo, week paging, high contrast, reset, lock and concurrent spotting');
+} finally { await browser.close(); }

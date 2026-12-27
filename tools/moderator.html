@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Mahora · Practice session</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f6f2;color:#29232b;font:16px/1.5 system-ui,sans-serif}
+html[lang=fa] body{font-family:Tahoma,Arial,sans-serif;line-height:1.9}
+main{width:min(920px,94%);margin:26px auto 50px}
+header,.row,.timing,.end,.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.end,.head{justify-content:space-between}
+header{margin-bottom:20px}
+.brand{font:600 26px Georgia,serif;color:#8c244c;display:flex;align-items:center;gap:9px}
+svg{width:30px;height:34px}
+h1{font-size:clamp(23px,4vw,36px);line-height:1.28;margin:0 0 6px;letter-spacing:-.03em}
+:lang(fa) h1{letter-spacing:normal}
+p{margin:0} small,.hint,.setup{color:#665967;font-size:14px}
+button,input,select{font:inherit;color:inherit}
+button,select,.field{min-height:44px;background:white;border:1px solid #d5c9cc;border-radius:12px;padding:8px 14px}
+button,summary,select{cursor:pointer}
+button{font-weight:600}
+button:disabled,select:disabled{opacity:.55;cursor:default}
+.primary{color:white;background:#86244c;border-color:#86244c}
+button:hover:enabled,summary:hover{box-shadow:0 0 0 2px #b8497533}
+:focus-visible{outline:3px solid #206a77;outline-offset:3px}
+.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.settings label{display:grid;gap:5px;font-weight:600;font-size:14px;min-width:0}
+select{max-width:100%;width:100%;font-weight:400}
+nav{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin:10px 0 16px}
+nav button{padding:6px 0;position:relative}
+nav [data-done]{color:#1e574f;background:#e4f0e9;border-color:#afc7bb}
+nav [data-done]::after{content:'✓';font-size:12px;margin-inline-start:2px}
+nav [aria-current]{background:#352832;color:#fff;border-color:#352832}
+article{background:white;border:1px solid #e6dfe0;border-radius:22px;box-shadow:0 7px 22px #603e4710;padding:clamp(16px,3vw,30px)}
+.tag{font-size:14px;font-weight:700;color:#86244c}
+code,bdi{overflow-wrap:anywhere}code{color:#5f4052;font-size:14px}
+h2{font-size:clamp(20px,3vw,26px);font-weight:600;line-height:1.48;margin:18px 0 20px}
+:lang(fa) h2{line-height:1.85}
+.timing{background:#fcf4f6;padding:14px 18px;border-radius:15px;margin-top:12px}
+#elapsed{font-size:28px;line-height:1.3;font-weight:650;font-variant-numeric:tabular-nums;margin-inline-end:auto;direction:ltr}
+details{margin-top:16px;overflow-wrap:anywhere}
+summary{font-weight:600;color:#74405a;padding:6px 0}
+details p{margin:6px 0}
+fieldset{border:0;padding:0;min-width:0;margin:20px 0 10px}
+legend{font-size:14px;font-weight:700;margin-bottom:8px}
+.options{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}
+.choice,.mistake{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer}
+.choice{padding:8px 10px;border:1px solid #dbd3d5;border-radius:12px}
+.choice:has(:checked){background:#fcf2f6;border-color:#97214d;color:#782041;font-weight:600}
+input[type=radio],input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:#86244c;flex-shrink:0}
+#seconds{width:7em;padding:6px 9px;margin-inline-start:6px}
+.end{margin-top:15px;border-top:1px solid #e8dee3;padding-top:15px}
+.hint{margin-top:14px}#status{color:#8e2141;font-weight:600}
+#old{margin:12px 0;padding:10px 14px;background:#ffeacd;border-radius:10px}
+[hidden]{display:none!important}
+@media(max-width:680px){nav{grid-template-columns:repeat(6,1fr)}.settings{grid-template-columns:1fr 1fr}.settings label:last-child{grid-column:span 2}.options{grid-template-columns:1fr 1fr}main{margin-top:14px}.timing{gap:6px;padding:12px}#elapsed{font-size:22px}.choice{font-size:14px}button{padding-inline:10px}}
+@media(max-width:380px){.options{grid-template-columns:1fr}.settings{display:flex;flex-direction:column}.row{gap:6px}}
+@media(forced-colors:active){[aria-current],.choice:has(:checked){outline:2px solid Highlight}button:disabled{color:GrayText}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg viewBox="0 0 36 40" aria-hidden="true"><path fill="#9d3359" d="M17 37C-2 34 1 11 2 7c17 2 21 14 15 30"/><path fill="#c05f79" d="M20 37C19 14 22 5 35 1c1 24-5 32-15 36"/></svg>Mahora</div><button id="export" disabled></button></header>
+<h1 id="title"></h1><p id="intro" class="setup"></p><p id="old" role="alert" hidden></p>
+<div class="settings">
+<label><span id="langLabel"></span><select id="lang"><option value="en" lang="en">English</option><option value="fa" lang="fa">فارسی</option></select></label>
+<label><span id="deviceLabel"></span><select id="device"></select></label>
+<label><span id="assistLabel"></span><select id="assist"></select></label>
+</div>
+<div class="row"><strong id="progress"></strong><small id="count"></small></div>
+<nav id="tasks"></nav>
+<article>
+<div class="head"><span class="tag" id="step"></span><span id="file" class="setup"></span></div>
+<h2 tabindex="-1" id="prompt"></h2>
+<div class="timing"><span id="elapsed" role="timer" dir="ltr">00:00</span><button id="timer" class="primary"></button></div>
+<details id="details"><summary id="hint"></summary><p id="expected"></p><p><span id="passLabel"></span> <code id="pass" dir="ltr"></code></p></details>
+<fieldset id="results" disabled><legend id="legend"></legend><div class="options" id="choices"></div>
+<div class="row"><label class="mistake"><input type="checkbox" id="mistake"><span id="wrong"></span></label>
+<label><span id="timeLabel"></span><input type="number" id="seconds" class="field" min="0" step="1" required></label></div></fieldset>
+<div class="end"><button id="prev"></button><span id="status" role="status"></span><button id="next" class="primary"></button></div>
+</article>
+<p id="foot" class="hint"></p>
+</main>
+<script>
+'use strict';
+const study=/*STUDY_DATA*/;
+const $=id=>document.getElementById(id);
+const rows=study.tasks.map((_,i)=>({id:i+1,outcome:null,seconds:null,mistakenSave:false}));
+let index=0,started=null,timer,dirty=false,editing=false;
+const fa=()=>$('lang').value==='fa', t=(en,faText)=>fa()?faText:en;
+const n=x=>String(x).replace(/[0-9]/g,s=>fa()?'۰۱۲۳۴۵۶۷۸۹'[s]:s);
+const text=(id,...values)=>$(id).textContent=t(...values);
+const attempted=()=>rows.filter(r=>r.outcome!==null).length;
+const running=()=>started!==null;
+const duration=()=>Math.max(0,Math.round((Date.now()-started)/1000));
+function display(seconds){
+  $('elapsed').textContent=n([Math.floor(seconds/60),seconds%60].map(v=>String(v).padStart(2,'0')).join(':'));
+}
+const outcomes=[['unaided','Unaided','بدون کمک'],['assisted','Assisted','با کمک'],['cancelled','Cancelled','لغو شد'],['incomplete','Incomplete','ناتمام']];
+function options(id,values){
+  const before=$(id).value;
+  $(id).replaceChildren(...values.map(([value,en,faText])=>new Option(t(en,faText),value)));
+  if(before)$(id).value=before;
+}
+function setup(){
+  document.documentElement.lang=$('lang').value;
+  document.documentElement.dir=fa()?'rtl':'ltr';
+  text('title','Practice session','جلسهٔ آزمایشی');
+  text('intro','Use a fresh test profile for each task. Read only the prompt aloud. The participant can stop at any time.',
+    'برای هر کار از نمایهٔ آزمایشی تازه‌ای استفاده کنید. فقط متن درخواست را بخوانید. شرکت‌کننده هر زمان بخواهد می‌تواند متوقف شود.');
+  const d=new Date();
+  const local=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  $('old').hidden=local===study.day;
+  text('old','These examples were prepared for '+study.day+'. Generate a fresh kit for today’s dates.',
+    'این نمونه‌ها برای '+n(study.day)+' ساخته شده‌اند. برای تاریخ امروز بستهٔ تازه‌ای بسازید.');
+  text('langLabel','Session language','زبان جلسه');
+  text('deviceLabel','Device being tested','دستگاه مورد آزمایش');
+  text('assistLabel','Accessibility setup','ابزار کمکی');
+  options('device',[['web','Web','وب'],['windows','Windows','ویندوز'],['android','Android','اندروید']]);
+  options('assist',[['none','None','بدون ابزار'],['keyboard','Keyboard','صفحه‌کلید'],['reader','Screen reader','صفحه‌خوان'],['magnification','Magnification','بزرگ‌نمایی'],['other','Other','سایر']]);
+  text('hint','Moderator check & practice passphrase','راهنمای ناظر و عبارت عبور تمرینی');
+  text('passLabel','Practice passphrase','عبارت عبور تمرینی');
+  $('pass').textContent=study.passphrase;
+  text('legend','How did the task go?','نتیجهٔ کار چه بود؟');
+  $('choices').replaceChildren(...outcomes.map(([value,en,faText])=>{
+    const label=document.createElement('label'),radio=document.createElement('input');
+    label.className='choice';radio.type='radio';radio.name='outcome';radio.value=value;
+    label.append(radio,t(en,faText));return label;
+  }));
+  text('wrong','Mistaken save','ذخیرهٔ اشتباه');
+  text('timeLabel','Seconds','ثانیه');
+  text('prev','Previous','قبلی');
+  text('export','Export observations','دریافت نتایج');
+  text('foot','Use fictional data only. Results stay in this tab until exported. Check the download before closing. Start a new session by opening this file again.',
+    'فقط از داده‌های ساختگی استفاده کنید. نتایج تا زمان دریافت در همین برگه می‌مانند. قبل از بستن، فایل را بررسی کنید. برای جلسهٔ بعد فایل را دوباره باز کنید.');
+  $('tasks').setAttribute('aria-label',t('Tasks','کارها'));
+  render();
+}
+function controls(){
+  const busy=running(), locked=busy||editing||attempted()>0;
+  for (const id of ['lang','device','assist'])$(id).disabled=locked;
+  $('results').disabled=busy||!editing;
+  $('prev').disabled=busy||index===0;
+  $('next').disabled=busy;
+  $('export').disabled=busy||(!attempted()&&!editing);
+  for(const button of $('tasks').children)button.disabled=busy;
+  text('timer',busy?'Stop timer':editing?'Time again':'Start timer',busy?'توقف زمان‌سنج':editing?'زمان‌گیری دوباره':'شروع زمان‌سنج');
+  text('next',index===rows.length-1?'Finish session':editing?'Record & next':'Skip task',
+    index===rows.length-1?'پایان جلسه':editing?'ثبت و ادامه':'رد کردن این کار');
+}
+function progress(){
+  const recorded=attempted();
+  text('progress','Tasks','کارها');
+  text('count',recorded+' of '+rows.length+' recorded',n(recorded)+' از '+n(rows.length)+' ثبت شد');
+  $('tasks').replaceChildren(...rows.map((r,i)=>{
+    const b=document.createElement('button');b.textContent=n(i+1);
+    const name=t('Task '+(i+1),'کار '+n(i+1));
+    b.setAttribute('aria-label',name+(r.outcome?t(', recorded','، ثبت شد'):''));
+    if(r.outcome)b.dataset.done='true';
+    if(i===index)b.setAttribute('aria-current','step');
+    b.onclick=()=>go(i);return b;
+  }));
+}
+function render(){
+  const [file,en,faText,check]=study.tasks[index],r=rows[index];
+  editing=!!r.outcome;
+  $('details').open=false;
+  text('step','Task '+r.id,'کار '+n(r.id));
+  text('file',file?'Start with '+file+'.json':'Start with an empty profile',file?'فایل شروع ‎'+file+'.json':'شروع با نمایهٔ خالی');
+  text('prompt',en,faText);text('expected',check,study.checksFa[index]);
+  $('status').textContent='';
+  $('mistake').checked=r.mistakenSave;
+  $('seconds').value=r.seconds??'';
+  for(const radio of document.querySelectorAll('[name=outcome]'))radio.checked=radio.value===r.outcome;
+  display(r.seconds??0);progress();controls();
+}
+function capture(){
+  if(running())return false;
+  if(!editing)return true;
+  const choice=document.querySelector('[name=outcome]:checked');
+  if(!choice||!$('seconds').checkValidity()||!Number.isSafeInteger($('seconds').valueAsNumber)){
+    text('status','Choose a result and enter whole seconds.','نتیجه را انتخاب و زمان را به ثانیهٔ کامل وارد کنید.');
+    (choice?$('seconds'):document.querySelector('[name=outcome]')).focus();return false;
+  }
+  Object.assign(rows[index],{outcome:choice.value,seconds:$('seconds').valueAsNumber,mistakenSave:$('mistake').checked});
+  return true;
+}
+function go(i){
+  if(!capture())return;
+  index=i;render();$('prompt').focus();
+}
+$('timer').onclick=()=>{
+  if(!running()){
+    if(editing&&!confirm(t('Replace this attempt and restart timing?','این نتیجه جایگزین و زمان‌گیری از نو شروع شود؟')))return;
+    started=Date.now();dirty=true;editing=false;
+    $('details').open=false;$('status').textContent='';
+    for(const input of $('results').querySelectorAll('input'))input.checked=false;
+    $('seconds').value='';display(0);
+    timer=setInterval(()=>display(duration()),250);
+  } else {
+    clearInterval(timer);const seconds=duration();started=null;editing=true;
+    $('seconds').value=seconds;display(seconds);
+  }
+  controls();
+  if(editing)document.querySelector('[name=outcome]').focus();
+};
+$('results').oninput=()=>{dirty=true;$('status').textContent='';if($('seconds').checkValidity())display($('seconds').valueAsNumber);};
+$('next').onclick=()=>{
+  if(index<rows.length-1)return go(index+1);
+  if(!capture())return;
+  progress();controls();
+  const missing=rows.findIndex(r=>!r.outcome);
+  if(!attempted())return go(0);
+  if(missing!==-1)text('status','Skipped tasks will stay blank.','کارهای ردشده خالی می‌مانند.');
+  else text('status','All tasks recorded. Export the results.','همهٔ کارها ثبت شد. نتایج را دریافت کنید.');
+  $('export').focus();
+};
+$('prev').onclick=()=>go(index-1);
+$('lang').onchange=setup;
+$('export').onclick=()=>{
+  if(!capture()||!attempted())return;
+  const results={language:$('lang').value,device:$('device').value,assistive:$('assist').value,tasks:rows};
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(results,null,2)],{type:'application/json'}));
+  link.download='observations-'+crypto.randomUUID().slice(0,8)+'.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  dirty=false;progress();controls();
+  text('status','Download requested. Check the file.','درخواست دریافت ارسال شد. فایل را بررسی کنید.');
+};
+window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+setup();
+</script>
+</body>
+</html>

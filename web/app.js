@@ -2511,6 +2511,9 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'search') changeJournal({ q: e.target.value });
 });
 dialog.addEventListener('cancel', (e) => {
+  // File inputs also dispatch a bubbling cancel when a picker is dismissed
+  // or the same file is selected again. Only the dialog should close itself.
+  if (e.target !== dialog) return;
   e.preventDefault();
   if (!busy) closeDialog();
 });

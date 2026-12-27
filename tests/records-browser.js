@@ -1,0 +1,108 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {add,blank} from '../web/model.js';
+import {openVault} from '../web/vault.js';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const browser=await chromium.launch({channel:process.env.BROWSER || 'chrome'});
+const pass='Synthetic records test pass';
+const errors=[];
+try {
+  for(const fa of [false,true]) {
+    const page=await browser.newPage({viewport:{width:360,height:740},hasTouch:true,timezoneId:'Asia/Tehran'});
+    page.on('pageerror',err=>errors.push(err.message));
+    page.setDefaultTimeout(12000);
+    const $=s=>page.locator(s);
+    const tap=s=>$(s).tap();
+    const raw=()=>page.evaluate(()=>localStorage.getItem('mahora-v1'));
+    const date=i=>add('2025-03-21',(i-30)*2);
+    const button=i=>'.openCalendar[value="'+date(i)+'"]';
+    const arrow=dir=>'.recordStep[data-dir='+dir+']';
+    const picked=()=>$('.monthGrid .selected').getAttribute('value');
+    const unlock=async()=>{
+      await $('#unlock input').fill(pass);
+      await tap('#unlock .primary');
+      await tap('nav [value=Journal]');
+    };
+    const data=blank();
+    if(fa) {data.calendar='fa';data.saturday=true;}
+    for(let i=0;i<67;i++) {
+      data.days[date(i)]={note:'private sample '+i,pain:0};
+      data.days[add(date(i),1)]={mood:'Good',pain:3};
+    }
+    await page.goto('http://127.0.0.1:4173/');
+    await page.evaluate(async({data,pass,fa})=>{
+      await navigator.serviceWorker.ready;
+      const {seal,makeKey}=await import('./vault.js');
+      if(fa) localStorage.setItem('mahora-language','fa');
+      localStorage.setItem('mahora-v1',JSON.stringify(await seal(data,await makeKey(pass))));
+    },{data,pass,fa});
+    const original=await raw();
+    await page.context().setOffline(true);
+    await page.reload();
+    await unlock();
+    await $('#search').fill('private sample');
+    await page.selectOption('#journalSort','old');
+    await tap('[data-do=filterJournal]');
+    await page.selectOption('#journalFilters [name=pain]','0');
+    await tap('#journalFilters .primary');
+    assert.equal(await $('.openCalendar').count(),30);
+    await $(button(29)).press('Enter');
+    assert.equal(await picked(),date(29));
+    assert.ok(await $('.selected.journalMatch').count());
+    assert.doesNotMatch(await $('.recordNav').innerHTML(),/private sample/);
+    await tap(arrow('right'));
+    assert.equal(await picked(),date(30));
+    assert.equal(await $(arrow('left')).getAttribute('value'),date(29));
+    assert.ok(await $('.dayActions').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('nav').getBoundingClientRect().top));
+    await tap('[data-do=weekView]');
+    assert.equal(await $('.monthGrid .date').count(),7);
+    await tap('.monthGrid .date[value="'+add(date(30),-1)+'"]');
+    assert.equal(await $('.journalMatch.selected').count(),0);
+    await tap(arrow('right'));
+    assert.equal(await picked(),date(30));
+    await tap('.recordListLink');
+    assert.equal(await $('#search').inputValue(),'private sample');
+    assert.equal(await $('#journalSort').inputValue(),'old');
+    assert.equal(await $('.filterPill').count(),1);
+    assert.equal(await $('.openCalendar').count(),60);
+    assert.ok(await $(button(30)+':focus').count());
+    assert.equal(await raw(),original);
+    await tap(button(30));
+    const pain='.dayPanel [data-do=dayField][value=pain]';
+    await tap(pain);
+    await tap('#entry .end .secondary');
+    assert.ok(await $(pain+':focus').count());
+    assert.equal(await raw(),original);
+    await tap(pain);
+    await tap('#pain [value="6"]');
+    await tap('#entry .end .primary');
+    await $('dialog').waitFor({state:'hidden'});
+    assert.equal(await picked(),date(30));
+    assert.ok(await $(pain+':focus').count());
+    assert.equal(await $('.selected.journalMatch').count(),0);
+    const saved=(await openVault(JSON.parse(await raw()),pass)).data;
+    data.days[date(30)].pain=6;
+    assert.deepEqual(saved.days,data.days);
+    await tap('nav [value=Journal]');
+    assert.equal(await $(button(30)).count(),0);
+    assert.ok(await $(button(31)+':focus').count());
+    await tap(button(31));
+    await tap('header [data-do=lock]');
+    await $('#unlock').waitFor();
+    assert.equal(await $('.recordNav,.journalMatch,#search').count(),0);
+    await unlock();
+    assert.equal(await $('#search').inputValue(),'');
+    assert.equal(await $('.filterPill').count(),0);
+    await tap('nav [value=Calendar]');
+    assert.equal(await $('.matchKey').count(),0);
+    await tap(arrow('left'));
+    const latest=add(date(66),1);
+    assert.equal(await picked(),latest);
+    assert.ok(await $(arrow('right')).isDisabled());
+    await tap('.recordListLink');
+    assert.ok(await $('.oneMonth .openCalendar[value="'+latest+'"]:focus').count());
+    await page.close();
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS offline encrypted Journal and Calendar, result paging, Nowruz, filtered edits, return focus and lock');
+} finally { await browser.close(); }

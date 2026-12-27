@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Mahora · Session review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f6f2;color:#29232b;font:16px/1.5 system-ui,sans-serif}
+html[lang=fa] body{font-family:Tahoma,Arial,sans-serif;line-height:1.9}
+main{width:min(980px,92%);margin:28px auto}
+header,section,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header strong{font:600 26px Georgia,serif;color:#8c244c}
+h1{font-size:clamp(24px,4vw,36px);margin:22px 0 5px}
+p{margin:0 0 15px;color:#625362}
+select,button,input{font:inherit;color:inherit}
+select,button,input::file-selector-button{min-height:44px;background:white;border:1px solid #d5c9cc;border-radius:12px;padding:8px 14px;cursor:pointer}
+input::file-selector-button{font:inherit;background:#86244c;color:white;border:0;margin-inline-end:12px}
+input{max-width:100%;min-width:0}
+section{background:white;border:1px solid #e6dfe0;padding:16px;border-radius:16px;margin:20px 0 12px}
+article{margin-top:24px;padding:20px;background:white;border:1px solid #e6dfe0;border-radius:20px}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:16px;margin:6px 0}
+summary{cursor:pointer;min-height:44px;color:#81294a;font-weight:600;display:flex;gap:12px;align-items:center}
+summary::before{content:'+'}details[open] summary::before{content:'−'}
+details{padding:10px 0;border-top:1px solid #e4dbe0}
+small{display:block;color:#685960}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stats div{border-radius:11px;padding:12px;background:#f4f2ee;overflow-wrap:anywhere}
+.stats b{font-size:21px}
+.warn{color:#8e2141;font-weight:650}
+#status{font-weight:600}
+:focus-visible{outline:3px solid #1c756b;outline-offset:3px}
+[hidden]{display:none}
+@media(max-width:500px){article{padding:14px}.stats{grid-template-columns:1fr 1fr}.row{display:block}summary{min-height:48px}}
+</style>
+</head>
+<body><main>
+<header><strong>Mahora</strong><select id="lang" aria-label="Language · زبان"><option value="en">English</option><option value="fa">فارسی</option></select></header>
+<h1 id="title"></h1><p id="help"></p>
+<section><input type="file" id="files" multiple accept=".json,application/json"><button id="clear"></button></section>
+<p id="status" role="status"></p><p id="note"></p>
+<div id="groups"></div>
+</main>
+<script>
+'use strict';
+const tasks=/*TASKS*/;
+/*SCORER*/
+const $=id=>document.getElementById(id);
+const fa=()=>$('lang').value==='fa',t=(en,faText)=>fa()?faText:en;
+const n=x=>new Intl.NumberFormat(fa()?'fa':'en',{maximumFractionDigits:1}).format(x);
+const make=(tag,label='',cls='')=>{const el=document.createElement(tag);el.textContent=label;el.className=cls;return el;};
+let rows=[],count=0,invalid=false,generation=0;
+function render(){
+  document.documentElement.lang=$('lang').value;document.documentElement.dir=fa()?'rtl':'ltr';
+  $('title').textContent=t('Session review','مرور جلسه‌ها');
+  $('help').textContent=t('Select one final observations file per session. Leave out earlier partial exports from the same session. Use anonymous test results only. Files are read in this tab and stay on this device.',
+    'برای هر جلسه فقط فایل نهایی نتایج را انتخاب کنید. نسخه‌های ناقص قبلی همان جلسه را کنار بگذارید. فقط از نتایج ناشناس استفاده کنید. فایل‌ها در این برگه خوانده می‌شوند و روی دستگاه می‌مانند.');
+  $('files').setAttribute('aria-label',t('Observation files','فایل‌های نتایج'));
+  $('clear').textContent=t('Clear results','پاک کردن نتایج');
+  $('status').className=invalid?'warn':'';
+  $('status').textContent=invalid?t('Couldn’t read this selection. Choose only observation files. No results were combined.',
+    'خواندن فایل‌ها ممکن نشد. فقط فایل‌های نتایج را انتخاب کنید. نتیجه‌ای ترکیب نشد.'):
+    count?t('Sessions reviewed · ','جلسه‌های بررسی‌شده · ')+n(count):'';
+  $('note').textContent=t('The goal is 95% unaided completion per task. A mistaken save prevents an unaided success. Cancelled and incomplete attempts count. Skipped tasks are excluded. Small samples cannot establish the target.',
+    'هدف، انجام ۹۵ درصدی هر کار بدون کمک است. ذخیرهٔ اشتباه موفقیت بدون کمک محسوب نمی‌شود. موارد لغوشده و ناتمام در محاسبه می‌آیند. موارد انجام‌نشده کنار گذاشته می‌شوند. نمونه‌های کوچک برای تأیید هدف کافی نیستند.');
+  $('groups').replaceChildren();
+  const names={en:t('English','انگلیسی'),fa:t('Persian','فارسی'),web:t('Web','وب'),android:t('Android','اندروید'),windows:t('Windows','ویندوز'),none:t('No aids','بدون ابزار'),reader:t('Screen reader','صفحه‌خوان'),keyboard:t('Keyboard','صفحه‌کلید'),magnification:t('Magnification','بزرگ‌نمایی'),other:t('Other','سایر')};
+  const groups=new Map();
+  for(const row of rows){
+    const key=[row.language,row.device,row.assistive].map(s=>names[s]).join(' · ');
+    if(!groups.has(key))groups.set(key,new Map());
+    groups.get(key).set(row.id,row);
+  }
+  for(const [name,items] of groups){
+    const box=make('article');box.append(make('h2',name));
+    tasks.forEach((texts,i)=>{
+      const r=items.get(i+1),details=make('details'),summary=make('summary');
+      summary.textContent=t('Task ','کار ')+n(i+1)+' · '+(r?n(r.unaided)+' / '+n(r.attempts)+' '+t('unaided','بدون کمک')+' ('+n(r.unaidedPercent)+'%)':t('No attempts','بدون تلاش'));
+      if(r?.mistakes)summary.append(make('span',t('Check saves','بررسی ذخیره‌ها'),'warn'));
+      details.append(summary,make('p',texts[fa()?1:0]));
+      if(r){
+        const stats=make('div','','stats');
+        for(const [key,en,f] of [['assisted','Assisted','با کمک'],['cancelled','Cancelled','لغو شده'],['incomplete','Incomplete','ناتمام'],['mistakes','Mistaken saves','ذخیرهٔ اشتباه'],['meanSeconds','Mean seconds','میانگین ثانیه']]){
+          const cell=make('div');cell.append(make('small',t(en,f)),make('b',n(r[key])));stats.append(cell);
+        }
+        details.append(stats);
+      }
+      box.append(details);
+    });
+    $('groups').append(box);
+  }
+}
+$('lang').onchange=render;
+$('clear').onclick=()=>{generation++;rows=[];count=0;invalid=false;$('files').value='';render();};
+$('files').onchange=async()=>{
+  const token=++generation, files=[...$('files').files];
+  rows=[];count=0;invalid=false;render();
+  try{
+    const sessions=[];
+    for(const file of files){
+      if(file.size>32768)throw Error();
+      const session=JSON.parse(await file.text());
+      if(token!==generation)return;
+      if(!score([session]).length)throw Error();
+      sessions.push(session);
+    }
+    rows=score(sessions);count=sessions.length;
+  }catch{if(token!==generation)return;invalid=true;rows=[];count=0;}
+  render();
+};
+render();
+</script></body></html>

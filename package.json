@@ -1,0 +1,39 @@
+{
+  "name": "mahora",
+  "version": "0.64.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.js",
+    "study:kit": "node tools/study-kit.js",
+    "release:web": "node tools/release.js",
+    "prestart": "node tools/release.js",
+    "test": "node --test tests/*.test.js",
+    "test:layout": "node tests/layout-browser.js",
+    "test:hosting": "node tests/hosting-browser.js",
+    "test:keyboard": "node tests/keyboard-journey.js",
+    "test:study": "node tests/moderator-browser.js",
+    "test:browser": "node tests/privacy-status-browser.js && node tests/storage-recovery-browser.js && node tests/export-browser.js && node tests/period-corrections-browser.js && node tests/symptom-repeat-browser.js && node tests/editor-topics-browser.js && node tests/topic-history-browser.js && node tests/records-browser.js && node tests/shortcuts-browser.js && node tests/insights-browser.js && node tests/navigation-browser.js && node tests/reminder-browser.js && node tests/today-browser.js && node tests/first-use-browser.js && node tests/settings-browser.js && node tests/simple-browser.js && node tests/browser.js && node tests/persian.js && node tests/compare-browser.js && node tests/screen-browser.js && node tests/periods-browser.js && node tests/merge-browser.js && node tests/updates-browser.js && node tests/year-browser.js && node tests/journal-browser.js && node tests/backup-browser.js && node tests/transfer-browser.js && node tests/impact-browser.js && node tests/estimates-browser.js && node tests/history-browser.js && node tests/history-tabs.js && node tests/undo-browser.js && node tests/visit-browser.js && node tests/cycle-browser.js && node tests/draft-browser.js && node tests/month-browser.js && node tests/entry-browser.js && node tests/checkin-browser.js && node tests/guide-browser.js && node tests/symptoms-browser.js && node tests/rollover-browser.js && node tests/period-picker-browser.js && node tests/past-answers-browser.js && node tests/paused-browser.js && node tests/flow-days-browser.js && node tests/entry-readings-browser.js && node tests/mark-flow-browser.js && node tests/entry-week-browser.js && node tests/move-draft-browser.js && node tests/week-checkin-browser.js && node tests/week-symptoms-browser.js",
+    "test:holdouts": "node tools/validate-estimates.js",
+    "check:packages": "node tools/check-release.js",
+    "test:performance": "node tests/performance.js",
+    "test:endurance": "node tests/endurance.js",
+    "test:vitals": "node tests/web-vitals.js",
+    "test:search": "node tests/search-performance.js",
+    "test:transfer": "node tests/transfer-performance.js",
+    "test:estimates": "node tests/estimate-performance.js",
+    "test:history": "node tests/history-performance.js",
+    "test:undo": "node tests/undo-performance.js",
+    "test:visit": "node tests/visit-performance.js",
+    "test:visit-ui": "node tests/visit-ui-performance.js",
+    "test:cycle": "node tests/cycle-performance.js",
+    "test:entry": "node tests/entry-performance.js",
+    "test:period-picker": "node tests/period-picker-performance.js",
+    "test:rollover": "node tests/rollover-performance.js",
+    "test:pause": "node tests/paused-performance.js",
+    "test:draft": "node tests/draft-performance.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

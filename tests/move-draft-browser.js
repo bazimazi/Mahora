@@ -1,0 +1,130 @@
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import { add } from '../web/model.js';
+const {chromium} = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const browser = await chromium.launch({channel:process.env.BROWSER || 'chrome'});
+const url = 'http://127.0.0.1:4173/';
+const pass = 'synthetic-date-correction';
+const errors = [];
+try {
+  for (const fa of [false,true]) {
+    const profile = await browser.newContext({viewport:{width:390,height:844},hasTouch:true,timezoneId:'Asia/Tehran'});
+    profile.setDefaultTimeout(15000);
+    profile.on('page',p=>p.on('pageerror',err=>errors.push(err.message)));
+    const today = fa ? '2025-03-21' : '2024-03-01';
+    const target = add(today,-1), conflict = add(today,-2);
+    const days = {[today]:{mood:'Good'},[target]:{flow:'Light'},[conflict]:{pain:0,note:'PRIVATE saved'}};
+    const setup = async ()=>{
+      const page = await profile.newPage();
+      await page.clock.install({time:new Date(today+'T12:00:00+03:30')});
+      await page.goto(url);
+      return page;
+    };
+    const page = await setup();
+    await page.evaluate(async ({fa,days,pass})=>{
+      await navigator.serviceWorker.ready;
+      const {blank}=await import('./model.js');
+      const {makeKey,seal}=await import('./vault.js');
+      const data={...blank(),days};
+      if (fa) {data.calendar='fa';data.saturday=true;localStorage.setItem('mahora-language','fa');}
+      localStorage.setItem('mahora-v1',JSON.stringify(await seal(data,await makeKey(pass))));
+    },{fa,days,pass});
+    await profile.setOffline(true);
+    await page.reload();
+    const unlock = async p=>{
+      await p.fill('#unlock input',pass);
+      await p.click('#unlock .primary');
+      await p.waitForSelector('.hero');
+    };
+    const raw = ()=>page.evaluate(()=>localStorage.getItem('mahora-v1'));
+    const read = ()=>page.evaluate(async pass=>{
+      const {openVault}=await import('./vault.js');
+      return (await openVault(JSON.parse(localStorage.getItem('mahora-v1')),pass)).data.days;
+    },pass);
+    const $ = sel=>page.locator(sel);
+    const tap = sel=>$(sel).tap();
+    const choose = d=>tap('.entryStrip [value="'+d+'"]');
+    const onDay = async date=>{
+      assert.equal(await $('#entry [name=date]').inputValue(),date);
+      assert.equal(await $('.entryStrip .editingDay').getAttribute('value'),date);
+      assert.equal(await $('#entry textarea').inputValue(),' PRIVATE unsaved ');
+      assert.equal(await $('#pain [aria-pressed=true]').getAttribute('value'),'0');
+      assert.equal(await $('#entry [data-do=none]').getAttribute('aria-pressed'),'true');
+      assert.equal(await $('#entry [data-do=unaffected]').getAttribute('aria-pressed'),'true');
+      assert.equal(await $('.entryNav [aria-current]').getAttribute('value'),'pain');
+      assert.equal(await raw(),original);
+    };
+    const original = await raw();
+    await unlock(page);
+    await tap('[data-do=log]');
+    await tap('.entryModes [value=all]');
+    await tap('#pain [value="0"]');
+    await tap('#symptoms [data-do=none]');
+    await tap('#impact [data-do=unaffected]');
+    await page.fill('textarea',' PRIVATE unsaved ');
+    await tap('.entryModes [value=steps]');
+    await tap('.entryNav [value=pain]');
+    await choose(conflict);
+    assert.equal(await $('.moveDraft').count(),0);
+    assert.ok(await $('.moveConflict').isVisible());
+    assert.doesNotMatch(await $('#entryReview').innerHTML(),/PRIVATE|Good|Light/);
+    await page.keyboard.press('Escape');
+    await onDay(today);
+    assert.ok(await page.evaluate(()=>document.activeElement.matches('.entryStrip button')));
+    await choose(target);
+    assert.doesNotMatch(await $('#entryReview').innerHTML(),/PRIVATE|Good|Light/);
+    if(fa) assert.doesNotMatch(await $('#entryReview').innerText(),/Selected date|Move draft|Save on|and switch/);
+    await $('.moveDraft').focus();
+    await page.keyboard.press('Enter');
+    await onDay(target);
+    assert.equal(await $('#mood [aria-pressed=true]').count(),0);
+    assert.equal(await $('#flow [aria-pressed=true]').getAttribute('value'),'Light');
+    await tap('[data-do=undoMove]');
+    await onDay(today);
+    assert.equal(await $('#mood [aria-pressed=true]').getAttribute('value'),'Good');
+    assert.equal(await $('#flow [aria-pressed=true]').count(),0);
+    await choose(target);
+    await tap('.moveDraft');
+    await tap('#pain [value="4"]');
+    assert.equal(await $('.moveNotice').count(),0);
+    await tap('#pain [value="0"]');
+    await tap('[data-do=checkEntry]');
+    assert.doesNotMatch(await $('#checkEntry').innerHTML(),/PRIVATE/);
+    await tap('#checkEntry .pauseEntry');
+    await $('#unlock').waitFor();
+    assert.doesNotMatch(await page.innerHTML('body'),/PRIVATE|moveNotice/);
+    assert.equal(await raw(),original);
+    await unlock(page);
+    await tap('#entryReview .primary');
+    await onDay(target);
+    await tap('[data-do=checkEntry]');
+    await tap('#checkEntry .primary');
+    await $('dialog').waitFor({state:'hidden'});
+    const saved = {...days,[target]:{flow:'Light',pain:0,symptoms:[],impact:[],note:'PRIVATE unsaved'}};
+    assert.deepEqual(await read(),saved);
+
+    // Do not move into a stale destination if another window fills it first.
+    const other = await setup();
+    await unlock(other);
+    await tap('[data-do=log]');
+    await tap('.entryModes [value=all]');
+    await tap('#pain [value="3"]');
+    const earlier = add(today,-3);
+    await choose(earlier);
+    assert.ok(await $('.moveDraft').isVisible());
+    await other.click('[data-do=log]');
+    await other.click('.entryModes [value=all]');
+    await other.click('.entryStrip [value="'+earlier+'"]');
+    await other.click('#pain [value="9"]');
+    await other.click('#entry .primary');
+    await $('#entryReview .updateNotice').waitFor();
+    assert.ok(!await $('.moveDraft').isVisible());
+    await tap('#entryReview .secondary');
+    assert.equal(await $('#pain [aria-pressed=true]').getAttribute('value'),'3');
+    assert.equal(await $('#entry [name=date]').inputValue(),today);
+    assert.deepEqual(await read(),{...saved,[earlier]:{pain:9}});
+    await profile.close();
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS offline draft moves, undo, zero and negative answers, privacy, collision, guided questions, pause, lock, save and another window');
+} finally { await browser.close(); }

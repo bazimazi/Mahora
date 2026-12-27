@@ -1,0 +1,91 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {add} from '../web/model.js';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const browser=await chromium.launch({channel:process.env.BROWSER || 'chrome'});
+const errors=[];
+try {
+  for (const fa of [false,true]) {
+    const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,timezoneId:'Asia/Tehran'});
+    page.setDefaultTimeout(15000);
+    page.on('pageerror',err=>errors.push(err.message));
+    const $=s=>page.locator(s);
+    const tap=s=>$(s).tap();
+    const raw=()=>page.evaluate(()=>localStorage.getItem('mahora-v1'));
+    const pass='Synthetic-insights-test';
+    const today='2025-03-26';
+    await page.clock.install({time:new Date(today+'T12:00:00+03:30')});
+    await page.goto('http://127.0.0.1:4173/');
+    const days={};
+    const starts=[-202,-174,-145,-116,-90,-62,-32,-4].map(n=>add(today,n));
+    for (const day of starts) days[day]={flow:'Medium',note:'SECRET'};
+    days[starts[6]].pain=0;
+    days[add(today,-2)]={symptoms:[],impact:[]};
+    days[add(today,-1)]={symptoms:['Headache'],impact:['Sleep','Exercise']};
+    await page.evaluate(async({fa,days,pass})=>{
+      await navigator.serviceWorker.ready;
+      const {blank}=await import('./model.js');
+      const {seal,makeKey}=await import('./vault.js');
+      const data={...blank(),days};
+      if(fa){data.calendar='fa';data.saturday=true;localStorage.setItem('mahora-language','fa');}
+      localStorage.setItem('mahora-v1',JSON.stringify(await seal(data,await makeKey(pass))));
+    },{fa,days,pass});
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.fill('#unlock input',pass);
+    await tap('#unlock .primary');
+    const before=await raw();
+    await tap('nav [value=Insights]');
+    assert.equal(await $('.lengthChart,.periodHistory').count(),0);
+    assert.doesNotMatch(await $('.insightPage').innerHTML(),/SECRET|Headache|Exercise|Sleep/);
+    assert.match(await $('.cycleRecords summary small').innerText(),fa?/۲۸ روز/:/28 days/);
+    for(const key of ['patterns','dailyImpact'])
+      assert.match(await $('.chartChoice[value='+key+'] small').innerText(),fa?/۱ از ۲/:/1 of 2/);
+    await $('.cycleRecords summary').press('Enter');
+    await $('.lengthBar').last().waitFor();
+    assert.deepEqual(await $('.lengthBar').evaluateAll(items=>items.map(b=>b.value)),starts.slice(1,-1));
+    const selected=async index=>{
+      assert.equal(await $('.lengthBar[aria-pressed=true]').getAttribute('value'),starts[index]);
+      assert.equal(await $('.lengthDetail').getAttribute('value'),starts[index]);
+    };
+    await selected(6);
+    assert.match(await $('.lengthDetail small').innerText(),fa?/۲ روز کوتاه‌تر/:/2 days shorter/);
+    await $('.lengthBar').last().press('Home');
+    await selected(1);
+    await page.keyboard.press(fa?'ArrowLeft':'ArrowRight');
+    await selected(2);
+    assert.match(await $('.lengthDetail small').innerText(),fa?/هم‌اندازه/:/Same length/);
+    await page.keyboard.press('End');
+    await selected(6);
+    await tap('.lengthBar:nth-child(3)');
+    await selected(3);
+    await $('.lengthDetail').press('Enter');
+    await $('.cycleHeading').waitFor();
+    assert.match(await $('.cycleHeading').innerText(),fa?/۲۶ روز/:/26 days/);
+    await page.keyboard.press('Escape');
+    await $('dialog').waitFor({state:'hidden'});
+    await selected(3);
+    await tap('.cycleRecords summary');
+    await $('.lengthChart').waitFor({state:'detached'});
+    await tap('.chartChoice[value=comparison]');
+    assert.equal(await $('#cycleMetric').inputValue(),'pain');
+    await tap('.compareTab[value=first]');
+    assert.equal(await $('.compareDay.clear').count(),1);
+    await page.selectOption('#cycleMetric','');
+    await tap('.chartBack');
+    await tap('.chartChoice[value=comparison]');
+    assert.equal(await $('#cycleMetric').inputValue(),'');
+    await tap('.chartChoice[value=patterns]');
+    await page.selectOption('#patternWeeks','4');
+    await tap('.chartBack');
+    assert.match(await $('.chartChoice[value=patterns] small').innerText(),fa?/۴ هفته/:/4 weeks/);
+    assert.equal(await raw(),before);
+    await tap('header [data-do=lock]');
+    await $('#unlock').waitFor();
+    assert.equal(await $('.insightPage,.lengthDetail,.lengthBar').count(),0);
+    assert.equal(await raw(),before);
+    await page.close();
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS offline bilingual cycle lengths, chart captions, keyboard, touch, metric defaults, privacy and lock');
+} finally { await browser.close(); }

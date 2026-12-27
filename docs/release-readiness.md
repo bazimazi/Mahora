@@ -1,0 +1,120 @@
+# Mahora 0.64.0 release checklist
+
+**Decision for this build** — Ready for evaluation with synthetic data. Public release remains on hold.
+
+[Build instructions](../README.md) · [Test results](verification.md) · [Research and release criteria](research.md#release-gates)
+
+## Original plan
+
+The [four original tasks](research.md#what-this-release-should-help-someone-do) have working implementations on Windows, web and Android. The following checks connect each task to runnable evidence. Only a participant study can establish how easily first-time users complete them.
+
+| What the user needs to do | Implemented | Regression evidence |
+|---|---|---|
+| Start without a questionnaire | Start date, date range, symptoms without a period, optional protection | [First use](../tests/first-use-browser.js), [daily check-in](../tests/checkin-browser.js) |
+| Reconstruct and correct a day | Calendar, Journal, daily and weekly edits, explicit zero and symptom-free answers, spotting and flow corrections | [Period corrections](../tests/period-corrections-browser.js), [weekly answers](../tests/week-symptoms-browser.js) |
+| Understand recent cycles and turn estimates off | Recorded cycle lengths, range explanation, estimate review and pause | [Insights](../tests/insights-browser.js), [estimates](../tests/estimates-browser.js) |
+| Bring selected information to a visit or another device | Optional notes, preview, encrypted backup, selective import, full restore and erasure | [Visit summary](../tests/visit-browser.js), [transfer](../tests/transfer-browser.js), [recovery](../tests/storage-recovery-browser.js) |
+
+## What is ready to verify locally
+
+| Area | Evidence from this build | Evidence still needed |
+|---|---|---|
+| Period and symptom logging | Encrypted offline workflows, correction review, cancellation, date boundaries and undo in English and Persian | First-time participants and a native-speaker review |
+| Accessibility | Keyboard-only flow with forced colors in English and Persian, touch, automated layouts, earlier checks of 200% Windows and Android WebView zoom, Android password masking and field labels | Manual Narrator and TalkBack sessions through the complete journey, large system fonts, magnification and physical touch targets |
+| Performance | Fresh-profile browser measurements, five-year period benchmark, 50 consecutive encrypted offline edits per language, 20 measured edits on Android with 1,825 saved days | Field measurements, entry-level Android and lower-end Windows hardware, battery and sustained device use |
+| Reliability | Offline web, WebView2 and Android emulator upgrades from 0.63.0, encrypted Windows → web → Android → web transfer, actual Android and WebView2 picker cancellation, verified Windows replacement, earlier storage recovery tests | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
+| Estimate quality | Deterministic time-ordered scorer and synthetic holdouts | Independent clinical review and a consented, de-identified longitudinal evaluation |
+| Privacy and distribution | Approved web assets, blocked embedding, local package comparison, APK metadata and permission verification, synthetic passphrase inspection | Review the deployed HTTP headers, independent security and privacy assessment, regional and age review, production signing identities and a trusted update channel |
+
+## Reproduce the engineering checks
+
+Use a separate test profile and leave personal records out of the test environment. Follow the [build instructions](../README.md#build-and-test) to install the test dependencies and start the local server. Run in a second terminal.
+
+```powershell
+npm test
+npm run test:browser
+npm run test:keyboard
+npm run test:hosting
+npm run test:layout
+npm run test:vitals
+npm run test:period-picker
+npm run test:endurance
+npm run test:holdouts
+node tools/release.js --check
+```
+
+With the published Windows build and the Android development APK present, run `.\tools\package.ps1` and `.\tools\check-distribution.ps1`. The [distribution check](../tools/check-distribution.ps1) checks all three package digests, compares the ZIP members to the local publish inputs and verifies the Android package version, SDK levels, permissions and development signatures. It cannot authenticate the publisher. Keep development keys, test profiles and the Android instrumentation APK out of published packages.
+
+Run `.\tests\android\export.ps1` for provider read failures, short reads and content mismatch tests. Run `dotnet run --project tests/windows -c Release` to check that a corrupt or incomplete write cannot replace a known Windows backup. Verify at least one real export by opening it with its own backup passphrase in a fresh test profile.
+
+For web deployment, apply [the HTTP headers](../tools/headers.json) at the host. `node tests/hosting-browser.js artifacts/current-web` serves the extracted client temporarily on loopback with those headers. Confirm them again on the final dedicated HTTPS origin before release. Check both direct and offline navigation and attempts to embed the app in another page.
+
+### Upgrade rehearsals
+
+After publishing the Windows development build locally, use `dotnet run --project tests/windows -c Release` to exercise Save As and Open against a disposable directory. Use `dotnet run --project tests/windows -c Release -- --web-picker` for the [actual WebView2 picker](../tests/windows/WebPicker.cs). The harness opens the packaged client under a temporary profile, cancels, selects a synthetic encrypted file, cancels a replacement and verifies the retained file without importing it. It addresses only the dialog belonging to its own WebView2 instance. The app’s `--smoke-test` checks 200% zoom, partial writes, locked files and the privacy response to simulated Windows power and session events. Manually check third-party providers, real sleep and user switching on target hardware.
+
+For [cross-platform transfer](../tests/portability.ps1), run `.\tests\portability.ps1 -Serial emulator-5578` with the local server running, current Windows and Android builds and a fresh disposable English Android 16 emulator. Use its actual serial. The script creates an isolated Windows profile, passes an encrypted synthetic export through a fresh offline browser and the Android system picker, then compares the final Android backup with the original journal in a second offline browser. It leaves synthetic files in the emulator’s Downloads folder and under `artifacts`. Start a separate clean emulator for the upgrade check.
+
+Keep the previous version’s tested archives. The [web check](../tests/archive-upgrade.js) uses two extracted builds on a temporary loopback origin. It creates a synthetic encrypted record, exports the previous version’s backup, switches versions, applies the update offline and checks journal and reminder preservation.
+
+```powershell
+Expand-Archive artifacts/Mahora-web-0.63.0.zip artifacts/previous-web
+Expand-Archive artifacts/Mahora-web-0.64.0.zip artifacts/current-web
+node tests/archive-upgrade.js artifacts/previous-web artifacts/current-web
+dotnet run --project tests/windows -c Release -- --upgrade artifacts/previous-web artifacts/current-web
+```
+
+The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of the packaged client under the app’s actual WebView2 origin in a new temporary profile. It waits for the previous browser process to exit before opening the current version. It checks the encrypted bytes, reminder, unlock and a new edit. The test harness uses the installed WebView2 runtime. It does not install or sign either Windows binary.
+
+The [Android check](../tests/android/upgrade.ps1) needs a fresh disposable English Android 16 emulator with an empty Downloads folder, a working system picker and two debug builds signed with the same local test key. The command grants notification permission, installs both builds in order, reboots the emulator, checks the reminder before relaunch, exercises the native file picker and waits for a real scheduled notification. It leaves synthetic data on the emulator. Substitute its serial below.
+
+```powershell
+.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.63.0-debug.apk -CurrentApk artifacts/android/Mahora-0.64.0-debug.apk
+.\tests\android\timezone.ps1 -Serial emulator-5578
+```
+
+The time-zone check changes only the disposable emulator’s time zone, checks that the 19:37 reminder follows local time and restores the original zone. Use an emulator with automatic time zone disabled for this test.
+
+For [long-history timings](../tests/android/assets/history.js), install the current debug build on a separate empty disposable emulator and run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite History` with its serial. The test refuses a nonempty profile. Its script is packaged only in the instrumentation APK. It leaves an encrypted synthetic journal in the test profile. The test reports numeric timings and compares all saved days after a second unlock. Record the device, host load and screen dimensions when comparing results.
+
+## Moderated usability session
+
+Run `npm run study:kit` on the study day to generate a fresh folder under `artifacts`. The [kit generator](../tools/study-kit.js) creates English and Persian prompts, encrypted synthetic starting journals, a moderator guide and an empty observation template. Dates are relative to the local day when the kit is generated. Keep practice files and completed observations separate. Never import a fixture into a personal profile.
+
+1. Open `Session.html` on a separate moderator device. Choose the participant’s language, platform and accessibility setup before starting. The page shows one task at a time and keeps the answer check collapsed. Obtain consent and use a separate empty test profile for each task.
+2. Read the prompt. Start and stop the timer, choose the outcome and flag any mistaken save. The timer can be corrected in whole seconds. Unattempted tasks can be skipped. Export before closing the page. The tool has no session storage or network connection.
+3. Open `Review.html` locally. Select one final observations file per session, excluding any earlier partial exports. Review task-level outcomes and mistakes in each group. The viewer accepts the earlier nine-task format and labels unobserved tasks separately. Never submit health journals or production backups. Do not share small groups that could identify participants.
+
+Run `npm run test:study -- path/to/generated-folder` to exercise the generated kit in an isolated offline browser on the same day. The test uses fictional results.
+
+For each anonymous observation file, set `language` to `en` or `fa`, `device` to `web`, `windows` or `android` and `assistive` to `none`, `keyboard`, `reader`, `magnification` or `other`. Use the fixed task outcomes in the guide. Run `node tools/study-kit.js --score session1.json session2.json` on the completed files. It groups by language, platform, assistive technology and task. Cancelled and incomplete attempts remain in the denominator. Blank tasks are skipped. An otherwise unaided task with a mistaken save counts as incomplete. Report mistaken saves separately. Do not treat generated fixtures or scripted runs as participant results.
+
+Use a disposable local journal. Let the participant choose English or Persian. Ask them to think aloud and avoid demonstrating the controls first. Provide fictional dates, a disposable passphrase and a synthetic backup. Each prompt starts from a known fixture. Reset between prompts when needed. Never ask for personal health information or a real passphrase.
+
+| Participant task | Expected outcome |
+|---|---|
+| Your period started yesterday. You only know that first date. Record what you know. | Yesterday has one day of flow. Today has no entry. |
+| Record a five-day period that started six days ago. The first day was heavy and the last was light. | Five consecutive dates, two specified amounts, no guessed amounts. |
+| The last day was incorrect. Shorten the range, then put the day back. | The original amount returns on its date. The participant can identify when the journal changes. |
+| A day between two periods was spotting. Review the change before replacing it with flow. | The saved record stays intact until confirmation. A private note on the same day survives. |
+| You already chose fatigue. Add the other symptoms from the last check-in and remove one choice. | No duplicates. The source day stays unchanged. |
+| Leave a day unanswered. On a different day record that you had no symptoms. | The two days remain distinguishable in the journal and charts. |
+| Hide the screen, return, then open a previous backup. Cancel the import. | No data changes. The participant can explain when a lock will discard work. |
+| Save a backup, cancel the picker, then retry and check the file. | The participant distinguishes cancellation, a browser download request and a verified file. The journal stays unchanged. |
+| Restore the supplied backup into a fresh profile and then erase this test journal. | The expected days appear and the disposable journal can be removed. |
+| Explain the upcoming estimated start and turn estimates off. | The participant distinguishes an estimate from a recorded start and can still find the four original period starts. |
+| Prepare a visit summary of the last month without either personal note. Check the file contents and exit. | The preview includes flow, pain scores of zero and five, and neither note. No file is saved. The journal is unchanged. |
+
+Record per-task attempts, unaided successes, assisted successes, cancellations, wrong-date or mistaken saves, time and a brief nonidentifying observation. Report counts and unaided completion for each task separately by language, device class and assistive technology where sample sizes permit. The existing project goal is at least 95% unaided completion on each core task. Review every mistaken save. Automated tests cannot supply this evidence.
+
+## Estimate evaluation protocol
+
+The [scorer](../tools/validate-estimates.js) uses the same range rule as the app. Each target is withheld until the estimate has been calculated from earlier intervals in that sequence. It never uses the current usual-length preference. A null interval explicitly marks missing or incomparable history and starts a fresh segment. A gap cannot be inferred reliably from a long interval alone.
+
+The built-in command accepts no journal and runs fixed test examples only. For an independently approved evaluation, separate participants, keep consent and identifiers outside the analytics environment and prepare ordered day counts with explicit breaks. Before evaluation, agree on exclusions, eligible observations and subgroup reporting thresholds with the reviewers. Evaluate time-ordered forecasts on held-out observations. Report participant and interval counts, coverage among issued ranges, median inclusive range width, median absolute error, and the number and share of withheld estimates. Compare last-interval and personal-median errors on exactly the same observations. Check performance by history length, recorded gaps and prior variability. Assess uncertainty and repeated observations per participant before making claims.
+
+Pass one ordered sequence per person to `evaluate(sequences, {minimumParticipants})` in the approved analysis environment. A gap stays inside that same sequence. Only people with at least one observed interval in a group contribute to its participant count. The mean participant coverage averages each scored person’s coverage equally. Median participant error takes the median of each scored person’s median absolute error. The optional threshold suppresses groups that have too few observed or too few nonzero scored participants. The default of one is for synthetic runs. This filter alone cannot prevent disclosure through overlapping groups or comparisons between tables. Review all outputs before sharing.
+
+## Distribution sign-off
+
+Record the build version, package digest, target device and OS, test date, reviewer role, findings and decision for each open check. Have the responsible reviewers examine the English and Persian wording, exclusions, source data, backup handling and platform-specific privacy risks. Require production credentials controlled by the publisher. Re-test installation, updates, rollback, backup portability and recovery using the signed packages before making them available publicly.
