@@ -130,6 +130,7 @@ body:has(dialog[open]) {
   overflow: hidden;
 }
 button,
+select,
 input,
 textarea {
   font: inherit;
@@ -798,7 +799,8 @@ label {
   min-width: 0;
 }
 input,
-textarea {
+textarea,
+dialog select {
   min-width: 0;
   width: 100%;
   padding: 11px 13px;
@@ -817,6 +819,85 @@ textarea {
   align-items: center;
   gap: 11px;
   font-weight: 500;
+}
+.monthTitle {
+  font: inherit;
+  text-align: left;
+  min-height: 40px;
+  gap: 5px;
+  line-height: 1.1;
+}
+.monthTitle .icon {
+  transform: rotate(90deg);
+  width: 17px;
+  color: var(--wine);
+  flex: none;
+}
+.dateButton {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 14px;
+}
+.dateButton bdi,
+.context small {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 4px;
+}
+.dateButton .icon,
+.context .icon {
+  color: var(--wine);
+  width: 18px;
+}
+.context .secondary {
+  margin-top: 15px;
+}
+.dateParts {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr 0.85fr;
+  gap: 8px;
+}
+.dateParts select {
+  padding-inline: 5px;
+}
+.picker:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.dateRange:has(.solarDate) {
+  flex-direction: column;
+}
+.hero .actions:has([data-do='reviewChanges']) {
+  flex-wrap: wrap;
+}
+.solarDate {
+  min-width: 0;
+}
+.dateParts label {
+  font-size: 14px;
+}
+.body section:has([name='context']) small {
+  display: block;
+  margin-top: 8px;
+}
+@media (max-width: 420px) {
+  .monthTitle {
+    font-size: 19px;
+  }
+  .dateParts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dateParts label:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
 }
 input[type='checkbox'] {
   width: 20px;

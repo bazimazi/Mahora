@@ -15,6 +15,16 @@ export const valid = (key) =>
   Number.isFinite(+dateOf(key)) &&
   add(key, 0) === key;
 export const moods = ['Great', 'Good', 'Okay', 'Low', 'Awful'];
+export const resume = 'Restart estimates';
+export const contexts = [
+  'Pregnancy',
+  'Postpartum',
+  'Breastfeeding',
+  'Hormonal contraception',
+  'Perimenopause',
+  'Other change',
+  resume,
+];
 export const flows = ['Spotting', 'Light', 'Medium', 'Heavy', 'Very heavy', 'Period'];
 export const symptoms = [
   'Cramps',
@@ -45,9 +55,14 @@ export function validate(data) {
   if (
     data?.version !== 1 ||
     Object.keys(data).some(
-      (name) => !['version', 'days', 'usual', 'estimates', 'monday', 'storage'].includes(name),
+      (name) =>
+        !['version', 'days', 'usual', 'estimates', 'monday', 'storage', 'calendar', 'saturday'].includes(
+          name,
+        ),
     ) ||
     (Object.hasOwn(data, 'storage') && data.storage !== 'plain') ||
+    (Object.hasOwn(data, 'calendar') && !['solar', 'fa', 'gb'].includes(data.calendar)) ||
+    (Object.hasOwn(data, 'saturday') && (data.saturday !== true || data.monday)) ||
     !isUsual(data.usual) ||
     typeof data.estimates !== 'boolean' ||
     typeof data.monday !== 'boolean' ||
@@ -59,6 +74,7 @@ export function validate(data) {
     if (!valid(key) || !day || day.constructor !== Object || !Object.keys(day).length) fail();
     for (const [field, value] of Object.entries(day)) {
       const ok = {
+        context: () => contexts.includes(value),
         mood: () => moods.includes(value),
         flow: () => flows.includes(value),
         symptoms: () =>
@@ -104,10 +120,12 @@ export function revisePeriod(data, original, start, end, today) {
 
 export function analyze(data, today) {
   const periods = [];
+  const changes = [];
   const entries = Object.keys(data.days)
     .filter((d) => d <= today)
     .sort();
   for (const key of entries) {
+    if (data.days[key].context) changes.push(key);
     if (!bleeding(data.days[key])) continue;
     const last = periods.at(-1);
     if (last && diff(key, last.end) === 1) {
@@ -116,13 +134,28 @@ export function analyze(data, today) {
     } else periods.push({ start: key, end: key, length: 1 });
   }
   const last = periods.at(-1);
-  const cycles = periods.slice(1).map((p, i) => diff(p.start, periods[i].start));
-  const recent = cycles.slice(-6).sort((a, b) => a - b);
+  const boundary = changes.at(-1);
+  const paused = Boolean(boundary && data.days[boundary].context !== resume);
+  // A restart needs a new pair of starts. Do not reuse a previous usual length.
+  const active = paused ? [] : periods.filter((p) => !boundary || p.start >= boundary);
+  let cursor = 0;
+  const cycles = periods.slice(1).map((p, i) => {
+    const start = periods[i].start;
+    while (cursor < changes.length && changes[cursor] <= start) cursor++;
+    if ((cursor && data.days[changes[cursor - 1]].context !== resume) || changes[cursor] <= p.start)
+      return null;
+    return diff(p.start, start);
+  });
+  const currentCycles = active.length > 1 ? cycles.slice(1 - active.length) : [];
+  const recent = currentCycles.slice(-6).sort((a, b) => a - b);
   const n = recent.length;
   const median = n ? Math.round((recent[Math.floor(n / 2)] + recent[Math.floor((n - 1) / 2)]) / 2) : 0;
-  const day = last && diff(today, last.start) + 1;
+  const day = active.length ? diff(today, last.start) + 1 : undefined;
   let window, reason;
-  if (!data.estimates) reason = 'Estimates are off in Settings.';
+  if (paused) reason = 'Keep logging as usual. Restart estimates in Insights when you’re ready.';
+  else if (!data.estimates) reason = 'Estimates are off in Settings.';
+  else if (boundary && !n)
+    reason = 'Log two period starts on or after the restart date for a new estimate.';
   else if (!last) reason = 'Add a period to start tracking.';
   else if (!n && !data.usual)
     reason = 'Log another period or enter your usual cycle length in Settings.';
@@ -137,5 +170,18 @@ export function analyze(data, today) {
       reason = 'Check your last period dates. There’s no current estimate.';
     else window = { from: add(last.start, low), to: add(last.start, high), center, count: n };
   }
-  return { periods, cycles, last, day, window, reason, entries, median };
+  return {
+    periods,
+    cycles,
+    currentCycles,
+    last,
+    day,
+    window,
+    reason,
+    entries,
+    median,
+    changes,
+    paused,
+    boundary,
+  };
 }

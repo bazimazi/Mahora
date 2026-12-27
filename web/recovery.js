@@ -15,7 +15,7 @@ export async function readBackup(file, password, today) {
 }
 
 function sameEntry(a, b) {
-  const fields = ['flow', 'mood', 'pain', 'note'];
+  const fields = ['flow', 'mood', 'pain', 'note', 'context'];
   const present = new Set(a.symptoms);
   const other = b.symptoms || [];
   return (

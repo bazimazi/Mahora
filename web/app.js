@@ -2,6 +2,7 @@ import {
   add,
   analyze,
   blank,
+  contexts,
   flows,
   revisePeriod,
   setDay,
@@ -10,6 +11,15 @@ import {
   valid,
   validate,
 } from './model.js';
+import {
+  useDates,
+  solar,
+  firstOfMonth,
+  nextMonth,
+  calendarNames,
+  dateOptions,
+  readParts,
+} from './dates.js';
 import { makeKey, openVault, seal } from './vault.js';
 import {
   brand,
@@ -55,13 +65,13 @@ let snapshot,
   limit = 30;
 let today = todayKey(),
   selected = today,
-  month = today.slice(0, 7),
+  month = today,
   page = 'Today';
 const state = () => ({ today, selected, month, page, data, stats, secret, filters });
 const current = () => (page === 'Calendar' ? selected : today);
 const go = (d) => {
   selected = d;
-  month = d.slice(0, 7);
+  month = d;
 };
 const notify = (message) => {
   clearTimeout(toastTimer);
@@ -69,6 +79,7 @@ const notify = (message) => {
   toastTimer = setTimeout(() => ($('#toast').textContent = ''), 3200);
 };
 const render = () => {
+  useDates(data.calendar);
   stats = analyze(data, today);
   root.innerHTML = view(state());
   limit = 30;
@@ -81,9 +92,43 @@ function show(title, contents, save = '', id = '') {
   if (!dialog.open) dialog.showModal();
   else dialog.querySelector('.modalhead button').focus();
   dialog.scrollTop = 0;
+  for (const group of dialog.querySelectorAll('.dateParts')) readParts(group);
 }
 const field = (name, label, value) =>
-  `<label>${label}<input type="date" name="${name}" required min="1900-01-01" max="${today}" value="${value}"></label>`;
+  solar()
+    ? `<div class="solarDate"><input type="hidden" name="${name}" value="${value}">
+  ${btn('pickDate', `<span>${label}<bdi>${fmt(value, 'day')}</bdi></span>${icon('pen')}`, 'dateButton')}
+  <div class="picker" hidden>${dateOptions(value, today)}<div class="row"><small>${value} · Gregorian</small>${btn('applyDate', 'Use date', 'secondary')}</div></div></div>`
+    : `<label>${label}<input type="date" name="${name}" required min="1900-01-01" max="${today}" value="${value}"></label>`;
+function syncDates() {
+  for (const group of dialog.querySelectorAll('.solarDate')) {
+    const input = group.querySelector('input');
+    group.querySelector('bdi').textContent = fmt(input.value, 'day');
+  }
+}
+function changeField(value) {
+  return `<label>Cycle change<select name="context"><option value="">No change recorded</option>${contexts.map((c) => `<option ${c === value ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+  <small>A change pauses estimates until you log “Restart estimates”. Only period starts on or after that restart count toward a new estimate. You can keep logging throughout.</small>`;
+}
+function changeDate(d) {
+  const current = data.days[d]?.context;
+  show(
+    'Cycle changes',
+    `${field('date', 'Effective date', d)}${changeField(current)}
+  <p>One change per day. ${current ? 'Choose “No change recorded” to remove this change and recalculate estimates.' : 'Choose “Other change” to keep the reason private.'} Cycle changes stay out of visit summaries.</p>
+  ${!data.estimates ? '<p>Estimates are also switched off in Settings.</p>' : ''}`,
+    'Save change',
+    'context',
+  );
+  const date = $('#context').elements.date;
+  date.onchange = () => {
+    if (date.validity.valid && date.value <= today && date.value !== d) {
+      const chosen = $('#context').elements.context.value;
+      changeDate(date.value);
+      if (!current && !data.days[date.value]?.context) $('#context').elements.context.value = chosen;
+    }
+  };
+}
 const pass = (newPass = false, label = 'Passphrase') =>
   `<label>${label}<input name="password" type="password" required autocomplete="${newPass ? 'new' : 'current'}-password" ${newPass ? 'minlength="12"' : ''}></label>${newPass ? '<label>Repeat passphrase<input name="repeat" type="password" required autocomplete="new-password"></label><p>Use at least 12 characters. Keep it safe. There is no recovery if you forget it.</p>' : ''}`;
 
@@ -112,6 +157,7 @@ function entry(d, focus) {
       Array.from({ length: 11 }, (_, i) => i),
     )}<small>0 is no pain. 10 is the worst imaginable.</small></section>
     <label id="notes">Notes<textarea name="note" rows="3" maxlength="3000" spellcheck="false" placeholder="Anything you’d like to remember?">${esc(day.note || '')}</textarea></label>
+    <section>${changeField(day.context)}</section>
     ${data.days[d] ? btn('delete', icon('trash') + 'Delete entry', 'danger', `value="${d}"`) : ''}`,
     'Save entry',
     'entry',
@@ -133,7 +179,7 @@ function entry(d, focus) {
   };
   let dirty = false;
   dialog.querySelector('form').oninput = (e) => {
-    if (e.target !== input) dirty = true;
+    if (e.target !== input && !e.target.closest('.picker')) dirty = true;
   };
   dialog.querySelector('form').onclick = (e) => {
     if (e.target.closest('[aria-pressed]')) dirty = true;
@@ -157,7 +203,8 @@ function period(d) {
   const update = () => {
     if (start.value > end.value) end.value = start.value;
     end.min = start.value;
-    const n = (end.valueAsNumber - start.valueAsNumber) / 86400000 + 1;
+    syncDates();
+    const n = (Date.parse(end.value) - Date.parse(start.value)) / 86400000 + 1;
     $('#interval').textContent = n > 0 ? n + ' day' + (n === 1 ? '' : 's') + ' of flow' : '';
   };
   let endChosen = !!p;
@@ -206,7 +253,16 @@ function settings() {
     'Settings',
     `<h3>Cycle & calendar</h3>
     <label>Usual cycle length in days (optional)<input name="usual" type="number" min="10" max="120" value="${data.usual || ''}" placeholder="Leave blank if unknown"></label>
-    ${option('estimates', 'Show next period estimates')}${option('monday', 'Start weeks on Monday')}
+    ${option('estimates', 'Show next period estimates')}
+    ${stats.boundary ? '<small>Cycle changes in Insights also control when estimates appear. Your previous usual length won’t be reused after a restart.</small>' : ''}
+    <label>Calendar & date labels<select name="calendar">${Object.entries(calendarNames)
+      .map(
+        ([id, name]) =>
+          `<option value="${id}" ${id === (data.calendar || 'us') ? 'selected' : ''}>${name}</option>`,
+      )
+      .join('')}</select></label>
+    <label>First day of the week<select name="weekStart"><option>Sunday</option><option ${data.monday ? 'selected' : ''}>Monday</option><option ${data.saturday ? 'selected' : ''}>Saturday</option></select></label>
+    <small>The app stays in English. Saved files use Gregorian dates.</small>
     <h3>Privacy & data</h3>
     <p>Records stay in this app or browser profile. No account, sync or analytics. Clearing site data or uninstalling can erase your records.</p>
     <p>${secret ? 'Passphrase encryption is on. Mahora locks after five inactive minutes. Unsaved edits are discarded.' : 'Protection is off. Anyone with access to this profile may see saved records.'}</p>
@@ -223,6 +279,7 @@ const confirmAction = (title, message, action, value = '') =>
     `<p>${message}</p><div class="end">${btn('close', 'Cancel', 'secondary')}${btn(action, title, 'primary', `value="${value}"`)}</div>`,
   );
 function locked() {
+  useDates();
   filters = { weeks: 8, focus: '', week: null };
   clearTimeout(idle);
   pendingSave = pendingRestore = report = null;
@@ -382,6 +439,7 @@ function configureReport(previous) {
   dialog.querySelector('.dateRange').oninput = updatePresets;
 }
 function updatePresets() {
+  syncDates();
   const { from, to } = $('#summary').elements;
   for (const b of dialog.querySelectorAll('.presets button'))
     b.setAttribute(
@@ -407,6 +465,47 @@ async function act(button) {
   const action = button.dataset.do,
     value = button.value;
   switch (action) {
+    case 'context':
+      return changeDate(today);
+    case 'reviewChanges':
+      page = 'Insights';
+      render();
+      $('.context').scrollIntoView({ block: 'center' });
+      $('.context [data-do=context]').focus({ preventScroll: true });
+      return;
+    case 'changeDate':
+      return changeDate(value);
+    case 'jump':
+      return show('Jump to date', dateOptions(selected, add(today, 366)), 'Go to date', 'jump');
+    case 'pickDate': {
+      const panel = button.nextElementSibling;
+      const open = panel.hidden;
+      for (const p of dialog.querySelectorAll('.picker')) p.hidden = true;
+      if (open) {
+        const d = button.previousElementSibling.value;
+        panel.querySelector('.dateParts').outerHTML = dateOptions(d, today);
+        readParts(panel);
+        panel.querySelector('small').textContent = d + ' · Gregorian';
+        panel.hidden = false;
+        panel.querySelector('select').focus();
+      }
+      return;
+    }
+    case 'applyDate': {
+      const group = button.closest('.solarDate'),
+        input = group.querySelector('input');
+      const d = readParts(group);
+      if (!valid(d) || d > today) throw Error('Choose a date through today.');
+      if (input.name === 'end' && d < input.form.elements.start.value)
+        throw Error('Choose a last day on or after the first day.');
+      input.value = d;
+      group.querySelector('.picker').hidden = true;
+      dialog.querySelector('.error').textContent = '';
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      syncDates();
+      if ($('#summary')) updatePresets();
+      return;
+    }
     case 'reminder':
       return configureReminder();
     case 'dismiss':
@@ -441,9 +540,12 @@ async function act(button) {
       break;
     case 'prev':
     case 'next': {
-      const d = month + '-01';
-      if (action === 'prev' && month > '1900-01') go(add(d, -1).slice(0, 7) + '-01');
-      if (action === 'next' && month < '9999-12') go(add(d, 32).slice(0, 7) + '-01');
+      const d = firstOfMonth(month);
+      if (action === 'prev' && d > '1900-01-01') {
+        const prev = firstOfMonth(add(d, -1));
+        go(prev < '1900-01-01' ? '1900-01-01' : prev);
+      }
+      if (action === 'next' && d < '9998-12-01') go(nextMonth(d));
       break;
     }
     case 'now':
@@ -498,7 +600,10 @@ async function act(button) {
     case 'delete':
       return confirmAction(
         'Delete entry',
-        'Remove all data for ' + fmt(value, 'day') + '? This can split a period.',
+        'Remove all data for ' +
+          fmt(value, 'day') +
+          '? This can split a period.' +
+          (data.days[value]?.context ? ' Removing this cycle change will recalculate estimates.' : ''),
         'confirmedDelete',
         value,
       );
@@ -569,7 +674,18 @@ async function act(button) {
 }
 
 async function submit(form) {
+  if (form.querySelector('.picker:not([hidden])'))
+    throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
+  if (form.id === 'jump') {
+    const d = readParts(form);
+    if (!valid(d)) throw Error('Choose a date from January 1900 onward.');
+    go(d);
+    page = 'Calendar';
+    dialog.close();
+    render();
+    return;
+  }
   if (form.id === 'reminder') {
     const time = f.has('enabled') ? f.get('time') : '';
     await reminders.save(time, reminders.mode !== 'web' || f.has('system'));
@@ -589,6 +705,14 @@ async function submit(form) {
   }
   const next = structuredClone(data);
   switch (form.id) {
+    case 'context': {
+      const d = f.get('date'),
+        context = f.get('context');
+      if (!valid(d) || d > today) throw Error('Check the change date.');
+      if (!context && !next.days[d]?.context) throw Error('Choose a change to record.');
+      setDay(next, d, { ...next.days[d], context });
+      return commit(next, context ? 'Cycle change saved' : 'Cycle change removed');
+    }
     case 'privacy':
       return commit(pendingSave.next, pendingSave.message, await makeKey(password));
     case 'change':
@@ -619,6 +743,7 @@ async function submit(form) {
       const d = f.get('date');
       if (!valid(d) || d > today) throw Error('Check the entry date.');
       setDay(next, d, {
+        context: f.get('context'),
         mood: chosen('.mood')[0],
         flow: chosen('[name=flow]')[0],
         symptoms:
@@ -626,7 +751,8 @@ async function submit(form) {
         pain: pain == null ? null : Number(pain),
         note: f.get('note').trim(),
       });
-      if (!next.days[d]) throw Error('Add a detail to save, or delete an existing entry.');
+      if (!next.days[d] && !data.days[d]?.context)
+        throw Error('Add a detail to save, or delete an existing entry.');
       if (page === 'Calendar') go(d);
       return commit(next, 'Entry saved');
     }
@@ -641,7 +767,11 @@ async function submit(form) {
     }
     case 'settings':
       next.estimates = f.has('estimates');
-      next.monday = f.has('monday');
+      next.monday = f.get('weekStart') === 'Monday';
+      if (f.get('weekStart') === 'Saturday') next.saturday = true;
+      else delete next.saturday;
+      if (f.get('calendar') === 'us') delete next.calendar;
+      else next.calendar = f.get('calendar');
       next.usual = Number(f.get('usual'));
       return commit(next, 'Settings saved');
     case 'erase':
@@ -708,6 +838,13 @@ document.addEventListener('submit', (e) => {
   run(() => submit(e.target));
 });
 document.addEventListener('change', (e) => {
+  if (e.target.dataset.part) {
+    const group = e.target.closest('.dateParts');
+    const date = readParts(group);
+    const caption = group.parentElement.querySelector('small');
+    if (caption) caption.textContent = date + ' · Gregorian';
+    return;
+  }
   const { id, value } = e.target;
   if (id !== 'patternWeeks' && id !== 'patternFocus') return;
   if (id === 'patternWeeks') filters.weeks = Number(value);

@@ -1,4 +1,6 @@
-import { dateOf, add, moods, bleeding, symptoms } from './model.js';
+import { add, moods, bleeding, symptoms, resume } from './model.js';
+import { fmt, range, firstOfMonth, monthInfo, persian } from './dates.js';
+export { fmt, range };
 import { symptomHistory } from './patterns.js';
 import { icon, face } from './icons.js';
 
@@ -8,19 +10,6 @@ export const esc = (s) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-const formatters = {};
-export function fmt(key, pattern = 'short') {
-  const formats = {
-    short: { month: 'short', day: 'numeric' },
-    month: { month: 'long', year: 'numeric' },
-    full: { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' },
-    day: { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' },
-  };
-  formatters[pattern] ??= new Intl.DateTimeFormat('en-US', { ...formats[pattern], timeZone: 'UTC' });
-  return formatters[pattern].format(dateOf(key));
-}
-export const range = (a, b) =>
-  a === b ? fmt(a) : fmt(a) + ' – ' + (a.slice(0, 7) === b.slice(0, 7) ? Number(b.slice(-2)) : fmt(b));
 export const brand = '<div class="brand"><img width="39" height="39" src="mark.svg" alt="">Mahora</div>';
 export const btn = (action, label, cls = '', attrs = '') =>
   `<button type="button" class="${cls}" data-do="${action}" ${attrs}>${label}</button>`;
@@ -33,9 +22,7 @@ const count = (n) => n + ' day' + (n === 1 ? '' : 's');
 
 function calendar({ month, today, data, stats, selected, page }) {
   const big = page === 'Calendar';
-  const first = month + '-01';
-  const offset = (dateOf(first).getUTCDay() + (data.monday ? 6 : 0)) % 7;
-  const days = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
+  const { first, days, offset, labels } = monthInfo(month, data.saturday ? 6 : data.monday ? 1 : 0);
   const cells = [];
   for (let i = -offset; i < Math.ceil((days + offset) / 7) * 7 - offset; i++) {
     const d = add(first, i);
@@ -56,21 +43,20 @@ function calendar({ month, today, data, stats, selected, page }) {
     cells.push(
       btn(
         'date',
-        `<span>${Number(d.slice(-2))}</span>`,
+        `<span>${fmt(d, 'number')}</span>`,
         `date ${other ? 'other' : ''} ${period ? 'period' : ''} ${predicted ? 'forecast' : ''} ${d === today ? 'today' : ''} ${marked ? 'marked' : ''} ${big && d === selected ? 'selected' : ''}`,
         `value="${d}" aria-label="${label}" ${d < '1900-01-01' ? 'disabled' : ''}`,
       ),
     );
   }
   return `<section class="card calendar ${big ? 'expanded' : ''}">
-    <div class="row"><h2>${fmt(first, 'month')}</h2><div class="arrows">
-    ${month !== today.slice(0, 7) ? btn('now', 'Today', 'link') : ''}
+    <div class="row"><h2>${btn('jump', `<bdi>${fmt(first, 'month')}</bdi>${icon('right')}`, 'monthTitle', 'aria-label="Jump to date, ' + fmt(first, 'month') + '"')}</h2><div class="arrows">
+    ${first !== firstOfMonth(today) ? btn('now', 'Today', 'link') : ''}
     ${tool('prev', 'left', 'Previous month')}${tool('next', 'right', 'Next month')}</div></div>
-    <div class="grid">${(data.monday ? 'Mo Tu We Th Fr Sa Su' : 'Su Mo Tu We Th Fr Sa')
-      .split(' ')
+    <div class="grid" ${persian() ? 'lang="fa" dir="rtl"' : ''}>${labels
       .map((s) => `<span class="weekday">${s}</span>`)
       .join('')}${cells.join('')}</div>
-    <div class="legend"><span><i></i>Period</span>${data.estimates ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>
+    <div class="legend"><span><i></i>Period</span>${data.estimates && !stats.paused ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>
   </section>`;
 }
 
@@ -78,7 +64,10 @@ function hero({ stats, today, data }) {
   const { day, last, window: w, reason } = stats;
   let title = 'Track your cycle';
   let copy = 'Log your last period to start learning your cycle patterns.';
-  if (last) {
+  if (stats.paused || (stats.boundary && !day)) {
+    title = stats.paused ? 'Estimates paused' : 'A fresh start';
+    copy = reason;
+  } else if (last) {
     title = `Cycle day ${day}`;
     copy = w
       ? `Next period may start <strong>${range(w.from, w.to)}</strong>.<br>${w.count ? 'Based on ' + w.count + ' recent cycle' + (w.count === 1 ? '' : 's') : 'Based on your usual cycle length'}.`
@@ -87,7 +76,7 @@ function hero({ stats, today, data }) {
   return `<section class="hero">
     <div class="eyebrow">${icon('drop')} My cycle</div><h2>${title}</h2>
     <p>${copy}</p><div class="actions">${btn('period', icon('plus') + (bleeding(data.days[today]) ? 'Edit period' : 'Log period'), 'primary')}
-    ${last ? tool('method', 'info', 'About cycle estimates') : ''}</div>
+    ${stats.paused ? btn('reviewChanges', 'Review changes', 'secondary') : last ? tool('method', 'info', 'About cycle estimates') : ''}</div>
   </section>`;
 }
 function dashboard(state) {
@@ -117,6 +106,7 @@ function dashboard(state) {
 }
 export function summary(day) {
   return [
+    day?.context,
     day?.flow === 'Period' ? 'Period' : day?.flow,
     day?.mood,
     day?.pain != null ? 'Pain ' + day.pain + '/10' : '',
@@ -174,11 +164,11 @@ function journal(state) {
   return `<section class="card journal">${state.stats.entries.length ? `<label class="search">${icon('search')}<input type="search" id="search" placeholder="Search dates, symptoms and notes" aria-label="Search journal"></label>` : ''}<div id="results">${history(state)}</div></section>`;
 }
 
-export const method = `<h3>How estimates work</h3><p>Day 1 is the first logged day of a period. Consecutive flow days count as one period. Spotting is separate. A missing day splits a period.</p><p>We use the middle length (median) of up to six recent cycles, or your usual length until two starts are logged. The estimate spans at least three days either side and includes the shortest and longest recent cycles.</p><p>This planning range is unvalidated. Missed logs, hormonal changes, pregnancy and irregular cycles can make it unreliable. Never use it for contraception, fertility timing or diagnosis.</p>`;
+export const method = `<h3>How estimates work</h3><p>Day 1 is the first logged day of a period. Consecutive flow days count as one period. Spotting is separate. A missing day splits a period.</p><p>We use the middle length (median) of up to six recent cycles, or your usual length until two starts are logged. The estimate spans at least three days either side and includes the shortest and longest recent cycles.</p><p>Recording a cycle change pauses estimates. Intervals during or across a pause are excluded. After a restart, we wait for two new starts and ignore the previous usual length.</p><p>This planning range is unvalidated. Missed logs, hormonal changes, pregnancy and irregular cycles can make it unreliable. Never use it for contraception, fertility timing or diagnosis.</p>`;
 export const care = `<h3>When to seek care</h3><p>Talk with a clinician if bleeding disrupts your life, lasts more than seven days, occurs between periods, or comes with severe pain. Seek urgent medical help for severe or worsening pelvic pain that painkillers haven’t helped.</p><small>Sources · NHS, Heavy periods and Period pain</small>`;
 function trend(stats) {
-  if (stats.cycles.length < 2) return '';
-  const values = stats.cycles.slice(-6);
+  if (stats.currentCycles.length < 2) return '';
+  const values = stats.currentCycles.slice(-6);
   const max = Math.max(...values);
   const starts = stats.periods.slice(-values.length - 1, -1);
   return `<h3>Recent cycle lengths</h3><div class="trend" role="list" aria-label="Cycle length in days by start date">
@@ -244,7 +234,7 @@ function insights(state) {
         ? `<div class="periodHistory"><table><thead><tr><th>Start</th><th>Flow logged</th><th>Cycle</th></tr></thead><tbody>${s.periods
             .map(
               (p, i) =>
-                `<tr><td>${btn('pastPeriod', fmt(p.start) + ', ' + p.start.slice(0, 4), 'link', `value="${p.start}"`)}</td><td>${count(p.length)}</td><td>${s.cycles[i] ? count(s.cycles[i]) : 'Current'}</td></tr>`,
+                `<tr><td>${btn('pastPeriod', fmt(p.start, 'dated'), 'link', `value="${p.start}"`)}</td><td>${count(p.length)}</td><td>${s.cycles[i] ? count(s.cycles[i]) : i === s.periods.length - 1 && s.day ? 'Current' : 'Excluded'}</td></tr>`,
             )
             .reverse()
             .join('')}</tbody></table></div>`
@@ -252,7 +242,24 @@ function insights(state) {
     }
     ${btn('period', icon('plus') + 'Log period', 'secondary')}</section>
     <section class="card" id="patterns">${patternView(state)}</section>
-    </div><div class="stack"><section class="card visit"><h2>${icon('Journal')} Visit summary</h2><p>Review selected entries together or save a copy for your appointment.</p>${btn('report', 'Create summary ' + icon('arrow'), 'secondary')}</section>
+    </div><div class="stack">
+    <section class="card context"><h2>Cycle changes</h2>
+    <p>${s.paused ? 'Estimates paused since ' + fmt(s.boundary, 'dated') + '.' : s.boundary ? 'Using period starts since ' + fmt(s.boundary, 'dated') + '.' : 'Record a change such as pregnancy or a new contraceptive to pause estimates.'}</p>
+    ${s.changes
+      .slice(-3)
+      .reverse()
+      .map((d) =>
+        btn(
+          'changeDate',
+          `<span>${state.data.days[d].context === resume ? 'Estimates restarted' : state.data.days[d].context}<small>${fmt(d, 'day')}</small></span>${icon('pen')}`,
+          'entryrow',
+          `value="${d}"`,
+        ),
+      )
+      .join('')}
+    ${s.changes.length > 3 ? '<p>Earlier changes are in Journal.</p>' : ''}
+    ${btn('context', icon('plus') + (s.paused ? 'Update or restart' : 'Log a change'), 'secondary')}</section>
+    <section class="card visit"><h2>${icon('Journal')} Visit summary</h2><p>Review selected entries together or save a copy for your appointment.</p>${btn('report', 'Create summary ' + icon('arrow'), 'secondary')}</section>
     <section class="card prose">${method}</section><section class="card prose">${care}</section></div></div>`;
 }
 export function view(state) {
