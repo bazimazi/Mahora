@@ -36,13 +36,20 @@ export function draftChanges(form) {
 
 // Only field identifiers cross into the review. The live form is held in
 // memory while the user decides, never serialized into the preview or storage.
-export function draftView(date, changes, destination) {
+export function draftView(date, changes, destination, resumed = false) {
   const action = destination ? 'Save and switch dates' : 'Save entry';
   const discard = destination ? 'Discard and switch dates' : 'Discard changes';
-  return `<div class="draftHeading"><span>${icon('pen')}</span><div>
+  const heading = `<div class="draftHeading"><span>${icon(resumed ? 'lock' : 'pen')}</span><div>
     <small>${t('Editing')}</small><h3>${fmt(date, 'day')}</h3></div></div>
     <ul class="draftFields" aria-label="${t('Changed fields')}">${changes
-      .map(field => `<li>${t(labels[field])}</li>`).join('')}</ul>
+      .map(field => `<li>${t(labels[field])}</li>`).join('')}</ul>`;
+  if (resumed) return `${heading}
+    <p>${t('These changes are still a draft. Resume editing to review them before saving.')}</p>
+    <div class="draftActions">
+      ${btn('close',t('Resume editing'),'primary')}
+      ${btn('discardDraft',t('Discard changes'),'danger')}
+    </div>`;
+  return `${heading}
     ${destination
       ? `<p>${t('Save changes on the original date or discard them before opening another day.')}</p>
          <div class="draftTarget"><span>${t('Open next')}</span><bdi>${fmt(destination, 'day')}</bdi></div>`

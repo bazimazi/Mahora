@@ -77,6 +77,8 @@ export function updateReviewDay(form,today,data) {
 function refreshReview(form, feedback) {
   const {editor, redoFields} = form;
   const draft = readEntry(editor);
+  const pause = form.querySelector('.pauseEntry');
+  if (pause) pause.hidden = !changedFields(editor.initialEntry,draft).length;
   const hasAnswers = Object.values(draft).some(value => value != null);
   const canSave = hasAnswers || (editor.initialEntry.context &&
     Object.values(editor.initialEntry).filter(value=>value != null).length === 1);

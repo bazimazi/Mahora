@@ -689,6 +689,31 @@ dialog:has(> #checkEntry) { width: min(96%, 548px); max-height: 94dvh; }
 }
 .answerUndo .icon { width: 18px; }
 .checkinStatus { display: block; margin-top: 10px; font-size: 13px; line-height: 1.45; color: #705664; }
+.pauseEntry {
+  display: flex;
+  width: 100%;
+  padding: 14px;
+  text-align: start;
+  color: #5e3d72;
+  background: #f5f0fb;
+  border: 1px solid #e6daee;
+  border-radius: 16px;
+  gap: 12px;
+}
+.pauseEntry:hover { background: #efe7f8; }
+.pauseEntry[hidden] { display: none; }
+.pauseEntry small { display: block; margin-top: 3px; color: #644f70; font-weight: 400; line-height: 1.5; }
+.pauseEntry span { flex: 1; }
+#checkEntry .pauseEntry { margin-top: 15px; }
+:root[dir=rtl] .pauseEntry svg:last-child { transform: scaleX(-1); }
+#entryReview.resumed .draftHeading {
+  background: linear-gradient(90deg, #fff1f4, #ffeff1ca), url(dawn.jpg) center/cover;
+  padding: 15px;
+  border-radius: 16px;
+}
+#entryReview.resumed .draftHeading > span { background: white; }
+#entryReview.resumed .draftHeading h3 { font-weight: 650; }
+#entryReview.resumed .body { grid-template-columns: minmax(0,1fr); gap: 15px; }
 .nextCheckin {
   cursor: pointer;
   gap: 11px;

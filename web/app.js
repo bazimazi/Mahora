@@ -22,7 +22,8 @@ import {
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
 import { mergeEdits } from './merge.js';
-import { checkinView, mountCheckin, restoreAnswer, updateReviewDay } from './checkin.js';
+import { checkinView, mountCheckin, restoreAnswer, updateReviewDay, setAnswer } from './checkin.js';
+import { captureEntry, pauseButton, pausedEntry } from './paused.js';
 import { offerPastAnswers, pastView, mountPastAnswers, applyPastAnswers } from './past-answers.js';
 import { entryView, mountEntry, updateEntry, entryAction, jumpEntry, updateEntryDay } from './entry.js';
 import { setSymptomScope } from './symptom-picker.js';
@@ -96,6 +97,7 @@ const $ = (selector) => document.querySelector(selector);
 const root = $('#root'),
   dialog = $('dialog');
 const key = 'mahora-v1';
+const paused = pausedEntry();
 let policy = readPolicy(),
   lockPending = false;
 const cover = screenCover({
@@ -235,8 +237,8 @@ const pass = (newPass = false, label = 'Passphrase') =>
       '<p>Use at least 12 characters. Keep it safe. There is no recovery if you forget it.</p>'
     : '');
 
-function entry(d, focus, guided = false) {
-  if (d > today) throw Error('Choose a date through today.');
+function entry(d, focus, guided = false, recovered) {
+  if (d > today && !recovered) throw Error('Choose a date through today.');
   show(data.days[d] ? 'Edit entry' : 'Log entry', entryView(state(),d,field,changeField),'Save entry','entry');
   const form = $('#entry');
   form.entryDate = d;
@@ -257,17 +259,31 @@ function entry(d, focus, guided = false) {
     syncDates();
     if (!reviewDraft(form, next)) entry(next, undefined, !!form.guideStep);
   };
+  if (recovered) {
+    for (const field of ['flow','mood','pain','symptoms','impact','context'])
+      setAnswer(form,field,recovered.answers[field]);
+    form.elements.note.value = recovered.answers.note || '';
+    updateEntry(form);
+    if (recovered.step) jumpEntry(form,recovered.step);
+    if (d > today) updateEntryDay(form,state());
+    updateDayNotice(form,form);
+    reviewDraft(form,undefined,true);
+  }
 }
 
-function reviewDraft(editor, destination) {
+function reviewDraft(editor, destination, resumed = false) {
   const changes = draftChanges(editor);
   if (!changes.length) return false;
-  show('Unsaved changes', draftView(editor.entryDate, changes, destination), '', 'entryReview');
+  show(resumed ? 'Unfinished entry' : 'Unsaved changes',
+    draftView(editor.entryDate, changes, destination, resumed), '', 'entryReview');
   const review = $('#entryReview');
   review.editor = editor;
   review.destination = destination;
+  if (resumed) review.classList.add('resumed');
+  else if (secret && !incoming)
+    review.querySelector('.danger').insertAdjacentHTML('beforebegin',pauseButton());
   updateDayNotice(review,editor);
-  review.querySelector('.secondary').focus({ preventScroll: true });
+  review.querySelector(resumed ? '.primary' : '.secondary').focus({ preventScroll: true });
   return true;
 }
 
@@ -284,12 +300,17 @@ function restoreEditor(editor, focus) {
   if (body.contains(target)) target.scrollIntoView({ block: 'nearest' });
 }
 
-function unsavedEntry() {
-  if (!dialog.open) return false;
+function currentEditor() {
+  if (!dialog.open) return;
   const form = dialog.querySelector('form');
   const previous = pendingSave?.previous || form?.resolution?.draft.previous || form;
   const editor = previous?.editor || previous;
-  return editor?.id === 'entry' && draftChanges(editor).length > 0;
+  return editor?.id === 'entry' ? editor : undefined;
+}
+
+function unsavedEntry() {
+  const editor = currentEditor();
+  return !!editor && draftChanges(editor).length > 0;
 }
 
 function warnBeforeUnload(event) {
@@ -388,7 +409,7 @@ function settings() {
     <small>Saved files use Gregorian dates.</small>
     <h3>Privacy & data</h3>
     <p>Records stay in this app or browser profile. No account, sync or analytics. Clearing site data or uninstalling can erase your records.</p>
-    <p>${secret ? 'Passphrase encryption is on. Locking discards unsaved edits.' : 'Protection is off. Anyone with access to this profile may see saved records.'}</p>
+      <p>${secret ? policy.recover ? 'Passphrase encryption is on. Draft recovery is on for daily entries.' : 'Passphrase encryption is on. Locking discards unsaved edits.' : 'Protection is off. Anyone with access to this profile may see saved records.'}</p>
     ${btn('screen', icon('hide') + '<span>' + t('Screen privacy') + '<small>' + t(policy.away === 'lock' && secret ? 'Lock immediately' : policy.away === 'off' ? 'Leave the screen as it is' : 'Cover the screen') + (secret ? ' · ' + idleLabel(policy.minutes) : '') + '</small></span>' + icon('right'), 'screenRow')}
     ${btn('storage', icon('device') + '<span>' + t('App & storage') + '<small>Mahora ' + version + '</small></span>' + icon('right'), 'storageRow')}
     <div class="stack">${secret ? btn('change', icon('lock') + 'Change passphrase', 'secondary') + btn('disable', 'Turn off protection', 'secondary') : btn('enable', icon('lock') + 'Protect with a passphrase', 'secondary')}
@@ -447,7 +468,17 @@ function locked() {
 function expireSession() {
   clearTimeout(idle);
   deadline = undefined;
-  if (secret) return locked();
+  if (secret) {
+    if (policy.recover && !paused.pending && !incoming && !$('#resolve')) {
+      try {
+        const draft = captureEntry(currentEditor());
+        if (draft && localStorage.getItem(key) === snapshot) paused.keep(draft,secret.key);
+      } catch {
+        // A storage or capture failure must never delay the lock.
+      }
+    }
+    return locked();
+  }
   if (pendingRestore) {
     pendingRestore = null;
     dialog.close();
@@ -505,6 +536,7 @@ window.addEventListener('pagehide', () => {
   forgetRevision();
   if ($('#revision')) dialog.close();
   away();
+  paused.clear();
 });
 window.addEventListener('pageshow', refreshDate);
 window.addEventListener('mahora-background', away);
@@ -567,6 +599,7 @@ const editors = new Set([
   'entry',
   'entryReview',
   'checkEntry',
+  'pastAnswers',
   'period',
   'addPeriods',
   'periodReview',
@@ -622,6 +655,7 @@ function refreshFromStorage() {
   }
   const review = $('#resolve')?.resolution;
   if (raw === (review?.raw ?? snapshot)) return;
+  paused.clear();
   forgetRevision();
   if ($('#revision')) {
     dialog.close();
@@ -764,14 +798,15 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   };
   const saved = navigator.locks ? await navigator.locks.request(key, write) : await write();
   if (!saved) return;
+  paused.clear();
   if (!next) {
     localStorage.removeItem(screenKey);
     policy = readPolicy();
     localStorage.removeItem(languageKey);
     setLocale('en');
   }
-  if (!nextSecret && next && policy.away === 'lock') {
-    policy = { ...policy, away: 'cover' };
+  if (!nextSecret && next && (policy.away === 'lock' || policy.recover)) {
+    policy = { away:policy.away === 'lock' ? 'cover' : policy.away, minutes:policy.minutes };
     localStorage.setItem(screenKey, JSON.stringify(policy));
   }
   data = next || blank();
@@ -1430,6 +1465,21 @@ async function act(button) {
     }
     case 'close':
       return closeDialog();
+    case 'pauseEntry': {
+      const draft = captureEntry(currentEditor());
+      if (!draft || !secret) return;
+      if (incoming || localStorage.getItem(key) !== snapshot)
+        throw Error('Finish reviewing the other window’s changes before pausing.');
+      if (!await paused.keep(draft,secret.key)) {
+        paused.clear();
+        throw Error('Could not pause this entry. Your draft is still open.');
+      }
+      if (refreshQueued) {
+        paused.clear();
+        throw Error('Finish reviewing the other window’s changes before pausing.');
+      }
+      return requestLock();
+    }
     case 'saveDraft': {
       const { editor, destination } = $('#entryReview');
       if (destination > today) throw Error('Choose a date through today.');
@@ -1575,6 +1625,7 @@ async function act(button) {
 
 function reviewEntry(editor) {
   show('Review entry',checkinView(editor.entryDate,today,data),'Save entry','checkEntry');
+  if (secret && !incoming) $('#checkEntry .checkinStatus').insertAdjacentHTML('afterend',pauseButton());
   mountCheckin($('#checkEntry'),editor);
   updateDayNotice($('#checkEntry'),editor);
 }
@@ -1631,7 +1682,8 @@ async function submit(form, openDate) {
   }
   if (form.id === 'screen') {
     const next = screenPolicy(
-      JSON.stringify({ away: f.get('away'), minutes: Number(f.get('minutes') || policy.minutes) }),
+        JSON.stringify({ away: f.get('away'), minutes: Number(f.get('minutes') || policy.minutes),
+          recover:!!secret && f.has('recover') }),
     );
     localStorage.setItem(screenKey, JSON.stringify(next));
     policy = next;
@@ -1668,6 +1720,7 @@ async function submit(form, openDate) {
       throw Error('The current passphrase is incorrect.');
     }
     if (lockPending || !pendingRestore) return;
+    paused.clear();
     data = result.data;
     secret = result.secret;
     render();
@@ -1772,10 +1825,23 @@ async function submit(form, openDate) {
       } catch {
         throw Error('Cannot unlock. Check the passphrase or backup.');
       }
+      if (lockPending) return;
+      let recovered, recoveryFailed = false;
+      if (paused.pending) {
+        try {
+          if (localStorage.getItem(key) === snapshot) recovered = await paused.take(result.secret.key);
+          else paused.clear();
+        } catch {
+          paused.clear();
+          recoveryFailed = true;
+        }
+      }
       data = result.data;
       secret = result.secret;
       restartTimer();
       render();
+      if (recovered) entry(recovered.date,undefined,!!recovered.step,recovered);
+      if (recoveryFailed) notify('The draft could not be recovered. Saved records are unchanged.');
       if (cover.active && !lockPending) cover.show(true);
       return;
     }
@@ -1977,7 +2043,8 @@ function updateDayNotice(form, editor) {
     form.future = future;
     form.querySelector('.end .primary').disabled = future || !form.querySelector('[name=pastChoice]:checked');
   } else if (form.id === 'entryReview') {
-    form.querySelector('[data-do=saveDraft]').disabled = future || form.destination > today;
+    const save = form.querySelector('[data-do=saveDraft]');
+    if (save) save.disabled = future || form.destination > today;
     form.querySelector('[data-do=discardDraft]').disabled = form.destination > today;
   }
   if (editor.openedOn === today && !future && !(form.destination > today)) return;

@@ -15,6 +15,7 @@ export function screenPolicy(raw) {
   return {
     away: ['off', 'cover', 'lock'].includes(saved?.away) ? saved.away : 'cover',
     minutes: delays.includes(saved?.minutes) ? saved.minutes : 5,
+    ...(saved?.recover === true ? { recover:true } : {}),
   };
 }
 export function readPolicy() {
@@ -34,13 +35,17 @@ export function screenForm(policy, encrypted) {
     <span><b>${label}</b><small>${detail}</small></span></label>`;
   return `<fieldset class="awayOptions"><legend>When I switch away</legend>
   ${choice('cover', 'Cover the screen', 'Keep drafts open. Anyone can uncover the screen until the app locks.')}
-  ${encrypted ? choice('lock', 'Lock immediately', 'Require the passphrase on return. Unsaved changes will be lost.') : ''}
+  ${encrypted ? choice('lock', 'Lock immediately', 'Require the passphrase on return.') : ''}
   ${choice('off', 'Leave the screen as it is', 'Records may stay visible when you leave.')}
   </fieldset>
   ${
     encrypted
       ? `<label>Lock after inactivity<select name="minutes">${delays.map((n) => `<option value="${n}" ${policy.minutes === n ? 'selected' : ''}>${idleLabel(n)}</option>`).join('')}</select></label>
-      <small>The timer keeps running under the cover. Locking discards unsaved edits. “Lock now” also locks other open Mahora tabs in this profile.</small>`
+      <small>The timer keeps running under the cover. “Lock now” also locks other open Mahora tabs in this profile.</small>
+      <label class="awayChoice recoverChoice"><input name="recover" type="checkbox" ${policy.recover ? 'checked' : ''}>
+        <span><b>Recover daily entries after locking</b>
+        <small>Keep an unfinished entry encrypted in this window for 30 minutes after locking. Closing, reloading or replacing the journal clears it.</small></span></label>
+      <small>When off, locking discards unsaved edits unless you choose “Pause & lock”. Other forms are always discarded.</small>`
       : `<p class="notice">Enable passphrase protection in Settings to require a password or set an inactivity timer.</p>`
   }
   <small>Use the eye button or press Escape outside a dialog to hide the screen. This preference stays on this device.</small>`;

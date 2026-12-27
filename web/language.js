@@ -385,6 +385,28 @@ const labels = {
   'Keep drafts open. Anyone can uncover the screen until the app locks.':
     'پیش‌نویس‌ها باز می‌مانند. تا زمان قفل شدن برنامه، هر کسی می‌تواند صفحه را نمایش دهد.',
   'Lock immediately': 'قفل فوری',
+  'Require the passphrase on return.': 'هنگام بازگشت، عبارت عبور لازم است.',
+  'The timer keeps running under the cover. “Lock now” also locks other open Mahora tabs in this profile.':
+    'زمان‌سنج در حالت پنهان هم فعال است. «قفل کردن» سایر برگه‌های باز ماهورا در این نمایه را هم قفل می‌کند.',
+  'Recover daily entries after locking': 'بازیابی پیش‌نویس روزانه پس از قفل شدن',
+  'Keep an unfinished entry encrypted in this window for 30 minutes after locking. Closing, reloading or replacing the journal clears it.':
+    'پس از قفل شدن، پیش‌نویس رمزگذاری‌شده ۳۰ دقیقه در همین پنجره می‌ماند. بستن پنجره، بارگذاری دوباره یا جایگزینی دفتر آن را پاک می‌کند.',
+  'When off, locking discards unsaved edits unless you choose “Pause & lock”. Other forms are always discarded.':
+    'وقتی این گزینه خاموش است، با قفل شدن تغییرات ذخیره‌نشده از دست می‌روند، مگر اینکه «توقف و قفل» را بزنید. تغییرات سایر فرم‌ها همیشه کنار گذاشته می‌شوند.',
+  'Pause & lock': 'توقف و قفل',
+  'Lock just this window and keep the draft encrypted for 30 minutes. Closing or reloading clears it.':
+    'فقط این پنجره را قفل کنید. پیش‌نویس رمزگذاری‌شده ۳۰ دقیقه می‌ماند و با بستن پنجره یا بارگذاری دوباره پاک می‌شود.',
+  'Resume editing': 'ادامهٔ ویرایش',
+  'Unfinished entry': 'ثبت ناتمام',
+  'These changes are still a draft. Resume editing to review them before saving.':
+    'این تغییرات هنوز پیش‌نویس هستند. برای بررسی آن‌ها پیش از ذخیره، ویرایش را ادامه دهید.',
+  'Could not pause this entry. Your draft is still open.': 'توقف این ثبت ممکن نشد. پیش‌نویس همچنان باز است.',
+  'The draft could not be recovered. Saved records are unchanged.':
+    'پیش‌نویس بازیابی نشد. اطلاعات ذخیره‌شده تغییری نکرده‌اند.',
+  'Passphrase encryption is on. Draft recovery is on for daily entries.':
+    'رمزگذاری با عبارت عبور و بازیابی پیش‌نویس ثبت‌های روزانه فعال است.',
+  'Finish reviewing the other window’s changes before pausing.':
+    'پیش از توقف، بررسی تغییرات پنجرهٔ دیگر را تمام کنید.',
   'Require the passphrase on return. Unsaved changes will be lost.':
     'هنگام بازگشت، عبارت عبور لازم است. تغییرات ذخیره‌نشده از دست می‌روند.',
   'Leave the screen as it is': 'بدون تغییر',
