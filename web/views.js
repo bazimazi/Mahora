@@ -14,6 +14,7 @@ import { journal, summary } from './journal.js';
 import { btn, esc } from './controls.js';
 import { firstUse, startCard } from './first-use.js';
 import { todayCheckin, quickLog } from './today.js';
+import { estimateLink, estimateSource } from './estimates.js';
 export { btn, esc, summary };
 
 export const brand = '<div class="brand"><img width="39" height="39" src="mark.svg" alt="">Mahora</div>';
@@ -61,7 +62,7 @@ function calendar({ month, today, data, stats }) {
     <div class="grid" ${persian() ? 'lang="fa" dir="rtl"' : ''}>${labels
       .map((s) => `<span class="weekday">${s}</span>`)
       .join('')}${cells.join('')}</div>
-    <div class="legend"><span><i></i>Period</span>${data.estimates && !stats.paused ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>
+    <div class="legend"><span><i></i>Period</span>${stats.window ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>
     </div></details>
     ${btn('periodDays', icon('drop') + 'Edit period days', 'batchOpen')}
   </section>`;
@@ -81,16 +82,15 @@ function hero({ stats, today, data }) {
     copy = reason;
   } else if (last) {
     title = cycleLink(today, dayLabel(day), 'cycleTitle', last.start);
-    copy = w
-      ? isFa()
-        ? `شروع احتمالی قاعدگی بعدی <strong>${range(w.from, w.to)}</strong><br>${w.count ? 'بر اساس ' + number(w.count) + ' چرخه اخیر' : 'بر اساس طول معمول چرخه شما'}`
-        : `Next period may start <strong>${range(w.from, w.to)}</strong><br>${w.count ? 'Based on ' + w.count + ' recent cycle' + (w.count === 1 ? '' : 's') : 'Based on your usual cycle length'}.`
-      : reason;
+    copy = w ? `${t('Next period may start')} <strong>${range(w.from,w.to)}</strong>
+      ${today >= w.from ? t('Today is in this range.') : estimateSource(w)}` : reason;
   }
   return `<section class="hero">
     <div class="eyebrow">${icon('drop')} My cycle</div><h2>${title}</h2>
     <p>${copy}</p><div class="actions">${btn('period', icon('plus') + (bleeding(data.days[today]) ? 'Edit period' : 'Log period'), 'primary')}
-    ${stats.paused ? btn('reviewChanges', 'Review changes', 'secondary') : last ? tool('method', 'info', 'About cycle estimates') : ''}</div>
+    ${stats.paused ? btn('reviewChanges', 'Review changes', 'secondary') :
+      data.estimates && last ? btn('estimateReview',w ? 'Why these dates?' : 'About estimates','whyEstimate','aria-haspopup="dialog"') :
+      last ? tool('method', 'info', 'About cycle estimates') : ''}</div>
   </section>`;
 }
 function dashboard(state) {
@@ -345,8 +345,8 @@ function insights(state) {
   return `<div class="split insightPage"><div class="stack">
     <section class="card cycleOverview"><div class="row"><h2>Cycle overview</h2>${tool('method', 'info', 'About cycle estimates')}</div>
     ${s.last?`<div class="metrics"><div>${icon('refresh')}<span>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></span></div><div>${icon('drop')}<span>Last period start<b>${fmt(s.last.start)}</b></span></div></div>`:''}
-    <div class="estimateLine"><p>${s.window ? (isFa() ? 'شروع احتمالی بعدی · ' : 'Estimated next start · ') + range(s.window.from, s.window.to) : s.reason}</p>
-    ${state.data.estimates && !s.paused && s.last ? btn('estimateReview', 'Review estimates' + icon('right'), 'link reviewLink') : ''}</div>
+    <div class="estimateLine">${s.window ? estimateLink(s.window) : `<p>${s.reason}</p>
+    ${state.data.estimates && !s.paused && s.last ? btn('estimateReview', 'Review estimates' + icon('right'), 'link reviewLink') : ''}`}</div>
     ${
       s.periods.length
         ? `<details class="cycleRecords"><summary>${icon('Calendar')}${t('Period history')}<span>${number(s.periods.length)}</span>${icon('right')}</summary>

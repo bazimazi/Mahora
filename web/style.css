@@ -2624,8 +2624,9 @@ input[type='checkbox'] {
   font-weight: 400;
   margin-top: 4px;
 }
-.estimateRow .icon {
+#estimateReview .estimateRow summary .icon {
   width: 16px;
+  height: 16px;
 }
 :root[dir=rtl] .estimateRow summary .icon {
   transform: scaleX(-1);

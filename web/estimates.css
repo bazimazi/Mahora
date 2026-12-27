@@ -1,0 +1,68 @@
+/* A possible start is a range, with each day equally prominent. */
+.hero .actions:has(.whyEstimate) { flex-wrap:wrap; gap:8px; }
+.whyEstimate {
+  min-height:44px; padding:8px 13px; font-size:14px; font-weight:600;
+  color:#80233f; background:#fff9; border:1px solid #fff9; border-radius:24px;
+}
+.whyEstimate:hover { background:white; }
+.estimateLink {
+  width:100%; min-width:0; display:flex; align-items:center; gap:12px;
+  padding:12px; text-align:start; border-radius:15px;
+  background:#f6f2fb; color:#614381; font-size:14px;
+}
+.estimateLink:hover { background:#eee6f8; }
+.estimateLink span { display:grid; gap:1px; }
+.estimateLink bdi { color:#472d62; font-size:16px; font-weight:650; }
+.estimateLink > .icon:first-child { width:38px; height:38px; padding:8px; border-radius:12px; background:white; }
+.estimateLink > .icon:last-child { margin-inline-start:auto; }
+#estimateReview .body { gap:14px; }
+#estimateReview .reviewNow {
+  text-align:center; padding:18px 14px; color:#583f50;
+  background:linear-gradient(125deg,#fff1f1,#f5effb);
+}
+#estimateReview .reviewNow h3 { font-size:15px; font-weight:550; margin:0 0 3px; }
+.reviewNow strong { font-size:21px; }
+#estimateReview .reviewNow p { font-size:14px; margin:5px auto; color:#624856; }
+.reviewNow small { font-size:13px; color:#654e63; margin-top:12px; }
+.noRange .link { margin:6px auto 0; min-height:44px; }
+.startStrip {
+  display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px;
+  margin:16px auto 0; max-width:365px; font-variant-numeric:tabular-nums;
+}
+.startStrip span { font-size:13px; font-weight:600; color:#67526c; }
+.startDate {
+  display:grid; place-items:center; min-width:0; min-height:44px; font-size:16px;
+  padding:0; color:#633d85; font-weight:650; background:#fffd;
+  border:1.5px dashed #aa8ebf; border-radius:12px;
+}
+.startDate:hover { background:#eee3fc; border-color:#795295; }
+.startDate[aria-current] { border:2px solid #a92c50; color:#942043; background:#fff; }
+.estimateSections { min-width:0; }
+#estimateReview .reviewInputs { margin:0; border-top:none; }
+.estimateSections > details { border-bottom:1px solid var(--line); }
+#estimateReview .estimateSections > details > summary {
+  display:flex; align-items:center; gap:10px; min-height:54px;
+  font-size:16px; list-style:none; color:var(--ink);
+}
+.estimateSections > details > summary::-webkit-details-marker { display:none; }
+.estimateSections > details > summary .icon { color:var(--wine); }
+.estimateSections > details > summary .icon:last-child { margin-inline-start:auto; }
+.estimateSections > details[open] > summary .icon:last-child { transform:rotate(90deg); }
+.estimateSections > details[open] { padding-bottom:12px; }
+.estimateSections summary small { display:block; font-size:14px; font-weight:400; color:#685260; }
+.estimateSections .reviewInputs p + p { margin-block:10px; }
+.estimateFacts { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px; padding:7px 0; font-size:15px; }
+.estimateFacts bdi { font-weight:600; }
+.estimateSections .reviewInputs .link { min-height:44px; border-top:1px solid var(--line); border-radius:0; }
+#estimateReview .pastCaution { font-weight:600; color:#624856; }
+.rangeSafety { font-size:14px; line-height:1.55; color:#675561; }
+@media (max-width:410px) {
+  #estimateReview .reviewNow { padding:15px 9px; }
+  .startStrip { gap:4px; }
+  .startDate { border-radius:9px; }
+  .hero .actions:has(.whyEstimate) button { padding-inline:12px; font-size:14px; }
+}
+@media (max-width:350px) {
+  .startStrip { gap:3px; }
+  .hero .actions:has(.whyEstimate) button { font-size:13px; padding-inline:8px; }
+}

@@ -1,5 +1,33 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Next period may start': 'شروع احتمالی قاعدگی بعدی',
+  'Today is in this range.': 'امروز در این بازه است.',
+  'Based on your usual cycle length.': 'بر اساس طول معمول چرخهٔ شما',
+  'Why these dates?': 'چرا این تاریخ‌ها؟',
+  'How it’s calculated': 'روش محاسبه',
+  'About estimates': 'دربارهٔ تخمین‌ها',
+  'Possible next start': 'شروع احتمالی قاعدگی بعدی',
+  'Possible start dates': 'روزهای احتمالی شروع قاعدگی',
+  'Set usual cycle length': 'تنظیم طول معمول چرخه',
+  'View last logged start': 'مشاهدهٔ آخرین شروع ثبت‌شده',
+  'No current estimate': 'فعلاً تخمینی در دسترس نیست',
+  'Your period could start earlier or later.': 'ممکن است قاعدگی زودتر یا دیرتر شروع شود.',
+  'Choose a day to open Calendar.': 'برای مشاهده در تقویم، یک روز را انتخاب کنید.',
+  'The range extends at least three days on either side of this length and includes the shortest and longest cycles used.':
+    'بازه دست‌کم سه روز پیش و پس از این طول را در بر می‌گیرد و شامل کوتاه‌ترین و بلندترین چرخه‌های استفاده‌شده هم می‌شود.',
+  'The range extends three days on either side of your usual cycle length.':
+    'بازه از سه روز پیش تا سه روز پس از پایان طول معمول چرخهٔ شماست.',
+  'Each cycle runs from one period start to the next. Choose a start to check it in Calendar.':
+    'طول چرخه از شروع یک قاعدگی تا شروع قاعدگی بعدی است. برای بررسی در تقویم، یک تاریخ شروع را انتخاب کنید.',
+  'Compare past ranges': 'مقایسهٔ بازه‌های قبلی',
+  'Past matches do not predict your next start.': 'مطابقت‌های قبلی زمان شروع قاعدگی بعدی را پیش‌بینی نمی‌کنند.',
+  'Log one more period start for a new estimate.': 'برای تخمین جدید، شروع یک قاعدگی دیگر را ثبت کنید.',
+  'Recent cycle lengths fall outside the estimate limits. Check your logged starts.':
+    'طول چرخه‌های اخیر خارج از محدودهٔ محاسبهٔ تخمین است. تاریخ‌های شروع ثبت‌شده را بررسی کنید.',
+  'The estimated range has passed. Check your last logged start.':
+    'بازهٔ تخمینی گذشته است. آخرین تاریخ شروع ثبت‌شده را بررسی کنید.',
+  'Your logged period is too close to the estimated range. Check the dates.':
+    'قاعدگی ثبت‌شده به بازهٔ تخمینی خیلی نزدیک است. تاریخ‌ها را بررسی کنید.',
   'Flow & spotting': 'خون‌ریزی و لکه‌بینی',
   'Show the selected details day by day.': 'موارد انتخابی را به تفکیک روز ببینید.',
   'No notes in this date range.': 'در این بازه یادداشتی نیست.',

@@ -179,15 +179,17 @@ export function analyze(data, today) {
   if (paused) reason = 'Keep logging as usual. Restart estimates in Insights when you’re ready.';
   else if (!data.estimates) reason = 'Estimates are off in Settings.';
   else if (boundary && !n)
-    reason = 'Log two period starts on or after the restart date for a new estimate.';
+    reason = active.length ? 'Log one more period start for a new estimate.' :
+      'Log two period starts on or after the restart date for a new estimate.';
   else if (!last) reason = 'Add a period to start tracking.';
   else if (!n && !data.usual)
     reason = 'Log another period or enter your usual cycle length in Settings.';
   else if (basis.withheld === 'variation')
-    reason =
-      'Recent start dates are too far apart or variable for a useful estimate. Check for missing days.';
-  else if (today > basis.window.to || last.length >= diff(basis.window.from, last.start))
-    reason = 'Check your last period dates. There’s no current estimate.';
+    reason = 'Recent cycle lengths fall outside the estimate limits. Check your logged starts.';
+  else if (today > basis.window.to)
+    reason = 'The estimated range has passed. Check your last logged start.';
+  else if (last.length >= diff(basis.window.from, last.start))
+    reason = 'Your logged period is too close to the estimated range. Check the dates.';
   else window = basis.window;
   return {
     periods,

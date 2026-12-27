@@ -6,6 +6,7 @@ import { t, number, isFa } from './language.js';
 import { btn, esc } from './controls.js';
 import { face, icon } from './icons.js';
 import { flowDates, flowShortcut } from './flow-days.js';
+import { estimateLink } from './estimates.js';
 
 const layers = { overview: 'Overview', mood: 'Mood', pain: 'Pain', symptoms: 'Symptoms', impact: 'Daily impact' };
 const flowLabel = flow => t(flow === 'Period' ? 'Unspecified flow' : flow);
@@ -163,7 +164,7 @@ function dayPanel(state, cycleLink) {
     ${future ? '' : `<div class="dayActions">
       ${btn('entry',icon(day ? 'pen' : 'plus') + t(day ? 'Edit entry' : 'Log entry'),'primary')}
       ${btn('period',icon('drop') + t(bleeding(day) ? 'Edit period' : 'Log period'),'secondary')}</div>`}
-    ${within(d, stats.window) ? '<div class="windowHint">Estimated period start window</div>' : ''}
+    ${within(d, stats.window) ? estimateLink(stats.window) : ''}
     ${details}
     ${!day && !future ? `<details class="calendarShortcuts"><summary>${icon('pen')}${t('Quick log')}${icon('right')}</summary><div class="shortcuts">${quick.map(([id,art,name]) =>
       btn('dayField',icon(art) + t(name),'',`value="${id}"`)).join('')}</div></details>` : ''}

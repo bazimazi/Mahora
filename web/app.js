@@ -51,7 +51,7 @@ import {
 import { firstWeekday } from './year.js';
 import { impactView } from './impact.js';
 import { mountCycle } from './cycle.js';
-import { estimateView, reviewHistory } from './estimates.js';
+import { estimateView, reviewHistory, mountEstimates } from './estimates.js';
 import {
   startLocale,
   localize,
@@ -1557,7 +1557,13 @@ async function act(button) {
       show('Cycle details', '<div class="cyclePanel"></div>', '', 'cycleView');
       return mountCycle($('#cycleView'), state(), value, () => busy || cover.active);
     case 'estimateReview':
-      return show('Estimate review', estimateView(state()), '', 'estimateReview');
+      show('Estimate review', estimateView(state()), '', 'estimateReview');
+      return mountEstimates($('#estimateReview'),state());
+    case 'estimateSettings':
+      settings();
+      $('#settings .cyclePrefs').open = true;
+      $('#settings [name=usual]').focus();
+      return;
     case 'reviewDate':
       dialog.close();
       delete filters.year;
@@ -2226,7 +2232,7 @@ function updateDayNotice(form, editor) {
 function syncLocalDay() {
   const now = todayKey();
   if (today === now) return false;
-  const panel = dialog.open && dialog.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #period');
+  const panel = dialog.open && dialog.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #period, #estimateReview');
   // Other dialogs have their own date ranges. Refresh them on returning
   // to the main view without replacing a partially filled form.
   if (dialog.open && !panel) return false;
@@ -2234,7 +2240,8 @@ function syncLocalDay() {
   today = now;
   if (!data) return true;
   render();
-  if (panel?.id === 'period') panel.refreshPeriod(today);
+  if (panel?.id === 'estimateReview') mountEstimates(panel,state(),true);
+  else if (panel?.id === 'period') panel.refreshPeriod(today);
   else if (panel) {
     const editor = panel.editor || panel;
     updateEntryDay(editor,state());
