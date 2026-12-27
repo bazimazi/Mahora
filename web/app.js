@@ -35,6 +35,7 @@ import {
   unmountStorage,
   syncUpdate,
 } from './offline.js';
+import { chooseRange } from './month.js';
 import { mountDays, applyChanges, moveDate } from './periods.js';
 import {
   planPeriods, periodReview, historyEditor, addRange, renumberRanges, toggleLastDay, readRanges,
@@ -154,9 +155,9 @@ const notify = (message, offerRevision = false) => {
     else toast.replaceChildren();
   }, offerRevision ? 5000 : 3200);
 };
-const render = () => {
+const render = (reuseStats = false) => {
   useDates(data.calendar);
-  stats = analyze(data, today);
+  if (reuseStats !== true) stats = analyze(data, today);
   if (page !== 'Journal' || !stats.entries.length || filters.journal?.by?.to > today)
     delete filters.journal;
   root.innerHTML = view(state());
@@ -247,7 +248,7 @@ function entry(d, focus) {
     `
     ${field('date', 'Date', d)}
     <section id="flow"><h3>Flow</h3>${choices('flow', flows)}<small>Choose Period for unspecified flow. Spotting won’t start a cycle.</small></section>
-    <section><h3>Mood</h3>${moodRow(day.mood)}</section>
+    <section id="mood"><h3>Mood</h3>${moodRow(day.mood)}</section>
     <section id="symptoms"><h3>Symptoms</h3>${btn('none', 'No symptoms', 'chip', `aria-pressed="${day.symptoms?.length === 0}"`)}${choices('symptoms', symptoms)}</section>
     <section id="pain"><h3>Pain level</h3>${choices(
       'pain',
@@ -258,7 +259,7 @@ function entry(d, focus) {
       ${btn('unaffected', 'No disruption', 'chip', `aria-pressed="${day.impact?.length === 0}"`)}
       ${choices('impact', activities)}</section>
     <label id="notes">Notes<textarea dir="auto" name="note" rows="3" maxlength="3000" spellcheck="false" placeholder="Anything you’d like to remember?">${esc(day.note || '')}</textarea></label>
-    <section>${changeField(day.context)}</section>
+    <section id="change">${changeField(day.context)}</section>
     ${data.days[d] ? btn('delete', icon('trash') + 'Delete entry', 'danger', `value="${d}"`) : ''}`,
     'Save entry',
     'entry',
@@ -815,6 +816,8 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     localStorage.setItem(screenKey, JSON.stringify(policy));
   }
   data = next || blank();
+  const savedRange = draft.previous?.periodDraft?.calendarRange || pendingSave?.previous?.periodDraft?.calendarRange;
+  if (savedRange) delete filters.marking;
   const savedDays = draft.previous?.id === 'periodDays' || pendingSave?.previous?.id === 'periodDays';
   pendingSave = pendingRestore = report = null;
   secret = nextSecret;
@@ -831,6 +834,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
       rows[Math.min(rowIndex, rows.length - 1)] || $('#search') || $('.journal [data-do=entry]');
     target?.focus({ preventScroll: true });
   }
+  if (savedRange) $('.monthGrid .selected')?.focus({ preventScroll: true });
   if (savedDays) $('.batchOpen')?.focus({ preventScroll: true });
   if (cover.active && !lockPending) cover.show(!!secret);
   if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
@@ -1119,6 +1123,12 @@ function chooseYear(year, focus) {
   drawYear(start < '1900-01-01' ? '1900-01-01' : start, focus);
   if (document.activeElement === document.body) $('#calendarYear').focus({ preventScroll: true });
 }
+function drawCalendar(target = '.monthGrid .selected') {
+  render(true);
+  const control = $(target);
+  (control && !control.disabled ? control : $('.monthGrid .selected'))?.focus({ preventScroll: true });
+}
+
 async function act(button) {
   const action = button.dataset.do,
     value = button.value;
@@ -1163,7 +1173,7 @@ async function act(button) {
     case 'changeDate':
       return changeDate(value);
     case 'jump':
-      return show('Jump to date', dateOptions(selected, add(today, 366)), 'Go to date', 'jump');
+      return show('Jump to date', dateOptions(selected, filters.marking ? today : add(today, 366)), 'Go to date', 'jump');
     case 'pickDate': {
       const panel = button.nextElementSibling;
       const open = panel.hidden;
@@ -1236,14 +1246,29 @@ async function act(button) {
       return drawYear(selected > today ? today : selected, '[data-do=yearView]');
     case 'yearStep':
       return chooseYear(Number($('#calendarYear').value) + Number(value), `[data-do=yearStep][value="${value}"]`);
+    case 'weekView':
     case 'monthView':
-      if (!filters.year) return;
-      go(filters.year.anchor);
+      if (filters.year) go(filters.year.anchor);
       delete filters.year;
-      render();
-      $('[data-do=monthView]').focus({ preventScroll: true });
-      return;
+      filters.weekView = action === 'weekView';
+      return drawCalendar(`[data-do=${action}]`);
+    case 'resetMark':
+    case 'markPeriod':
+      if (selected > today) go(today);
+      filters.marking = {};
+      return drawCalendar();
+    case 'cancelMark':
+      delete filters.marking;
+      return drawCalendar('[data-do=markPeriod]');
+    case 'reviewMark': {
+      const plan = planPeriods(data, [filters.marking], today);
+      if (!plan.changes.length) throw Error('All of these dates already have period flow.');
+      return reviewRanges(null, plan, { date: filters.marking.start, calendarRange: true });
+    }
+    case 'dayField':
+      return entry(current(), value);
     case 'yearDay':
+      delete filters.weekView;
       delete filters.year;
       go(value);
       render();
@@ -1251,12 +1276,24 @@ async function act(button) {
       $('.date.selected').focus({ preventScroll: true });
       return;
     case 'page':
+      delete filters.marking;
+      delete filters.weekView;
       delete filters.year;
       page = value;
       go(today);
       window.scrollTo(0, 0);
       break;
     case 'date':
+      if (filters.marking) filters.marking = chooseRange(filters.marking, value, today);
+      if (page === 'Calendar') {
+        go(value);
+        drawCalendar();
+        const target = filters.marking ? '.rangeBar' : value <= today ? '.dayActions' : '.dayHead';
+        if (matchMedia('(max-width: 940px)').matches || !button.closest('.monthGrid'))
+          $(target)?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      // The small Today calendar opens this date in the full calendar.
     case 'pastPeriod':
       delete filters.year;
       page = 'Calendar';
@@ -1264,16 +1301,24 @@ async function act(button) {
       break;
     case 'prev':
     case 'next': {
+      if (page === 'Calendar' && filters.weekView) {
+        const next = add(selected, action === 'prev' ? -7 : 7);
+        const max = filters.marking ? today : '9998-12-31';
+        go(next < '1900-01-01' ? '1900-01-01' : next > max ? max : next);
+        return drawCalendar(`.monthCard [data-do=${action}]`);
+      }
       const d = firstOfMonth(month);
       if (action === 'prev' && d > '1900-01-01') {
         const prev = firstOfMonth(add(d, -1));
         go(prev < '1900-01-01' ? '1900-01-01' : prev);
       }
       if (action === 'next' && d < '9998-12-01') go(nextMonth(d));
+      if (page === 'Calendar') return drawCalendar(`.monthCard [data-do=${action}]`);
       break;
     }
     case 'now':
       go(today);
+      if (page === 'Calendar') return drawCalendar();
       break;
     case 'history':
       return entry(value);
@@ -1555,10 +1600,11 @@ async function submit(form, openDate) {
   if (form.id === 'jump') {
     const d = readParts(form);
     if (!valid(d)) throw Error('Choose a date from January 1900 onward.');
+    if (filters.marking && d > today) throw Error('Choose up to 366 days, ending today or earlier.');
     go(d);
     page = 'Calendar';
     dialog.close();
-    render();
+    drawCalendar();
     return;
   }
   if (form.id === 'reminder') {
@@ -1740,6 +1786,23 @@ async function run(fn) {
     updateDraftWarning();
   }
 }
+// Listen only on the date surface. Keep vertical scrolling and pinch zoom native.
+let swipe;
+root.addEventListener('touchstart', e => {
+  const grid = e.target.closest('.monthGrid');
+  swipe = grid && e.touches.length === 1 ? { grid, x:e.touches[0].clientX, y:e.touches[0].clientY } : null;
+}, { passive:true });
+root.addEventListener('touchcancel', () => { swipe = null; });
+root.addEventListener('touchend', e => {
+  const start = swipe;
+  swipe = null;
+  if (!start?.grid.isConnected || cover.active || busy || dialog.open || e.touches.length) return;
+  const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+  if (Math.abs(dx) < 52 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+  if (e.cancelable) e.preventDefault();
+  const next = (dx < 0) !== (start.grid.dir === 'rtl');
+  $(next ? '.monthCard [data-do=next]' : '.monthCard [data-do=prev]').click();
+}, { passive:false });
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-do]');
   if (target && !cover.active) run(() => act(target));
@@ -1759,6 +1822,15 @@ document.addEventListener('keydown', (e) => {
       $('.revisionAction')?.click();
       return;
     }
+  }
+  if (e.target.matches('.monthGrid .date') && !e.ctrlKey && !e.metaKey && !e.altKey && !cover.active && !busy) {
+    const next = moveDate(e.target.value, e.key, filters.marking ? today : '9998-12-31', firstWeekday(data), persian());
+    if (!next) return;
+    e.preventDefault();
+    go(next);
+    drawCalendar();
+    $('.monthGrid .selected').scrollIntoView({ block: 'nearest' });
+    return;
   }
   if (!e.target.matches('.yearDay') || e.ctrlKey || e.metaKey || e.altKey || cover.active || busy) return;
   const next = moveDate(e.target.value, e.key, today, firstWeekday(data), persian());
@@ -1793,6 +1865,10 @@ document.addEventListener('change', (e) => {
     $('#dailyImpact').innerHTML = impactView(state());
     localize($('#dailyImpact'));
     return $('#impactDays').focus({ preventScroll: true });
+  }
+  if (id === 'monthLayer' && !cover.active && !busy) {
+    filters.layer = value;
+    return drawCalendar('#monthLayer');
   }
   if (id === 'calendarYear') return chooseYear(Number(value), '#calendarYear');
   if (id === 'yearMetric') {

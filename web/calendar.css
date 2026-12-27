@@ -1,0 +1,291 @@
+/* Full calendar. The Today card keeps its compact navigation grid. */
+main:has(.monthLayout) .heading { margin-bottom: 16px; }
+.monthTools, .dayHead, .rangeBar, .rangeBar > div:last-child, .dayActions,
+.monthKey, .monthKey span, .layerPick, .shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.monthTools, .dayHead, .rangeBar { justify-content: space-between; }
+.monthTools { margin-bottom: 15px; }
+.monthTools .calendarMode { margin: 0; }
+.layerPick { min-width: 0; position: relative; color: var(--wine); }
+.layerPick .icon { position: absolute; inset-inline-start: 14px; pointer-events: none; width: 18px; }
+.layerPick select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  border-radius: 24px;
+  padding-inline: 38px 10px;
+  background: white;
+  border: 1px solid #e8dbdf;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.monthLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(365px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.monthStack { min-width: 0; display: grid; gap: 16px; }
+.monthCard { padding: 18px 22px 15px; }
+.monthCard .row { padding-inline: 6px; gap: 4px; }
+.monthCard h2 { font-size: 23px; }
+.monthCard .arrows .tool { width: 42px; height: 42px; color: var(--wine); }
+.monthCard .arrows .link {
+  background: var(--pink);
+  border-radius: 24px;
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.monthCard :disabled { opacity: .46; }
+.monthGrid { margin: 10px 0 13px; row-gap: 6px; touch-action: pan-y pinch-zoom; }
+.monthGrid .weekday { height: 26px; }
+.monthGrid .date {
+  isolation: isolate;
+  height: 66px;
+  grid-template-rows: 28px 20px;
+  align-content: center;
+  gap: 1px;
+  border-radius: 16px;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-block: 85px;
+}
+.monthGrid .date::before, .monthGrid .date::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.monthGrid .date::before { inset: 3px 0; }
+.monthGrid .date::after { inset: 0 3px; border-radius: inherit; }
+.monthGrid .period::before, .periodKey { background: #fbd6dd; }
+.monthGrid .forecast::before, .estimateKey { background: #fff7f9; border: 1.5px dashed #c9637d; }
+.monthGrid .forecast:not(.begins)::before { border-inline-start: 0; }
+.monthGrid .forecast:not(.ends)::before { border-inline-end: 0; }
+.monthGrid :is(.period,.forecast) { color: #861d41; }
+.monthGrid .begins::before {
+  inset-inline-start: 5px;
+  border-start-start-radius: 18px;
+  border-end-start-radius: 18px;
+}
+.monthGrid .ends::before {
+  inset-inline-end: 5px;
+  border-start-end-radius: 18px;
+  border-end-end-radius: 18px;
+}
+.monthGrid b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: 600;
+  width: 29px;
+  height: 29px;
+}
+.monthGrid .other:not(.period,.forecast,.previewBand) { color: #7a6b75; }
+.monthGrid .other b { font-weight: 400; }
+.monthGrid .today b { background: var(--wine); color: white; font-weight: 700; }
+.monthGrid .selected::after { box-shadow: inset 0 0 0 2px var(--berry); background: #bd295909; }
+.monthGrid .date:focus-visible { outline-offset: -1px; }
+.monthGrid em, .amount { display: inline-flex; align-items: center; gap: 4px; }
+.monthGrid .icon { width: 15px; height: 15px; }
+.monthGrid .face, .monthKey .face { width: 20px; height: 20px; }
+.amount { align-items: end; gap: 2px; }
+.amount i { background: #a5214b; border-radius: 4px; width: 3px; height: 6px; }
+.amount i:nth-child(2) { height: 9px; }
+.amount i:nth-child(3) { height: 12px; }
+.amount i:nth-child(4) { height: 15px; }
+.spotMark { width: 10px; height: 10px; border: 2px solid #b42c58; border-radius: 50%; }
+.logMark { width: 7px; height: 7px; border-radius: 50%; background: #7452a4; }
+.score {
+  min-width: 22px;
+  padding: 0 3px;
+  background: #e4d7f6;
+  color: #553274;
+  border-radius: 7px;
+  line-height: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  font-style: normal;
+}
+.score::before { content: attr(data-score); }
+.firstPeriodHelp { font-size: 14px; color: #665761; margin-bottom: 6px; }
+.periodKey { display: grid; place-items: center; }
+.periodKey .amount { transform: scale(.65); }
+.dayHead, .dayActions, .rangeBar { scroll-margin-block: 84px; }
+.symptomHit, .symptomOther { display: grid; place-items: center; border-radius: 50%; }
+.symptomHit { background: #68418f; color: white; width: 16px; height: 16px; }
+.symptomHit .icon { width: 13px; height: 13px; stroke-width: 3px; }
+.symptomOther { width: 10px; height: 10px; border: 1.5px solid #68418f; }
+.score.zero { color: #275b54; background: #daeee7; }
+.score.deep { color: white; background: #734f98; }
+.monthKey {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 24px;
+  color: #64515a;
+  font-size: 13px;
+}
+.monthKey span { gap: 6px; }
+.monthKey .icon { width: 14px; }
+.periodKey, .estimateKey { width: 21px; height: 12px; border-radius: 5px; }
+.dayPanel { padding: 24px; }
+.dayHead { align-items: flex-start; }
+.dayHead h2 { font-size: 21px; line-height: 1.32; }
+.dayHead > b, .windowHint {
+  border-radius: 12px;
+  padding: 3px 10px;
+  background: var(--pink);
+  color: var(--wine);
+  font-size: 13px;
+}
+.windowHint { padding: 10px; margin-block: 12px; }
+.dayActions { margin: 15px 0; }
+.dayActions button { flex: 1; padding-inline: 6px; gap: 5px; }
+.dayPanel .dayField, .periodJump, .agendaDay {
+  display: grid;
+  grid-template-columns: 26px auto 1fr 16px;
+  min-height: 54px;
+  gap: 10px;
+  width: 100%;
+  text-align: start;
+  font-size: 14px;
+  color: #685660;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  font-weight: 500;
+}
+.dayField > i { display: grid; place-items: center; color: var(--wine); }
+.dayField .face { width: 26px; }
+.dayField strong, .periodJump strong {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--ink);
+  text-align: end;
+  font-weight: 600;
+}
+.dayField strong b {
+  background: #f6f1f8;
+  color: #644876;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 9px;
+  padding: 4px 8px;
+}
+:is(.dayField,.periodJump,.agendaDay) > .icon:last-child { width: 15px; color: #947780; }
+[dir=rtl] :is(.dayField,.periodJump,.agendaDay) > .icon:last-child { transform: scaleX(-1); }
+.dayPanel p { font-size: 15px; line-height: 1.6; color: #695962; }
+.dayNote { border-top: 1px solid var(--line); padding-top: 9px; }
+.dayNote p { margin: 3px 0 0; }
+.dayNote .icon:last-child { width: 14px; margin-inline-start: 5px; }
+.shortcuts { gap: 6px; }
+.shortcuts button {
+  flex: 1;
+  background: #fdf2f4;
+  color: var(--wine);
+  flex-direction: column;
+  border-radius: 14px;
+  font-size: 13px;
+  gap: 4px;
+  padding: 12px 3px;
+}
+.periodLinks { padding: 0 10px; }
+.periodJump { border-top: 0; min-height: 42px; padding-block: 6px; color: var(--wine); }
+.periodLinks .batchOpen { width: 100%; margin-top: 6px; border: 1px solid #f2d9e2; }
+.periodLinks small { display: block; margin: 10px 0; text-align: center; color: var(--muted); }
+.agenda { padding-block: 18px 9px; }
+.agenda h2 { margin-bottom: 12px; font-size: 18px; }
+.agendaDay { grid-template-columns: auto 1fr 16px; line-height: 1.5; padding-inline: 8px; }
+.agendaDay b { min-width: 68px; color: var(--ink); }
+.agendaDay[aria-pressed=true] { border-radius: 10px; background: #fff1f4; color: var(--wine); }
+.monthLayout.marking { display: block; max-width: 800px; margin: auto; }
+.monthTools:has(.markTitle) { max-width: 800px; margin-inline: auto; color: var(--wine); }
+.rangeBar { background: #fff3f6; border-radius: 15px; padding: 14px; font-size: 14px; }
+.rangeBar strong { color: var(--wine); font-size: 16px; }
+.monthGrid .previewBand::before { background: var(--wine); }
+.monthGrid .previewBand { color: white; }
+.previewBand .amount i, .previewBand .logMark { background: white; }
+.previewBand .spotMark { border-color: white; }
+.monthGrid .previewBand.today b { color: var(--wine); background: white; }
+@media (hover: hover) {
+  .monthGrid .date:not(:disabled,:active,:focus-visible,.selected):hover::after { background: #b9325712; box-shadow: inset 0 0 0 1px #eaa2b8; }
+  .dayField:hover, .periodJump:hover, .agendaDay:hover { background: #fff7f9; }
+  .shortcuts button:hover, .monthCard .arrows .link:hover { background: #f9dbe4; }
+}
+@media (max-width: 940px) {
+  .monthLayout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .monthStack { display: contents; }
+  .dayPanel { order: 1; }
+  .agenda { order: 2; }
+  .periodLinks { order: 3; }
+  .monthGrid .date { height: 56px; }
+  .dayPanel { padding: 18px; }
+}
+@media (max-width: 590px) {
+  main:has(.monthLayout) .heading { margin: 13px 0 11px; }
+  .monthTools { margin-bottom: 10px; gap: 4px; }
+  .monthTools .calendarMode { padding: 3px; flex: none; }
+  .calendarMode button { padding: 6px 12px; min-height: 34px; font-size: 14px; }
+  .layerPick select { height: 40px; font-size: 14px; padding-inline: 30px 3px; }
+  .layerPick .icon { inset-inline-start: 9px; width: 16px; }
+  .monthCard.card { padding: 8px 8px 10px; border-radius: 20px; }
+  .monthCard .row { padding-inline: 5px 0; }
+  .monthCard h2 { font-size: 18px; }
+  .monthCard .arrows .tool { height: 40px; width: 35px; }
+  .monthCard .arrows .link { font-size: 13px; padding: 0 12px; min-height: 32px; margin-inline-end: 0; }
+  .monthGrid { row-gap: 3px; margin: 0 0 9px; }
+  .monthGrid .weekday { height: 23px; font-size: 12px; }
+  .monthGrid .date { height: 46px; grid-template-rows: 23px 15px; border-radius: 12px; }
+  .monthGrid b { font-size: 15px; height: 23px; width: 23px; }
+  .monthGrid .date::before { inset-block: 2px; }
+  .monthGrid .begins::before { inset-inline-start: 1px; border-start-start-radius: 12px; border-end-start-radius: 12px; }
+  .monthGrid .ends::before { inset-inline-end: 1px; border-start-end-radius: 12px; border-end-end-radius: 12px; }
+  .monthGrid .date::after { inset: 0 1px; }
+  .monthGrid .face { height: 16px; width: 16px; }
+  .monthGrid em { gap: 2px; }
+  .monthGrid .amount { gap: 1px; }
+  .monthGrid .amount i { width: 2px; }
+  .monthGrid .score { font-size: 11px; line-height: 15px; }
+  .monthKey { font-size: 11px; gap: 4px 12px; padding-top: 9px; }
+  .monthKey span { gap: 4px; }
+  .periodKey, .estimateKey { width: 16px; height: 12px; }
+  .dayPanel.card, .agenda.card { padding: 15px; }
+  .dayHead h2 { font-size: 18px; }
+  .dayActions { margin: 10px 0; }
+  .dayPanel .dayField { min-height: 47px; gap: 6px; }
+  .rangeBar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; }
+  .rangeBar > div:last-child { justify-content: flex-end; }
+  .periodLinks { padding: 0 3px; }
+}
+@media (max-width: 375px) {
+  .monthTools .calendarMode button { padding-inline: 9px; font-size: 13px; }
+  .layerPick .icon { display: none; }
+  .layerPick select { padding-inline: 6px 0; font-size: 13px; }
+  .monthCard h2 { font-size: 16px; }
+  .monthTitle { gap: 1px; }
+  .monthCard .arrows .link { padding-inline: 9px; }
+  .monthCard .arrows .tool { width: 31px; }
+  .monthKey { gap: 3px 8px; }
+  .monthKey span { gap: 3px; }
+  .monthKey i { flex: none; }
+  .shortcuts button { font-size: 12px; }
+  .dayField strong b { padding: 3px 5px; }
+  .entryActions:has([data-do=markPeriod]) { gap: 4px; }
+  .entryActions [data-do=markPeriod] { padding-inline: 10px; }
+}
+@media (forced-colors: active) {
+  .monthGrid .period::before { border: 2px solid ButtonText; }
+  .monthGrid .selected::after { border: 3px double Highlight; }
+  .monthGrid .previewBand::before { border: 3px solid Highlight; }
+  .monthGrid .today b, .periodKey { border: 1px solid ButtonText; }
+  .amount i, .logMark { background: ButtonText; }
+}

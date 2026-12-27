@@ -1,4 +1,5 @@
 const paths = {
+  layers: 'M12 3 2 8l10 5 10-5ZM2 12l10 5 10-5M2 16l10 5 10-5',
   undo: 'M9 5 3 11l6 6M3 11h11a7 7 0 0 1 7 7v1',
   redo: 'M15 5l6 6-6 6m6-6H10a7 7 0 0 0-7 7v1',
   filter: 'M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
@@ -34,7 +35,7 @@ const paths = {
 export const icon = (name) =>
   `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 
-export function face(i) {
+export function face(i, prefix = '') {
   const [color, shade, ink] = [
     ['#ffe9a1', '#ffd15b', '#79451a'],
     ['#ffd3a8', '#ffa876', '#833b25'],
@@ -56,8 +57,8 @@ export function face(i) {
     'M20 37q8-11 16 0',
   ][i];
   return `<svg class="face" aria-hidden="true" viewBox="0 0 56 56">
-    <defs><radialGradient id="f${i}" cx=".4" cy=".25" r=".77"><stop stop-color="${color}"/><stop offset="1" stop-color="${shade}"/></radialGradient></defs>
-    <circle cx="28" cy="28" r="26" fill="url(#f${i})"/>
+    <defs><radialGradient id="f${prefix}${i}" cx=".4" cy=".25" r=".77"><stop stop-color="${color}"/><stop offset="1" stop-color="${shade}"/></radialGradient></defs>
+    <circle cx="28" cy="28" r="26" fill="url(#f${prefix}${i})"/>
     <g fill="#f17177" opacity=".4"><ellipse cx="13" cy="31" rx="5" ry="3"/><ellipse cx="43" cy="31" rx="5" ry="3"/></g>
     <g stroke="${ink}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="${eyes}" fill="none"/><path d="${mouth}" fill="${i === 0 ? ink : 'none'}"/></g>

@@ -4,7 +4,8 @@ import { fmt, range, firstOfMonth, monthInfo, persian, calendarNames } from './d
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
 import { compareCycles } from './comparison.js';
-import { cycleAt, dayLabel } from './cycle.js';
+import { monthView } from './month.js';
+import { dayLabel } from './cycle.js';
 import { yearView } from './year.js';
 import { icon, face } from './icons.js';
 import { t, isFa, number, languageButton } from './language.js';
@@ -21,8 +22,7 @@ export const moodRow = (mood) =>
   `<div class="moods">${moods.map((m, i) => btn('mood', face(i) + m, 'mood', `value="${m}" aria-pressed="${m === mood}"`)).join('')}</div>`;
 const count = (n) => (isFa() ? number(n) + ' روز' : n + ' day' + (n === 1 ? '' : 's'));
 
-function calendar({ month, today, data, stats, selected, page }) {
-  const big = page === 'Calendar';
+function calendar({ month, today, data, stats }) {
   const { first, days, offset, labels } = monthInfo(month, data.saturday ? 6 : data.monday ? 1 : 0);
   const cells = [];
   for (let i = -offset; i < Math.ceil((days + offset) / 7) * 7 - offset; i++) {
@@ -46,12 +46,12 @@ function calendar({ month, today, data, stats, selected, page }) {
       btn(
         'date',
         `<span>${fmt(d, 'number')}</span>`,
-        `date ${other ? 'other' : ''} ${period ? 'period' : ''} ${predicted ? 'forecast' : ''} ${d === today ? 'today' : ''} ${marked ? 'marked' : ''} ${big && d === selected ? 'selected' : ''}`,
+        `date ${other ? 'other' : ''} ${period ? 'period' : ''} ${predicted ? 'forecast' : ''} ${d === today ? 'today' : ''} ${marked ? 'marked' : ''}`,
         `value="${d}" aria-label="${label}" ${d < '1900-01-01' ? 'disabled' : ''}`,
       ),
     );
   }
-  return `<section class="card calendar ${big ? 'expanded' : ''}">
+  return `<section class="card calendar">
     <div class="row"><h2>${btn('jump', `<bdi>${fmt(first, 'month')}</bdi>${icon('right')}`, 'monthTitle', 'aria-label="' + t('Jump to date') + ', ' + fmt(first, 'month') + '"')}</h2><div class="arrows">
     ${first !== firstOfMonth(today) ? btn('now', 'Today', 'link') : ''}
     ${tool('prev', 'left', 'Previous month')}${tool('next', 'right', 'Next month')}</div></div>
@@ -155,27 +155,13 @@ export function conflictView(conflicts) {
   );
 }
 function calendarView(state) {
-  const annual = !!state.filters.year;
-  const mode = `<div class="calendarMode" role="group" aria-label="Calendar view">
-    ${btn('monthView', 'Month', '', `aria-pressed="${!annual}"`)}
-    ${btn('yearView', 'Year', '', `aria-pressed="${annual}"`)}</div>`;
-  if (annual) return mode + yearView(state);
-  const { selected: d, data, today, stats } = state;
-  const day = data.days[d];
-  const w = stats.window;
-  const period = stats.periods.find((p) => p.start <= d && p.end >= d);
-  const cycle = cycleAt(stats, today, d);
-  return mode + `<div class="split">${calendar(state)}<section class="card detail"><h2>${fmt(d, 'day')}</h2>
-    ${cycle ? cycleLink(d, dayLabel(cycle.day), 'link calendarCycle', cycle.start) : ''}
-    ${w && d >= w.from && d <= w.to ? '<p>Estimated period start window</p>' : ''}
-    ${day ? `<p>${summary(day)}</p><p class="note">${esc(day.note || '')}</p>` : '<p>' + (d > today ? 'You can log this day once it arrives.' : 'No entry for this day.') + '</p>'}
-    ${
-      d <= today
-        ? `<div class="stack">${btn('entry', icon(day ? 'pen' : 'plus') + (day ? 'Edit entry' : 'Log entry'), 'primary')}
-    ${btn('period', icon('drop') + (period ? 'Edit period' : 'Log period'), 'secondary')}</div>`
-        : ''
-    }
-    <div class="explain">${icon('info')}<span>Select a day to see its details. Estimates can shift and should never be used for contraception.</span></div></section></div>`;
+  const { year, weekView, marking } = state.filters;
+  const mode = marking ? '<strong class="markTitle">Select period dates</strong>' :
+    `<div class="calendarMode" role="group" aria-label="Calendar view">
+      ${btn('weekView', 'Week', '', `aria-pressed="${!!weekView && !year}"`)}
+      ${btn('monthView', 'Month', '', `aria-pressed="${!weekView && !year}"`)}
+      ${btn('yearView', 'Year', '', `aria-pressed="${!!year}"`)}</div>`;
+  return year ? mode + yearView(state) : monthView(state,mode,cycleLink);
 }
 export const method = `<h3>How estimates work</h3><p>Day 1 is the first logged day of a period. Consecutive flow days count as one period. Spotting is separate. A missing day splits a period.</p><p>We use the middle length (median) of up to six recent cycles, or your usual length until two starts are logged. The estimate spans at least three days either side and includes the shortest and longest recent cycles.</p><p>Recording a cycle change pauses estimates. Intervals during or across a pause are excluded. After a restart, we wait for two new starts and ignore the previous usual length.</p><p>This planning range is unvalidated. Missed logs, hormonal changes, pregnancy and irregular cycles can make it unreliable. Never use it for contraception, fertility timing or diagnosis.</p>`;
 export const care = `<h3>When to seek care</h3><p>Talk with a clinician if bleeding disrupts your life, lasts more than seven days, occurs between periods, or comes with severe pain. Seek urgent medical help for severe or worsening pelvic pain that painkillers haven’t helped.</p><small>Sources · NHS, Heavy periods and Period pain</small>`;
@@ -384,6 +370,10 @@ export function view(state) {
   const label = action === 'redo' ? 'Redo last change' : 'Undo last change';
   const recovery = action ? btn('revision', icon(action) + `<small>${action === 'redo' ? 'Redo' : 'Undo'}</small>`,
     'revisionAction', `aria-label="${label}" title="${label}" aria-haspopup="dialog"`) : '';
+  const mainAction = page === 'Calendar' && !state.filters.year
+    ? state.filters.marking ? btn('resetMark', icon('refresh') + t('Reset'), 'secondary', state.filters.marking.start ? '' : 'disabled')
+      : btn('markPeriod',icon('drop') + t('Mark period'),'primary')
+    : btn('log', icon('plus') + 'Log entry', 'primary');
   const nav = pages
     .map((name) =>
       btn(
@@ -397,7 +387,7 @@ export function view(state) {
   return `<header><div class="wrap">${brand}<nav aria-label="Main">${nav}</nav>
     <div class="actions">${tool('hide', 'hide', 'Hide screen')}${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('reminder', 'bell', 'Daily reminder')}${tool('settings', 'settings', 'Settings')}</div></div></header>
     <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
-    <div class="entryActions">${recovery}${btn('log', icon('plus') + 'Log entry', 'primary')}</div></div>
+    <div class="entryActions">${recovery}${mainAction}</div></div>
     ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}
     ${btn('storage', icon('refresh') + 'Update ready' + icon('right'), 'releaseAlert', 'hidden')}
     <footer>${btn('settings', secret ? icon('lock') + 'Encrypted on this device' : icon('info') + 'Privacy & storage', 'muted')}${languageButton()}${btn('method', 'Tracking guide', 'muted')}</footer></main>`;

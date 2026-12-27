@@ -1388,21 +1388,6 @@ footer {
   gap: 16px;
   min-width: 0;
 }
-.expanded {
-  grid-area: auto;
-}
-.expanded .date {
-  height: 62px;
-  font-size: 17px;
-}
-.expanded .date span {
-  width: 45px;
-  height: 45px;
-}
-.expanded .selected span {
-  outline: 2px solid var(--berry);
-  outline-offset: 3px;
-}
 .detail p,
 .split p,
 .prose p {
@@ -2347,14 +2332,6 @@ input[type='checkbox'] {
   .calendar {
     padding-inline: 14px;
   }
-  .expanded .date {
-    height: 45px;
-    font-size: 15px;
-  }
-  .expanded .date span {
-    width: 35px;
-    height: 35px;
-  }
   .legend {
     font-size: 11px;
   }
@@ -2412,8 +2389,7 @@ input[type='checkbox'] {
   .card {
     padding-inline: 14px;
   }
-  .date span,
-  .expanded .date span {
+  .date span {
     width: 32px;
     height: 32px;
   }
