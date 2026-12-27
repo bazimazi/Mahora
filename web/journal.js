@@ -1,7 +1,8 @@
 import { add, valid, bleeding, flows, moods, symptoms, contexts, activities } from './model.js';
-import { fmt } from './dates.js';
+import { fmt, firstOfMonth, nextMonth, monthStart, parts } from './dates.js';
 import { t, isFa, number, searchKey } from './language.js';
-import { icon } from './icons.js';
+import { face, icon } from './icons.js';
+import { drop } from './entry-readings.js';
 import { btn, esc } from './controls.js';
 
 export function summary(day, localized = isFa()) {
@@ -45,10 +46,12 @@ export function journalRange(by, today) {
   return { from, to };
 }
 
-export function matchingDates({ data, stats, today }, { q = '', by = {}, oldest } = {}) {
+export function matchingDates({ data, stats, today }, { q = '', by = {}, oldest, month } = {}) {
   const query = searchKey(q);
   const { from, to } = journalRange(by, today);
+  const end = month && nextMonth(month);
   const dates = stats.entries.filter((date) => {
+    if (month && (date < month || date >= end)) return false;
     if (from && (date < from || date > to)) return false;
     const day = data.days[date];
     if (by.flow && (by.flow === 'periodDays' ? !bleeding(day) : day.flow !== by.flow)) return false;
@@ -96,6 +99,7 @@ export function journalOptions({ filters, today, stats }, field) {
     </select></label>`;
   };
   return `<div class="row filterIntro"><small>Match all selected details.</small>${btn('resetFilters', 'Reset', 'link')}</div>
+    ${filters.journal?.month ? `<label class="option"><input type="checkbox" name="keepMonth" checked>${t('Only this month')} · ${fmt(filters.journal.month,'month')}</label>` : ''}
     ${select('period')}
     <fieldset class="dateRange" ${by.period === 'custom' ? '' : 'hidden disabled'}>
       ${field('from', 'From', by.from || stats.entries[0] || today)}
@@ -137,27 +141,103 @@ function pills(by) {
 
 export const resultCount = (n) => isFa() ? number(n) + ' مورد' : n + (n === 1 ? ' entry' : ' entries');
 
+// Count matching dates across all months. No note or symptom text goes into
+// the picker. Convert calendar boundaries once per represented month.
+export function journalMonths(state) {
+  const dates = matchingDates(state, {...state.filters.journal, month:undefined, oldest:true});
+  const months = new Map();
+  let first, end;
+  for (const date of dates) {
+    if (!first || date >= end) {
+      first = firstOfMonth(date);
+      end = nextMonth(first);
+      months.set(first,0);
+    }
+    months.set(first,months.get(first)+1);
+  }
+  return months;
+}
+
+export function monthBrowser(state, months, year) {
+  const {month, q, by={}, oldest} = state.filters.journal || {};
+  const all=btn('journalMonth',icon('Calendar')+t('All months'),'secondary allMonths');
+  if (!months.size) return `<p>${t('No matching entries')}</p>${all}`;
+  const years = [...new Set([...months.keys(), ...(month?[month]:[])].map(d=>parts(d).year))].sort((a,b)=>a-b);
+  year ??= month ? parts(month).year : years.at(oldest ? 0 : -1);
+  const at = years.indexOf(year);
+  const step = (direction, label, art) => {
+    const target = years[at+direction];
+    return btn('journalYear',icon(art),'yearStep',
+      `aria-label="${t(label)}" data-step="${direction}" ${target ? `value="${target}"` : 'disabled'}`);
+  };
+  const grid = Array.from({length:12},(_,i)=>{
+    const first = monthStart(year,i+1);
+    const count = months.get(first);
+    const label = count ? resultCount(count) : '–';
+    return btn('journalMonth',`<strong>${fmt(first,'name')}</strong><small>${label}</small>`,
+      'journalTile',`value="${first}" aria-pressed="${first===month}" ${count?'':'disabled'}`);
+  }).join('');
+  return `<div class="journalYears">
+      ${step(-1,'Previous year','left')}
+      <select aria-label="Year" id="journalYear">${years.map(y=>`<option value="${y}" ${y===year?'selected':''}>${number(y)}</option>`).join('')}</select>
+      ${step(1,'Next year','right')}</div>
+      ${q || activeFields(by).length ? `<small>${t('Counts reflect your search and filters.')}</small>` : ''}
+      <div class="journalTiles">${grid}</div>
+    ${all}`;
+}
+
+function monthControls(state,hasMatches) {
+  const month=state.filters.journal?.month;
+  const title=month ? fmt(month,'month') : t('All months');
+  const open = btn('browseJournal',icon('Calendar')+`<bdi>${title}</bdi>`+icon('right'),
+    'monthJump',`aria-haspopup="dialog" aria-label="${t('Jump to month')} · ${title}" ${month || hasMatches?'':'disabled'}`);
+  if (!month) return open;
+  const keys=[...journalMonths(state).keys()];
+  const step=(d,label,art,dir)=>btn('journalMonth',icon(art),'jumpStep',
+    `data-step="${dir}" aria-label="${t(label)}${d?' · '+fmt(d,'month'):''}" ${d?`value="${d}"`:'disabled'}`);
+  return step(keys.findLast(d=>d<month),'Previous matching month','left',-1)+open+
+    step(keys.find(d=>d>month),'Next matching month','right',1);
+}
+
+function entryPreview(day,date) {
+  const prefix='journal'+date;
+  const readings = [
+    day.flow && drop(day.flow,prefix)+t(day.flow),
+    day.mood && face(moods.indexOf(day.mood),prefix)+t(day.mood),
+    day.pain!=null && icon('pulse')+summary({pain:day.pain}),
+  ].filter(Boolean);
+  const line = (art,label,text) => `<span class="journalDetail">${icon(art)}<span><span class="journalDate">${t(label)} · </span>${text}</span></span>`;
+  const list = (items,empty) => items.map(t).join(isFa()?'، ':', ') || t(empty);
+  const details=`${day.context ? line('refresh','Cycle change',t(day.context)) : ''}
+    ${day.symptoms ? line('leaf','Symptoms',list(day.symptoms,'No symptoms')) : ''}
+    ${day.impact ? line('heart','Daily impact',list(day.impact,'No disruption')) : ''}`.trim();
+  return `${readings.length ? `<span class="journalReadings">${readings.map(s=>`<span>${s}</span>`).join('')}</span>` : ''}
+    ${details ? `<span class="journalDetails">${details}</span>` : ''}
+    ${day.note ? `<span class="journalDetail notePreview">${icon('pen')}<span dir="auto" class="excerpt">${esc(day.note)}</span></span>` : ''}`;
+}
+
 export function journalResults(state) {
-  const { q, by = {}, limit = 30 } = state.filters.journal || {};
+  const { q, by = {}, limit = 30, month:chosen } = state.filters.journal || {};
   const dates = matchingDates(state, state.filters.journal);
   let month;
-  const rows = dates.slice(0, limit).map((d) => {
+  const rows = dates.slice(0, chosen ? 31 : limit).map((d) => {
     const current = fmt(d, 'month');
-    const head = month === current ? '' : `<h2 class="journalMonth"><bdi>${current}</bdi></h2>`;
+    const head = chosen || month === current ? '' : `<h2 class="journalMonth"><bdi>${current}</bdi></h2>`;
     month = current;
     const day = state.data.days[d];
     const stamp = `<span class="dateStamp ${bleeding(day) ? 'withFlow' : ''}" aria-hidden="true">
       <strong>${fmt(d, 'number')}</strong>${fmt(d, 'weekday')}</span>`;
     const content = `<span class="entryText"><b class="journalDate">${fmt(d, 'day')}</b>
-      <span>${summary(day)}</span>${day.note ? `<span dir="auto" class="excerpt">${esc(day.note)}</span>` : ''}</span>`;
+      ${entryPreview(day,d)}</span>`;
     return head + btn('history', stamp + content + icon('right'), 'entryrow', `value="${d}"`);
   }).join('');
   return {
     count: resultCount(dates.length),
+    navigation:monthControls(state,dates.length>0),
     reset: !!q || activeFields(by).length > 0,
     html: rows
-      ? rows + (dates.length > limit ? btn('more', 'Load more', 'secondary') : '')
-      : `<div class="empty">${icon('Journal')}<h2>No matching entries</h2><p>Try another search or remove a filter.</p></div>`,
+      ? rows + (!chosen && dates.length > limit ? btn('more', 'Load more', 'secondary') : '')
+      : `<div class="empty">${icon('Journal')}<h2>No matching entries</h2><p>${t(chosen?'Try another month or change your filters.':'Try another search or remove a filter.')}</p></div>`,
   };
 }
 
@@ -165,20 +245,23 @@ export function journal(state) {
   if (!state.stats.entries.length)
     return `<section class="card journal"><div class="empty">${icon('Journal')}<h2>Your journal is ready</h2>
       <p>Keep a record of your flow, moods, symptoms and notes.</p>${btn('log', icon('plus') + 'Log entry', 'primary')}</div></section>`;
-  const { q = '', by = {}, oldest } = state.filters.journal || {};
-  const { count, html, reset } = journalResults(state);
+  const { q = '', by = {}, oldest, month } = state.filters.journal || {};
+  const { count, html, reset, navigation } = journalResults(state);
   const n = activeFields(by).length;
-  return `<section class="card journal">
+  return `<section class="card journal ${month?'oneMonth':''}">
     <div class="journalBar">
       <label class="search">${icon('search')}<input type="search" id="search" dir="auto" autocomplete="off" spellcheck="false" autocorrect="off"
         value="${esc(q)}" placeholder="Search journal" aria-label="Search journal"></label>
       ${btn('filterJournal', icon('filter') + t('Filters') + (n ? `<b>${number(n)}</b>` : ''), 'secondary', 'aria-haspopup="dialog"')}
     </div>
     <div class="filterPills">${pills(by)}</div>
-    <div class="journalSort"><span id="journalCount" role="status" aria-atomic="true">${count}</span>
-      ${btn('clearJournal', 'Reset search', 'link', reset ? '' : 'hidden')}
+    <div class="journalSort">
+      <div class="journalNav">${navigation}</div>
       <select id="journalSort" aria-label="Order entries"><option value="new">Newest first</option>
         <option value="old" ${oldest ? 'selected' : ''}>Oldest first</option></select>
+      <div class="journalInfo"><span id="journalCount" role="status" aria-atomic="true">${count}</span>
+      ${month ? btn('journalMonth',t('All months'),'link clearMonth') : ''}
+      ${btn('clearJournal', 'Reset search', 'link', reset ? '' : 'hidden')}</div>
     </div>
     <div id="results">${html}</div></section>`;
 }

@@ -268,6 +268,11 @@ const labels = {
   'Select all missing': 'انتخاب همه موارد ثبت‌نشده',
   'Clear selection': 'لغو همه انتخاب‌ها',
   'All months': 'همه ماه‌ها',
+  'Only this month': 'فقط همین ماه',
+  'Counts reflect your search and filters.': 'تعداد ثبت‌ها بر اساس جست‌وجو و فیلترهای شماست.',
+  'Previous matching month': 'ماه قبلی دارای نتیجه',
+  'Next matching month': 'ماه بعدی دارای نتیجه',
+  'Try another month or change your filters.': 'ماه دیگری را انتخاب کنید یا فیلترها را تغییر دهید.',
   'Select all missing covers the chosen month or all months. Check for details you previously deleted.':
     'گزینه انتخاب همه موارد ثبت‌نشده برای ماه انتخابی یا همه ماه‌ها اعمال می‌شود. مواردی را که قبلاً حذف کرده‌اید بررسی کنید.',
   'No details in this group.': 'موردی در این گروه نیست.',

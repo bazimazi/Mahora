@@ -80,6 +80,7 @@ import {
 } from './views.js';
 import {
   journal, journalOptions, journalResults, matchingDates, readJournalOptions, resultCount,
+  journalMonths, monthBrowser,
 } from './journal.js';
 import { reminderService, reminderText, reminderKey } from './reminders.js';
 import { icon } from './icons.js';
@@ -169,6 +170,9 @@ const render = (reuseStats = false) => {
   if (reuseStats !== true) stats = analyze(data, today);
   if (page !== 'Journal' || !stats.entries.length || filters.journal?.by?.to > today)
     delete filters.journal;
+  // A Gregorian month has different boundaries from a Solar Hijri month.
+  if (filters.journal?.month && firstOfMonth(filters.journal.month)!==filters.journal.month)
+    delete filters.journal.month;
   const monthWasOpen=!!$('.homeDates details[open]');
   const recordsOpen=!!$('.cycleRecords[open]');
   const emptyCharts=$('.emptyCharts');
@@ -734,7 +738,7 @@ function refreshFromStorage() {
     }
     // Read-only panels can pick up the latest snapshot on close. Keep the
     // current filter draft or update status while another window saves.
-    if ($('#appStorage') || $('#journalFilters')) {
+    if ($('#appStorage') || $('#journalFilters') || $('#monthBrowser')) {
       incoming = true;
       return;
     }
@@ -887,6 +891,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     const target = $(`.entryrow[value="${previousRow.value}"]`) ||
       rows[Math.min(rowIndex, rows.length - 1)] || $('#search') || $('.journal [data-do=log]');
     target?.focus({ preventScroll: true });
+    target?.scrollIntoView({block:'nearest'});
   }
   if (savedRange) $('.monthGrid .selected')?.focus({ preventScroll: true });
   if (savedDays) $('.batchOpen')?.focus({ preventScroll: true });
@@ -1153,19 +1158,43 @@ function toggle(button) {
   if (button.form?.id === 'entry') updateEntry(button.form);
 }
 
+function revealJournalStart() {
+  const list = $('.journal');
+  if (list.getBoundingClientRect().top < 0) list.scrollIntoView({block:'start'});
+}
 function changeJournal(patch, focus) {
   filters.journal = { ...filters.journal, limit: 30, ...patch };
   if (focus) {
     $('.journal').outerHTML = journal(state());
     localize($('.journal'));
     $(focus)?.focus({ preventScroll: true });
+    revealJournalStart();
     return;
   }
   const result = journalResults(state());
   $('#journalCount').textContent = result.count;
+  $('.journalNav').innerHTML = result.navigation;
+  localize($('.journalNav'));
   $('[data-do=clearJournal]').hidden = !result.reset;
   $('#results').innerHTML = result.html;
   localize($('#results'));
+}
+function browseJournal(year,focus) {
+  const form = $('#monthBrowser');
+  const months = form?.months || journalMonths(state());
+  const html = monthBrowser(state(),months,year);
+  if (!form) {
+    show('Jump to month',`<div class="monthBrowserBody">${html}</div>`,'','monthBrowser');
+    $('#monthBrowser').months = months;
+    const tile = $('.journalTile[aria-pressed=true]:enabled') || $('#journalYear') || $('.allMonths');
+    tile?.focus();
+    return;
+  }
+  const panel = form.querySelector('.monthBrowserBody');
+  panel.innerHTML = html;
+  localize(panel);
+  const target = panel.querySelector(focus);
+  (target?.disabled ? $('#journalYear') : target)?.focus({preventScroll:true});
 }
 function configureJournal() {
   show('Filter journal', journalOptions(state(), field), 'Apply filters', 'journalFilters');
@@ -1179,7 +1208,8 @@ function configureJournal() {
     const apply = form.querySelector('.primary');
     try {
       const by = readJournalOptions(form, today);
-      const n = matchingDates(state(), { ...filters.journal, by }).length;
+      const month = form.elements.keepMonth?.checked ? filters.journal.month : undefined;
+      const n = matchingDates(state(), { ...filters.journal, by, month }).length;
       apply.textContent = t('Show results') + ' · ' + resultCount(n);
     } catch {
       apply.textContent = t('Apply filters');
@@ -1190,6 +1220,7 @@ function configureJournal() {
     e.stopPropagation();
     for (const select of form.querySelectorAll('select[name]')) select.value = '';
     form.elements.notes.checked = false;
+    if (form.elements.keepMonth) form.elements.keepMonth.checked=false;
     update();
   };
   update();
@@ -1528,6 +1559,18 @@ async function act(button) {
       window.scrollTo(0, 0);
       $('[data-do=filterJournal]')?.focus({ preventScroll: true });
       return;
+    case 'browseJournal':
+      return browseJournal();
+    case 'journalYear':
+      return browseJournal(Number(value),`[data-step="${button.dataset.step}"]`);
+    case 'journalMonth': {
+      if (dialog.open) dialog.close();
+      const step = button.dataset.step;
+      changeJournal({month:value || undefined},'.monthJump');
+      const target = step && $(`.jumpStep[data-step="${step}"]:enabled`);
+      if (target) target.focus({preventScroll:true});
+      return;
+    }
     case 'filterJournal':
       return configureJournal();
     case 'clearJournal':
@@ -1853,8 +1896,9 @@ async function submit(form, openDate) {
   }
   if (form.id === 'journalFilters') {
     const by = readJournalOptions(form, today);
+    const month = form.elements.keepMonth?.checked ? filters.journal.month : undefined;
     dialog.close();
-    return changeJournal({ by }, '[data-do=filterJournal]');
+    return changeJournal({ by, month }, '[data-do=filterJournal]');
   }
   if (form.id === 'resolve') {
     const { draft, raw, count } = form.resolution;
@@ -2130,7 +2174,12 @@ document.addEventListener('change', (e) => {
     return;
   }
   const { id, value } = e.target;
-  if (id === 'journalSort') return changeJournal({ oldest: value === 'old' });
+  if (id === 'journalSort') {
+    changeJournal({ oldest: value === 'old' });
+    revealJournalStart();
+    return;
+  }
+  if (id === 'journalYear') return browseJournal(Number(value),'#journalYear');
   if (id === 'reviewLimit') {
     const history = $('#reviewHistory');
     history.innerHTML = reviewHistory(state(), Number(value));
