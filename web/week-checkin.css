@@ -1,0 +1,147 @@
+.entryShortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(126px,100%),1fr));
+  gap: 7px;
+  margin-top: 9px;
+}
+.entryShortcuts button {
+  min-height: 44px;
+  padding: 7px 5px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.35;
+  margin: 0;
+  gap: 6px;
+}
+.entryShortcuts .icon { width: 17px; height: 17px; flex: none; }
+.entryShortcuts .pastOpen .icon:last-child { display: none; }
+.entryShortcuts .pastOpen span { flex: initial; text-align: center; }
+.weekOpen { background:#fbe7eb; color:#922244; }
+.weekOpen:hover { background:#f8dce2; }
+.weekOpen[aria-describedby] { color:#745e69; background:#f1eaec; }
+.weekBlocked { display:block; font-size:13px; margin:7px 4px; color:#754055; }
+dialog:has(> #weekCheckin) { width:min(96%,560px); max-height:96dvh; }
+#weekCheckin .body { display:block; padding:0; scroll-padding-top:56px; }
+#weekCheckin .error:empty { display:none; }
+#weekCheckin .error:not(:empty) { padding:14px 20px; }
+.weekPanel { padding:0 22px 18px; }
+.weekSummary {
+  margin:0 -22px;
+  padding:14px 18px 12px;
+  background:linear-gradient(180deg,#f9e6ed96,#fff6f3 60%),url(dawn.jpg) center 56%/cover;
+  text-align:center;
+}
+.weekSummary > strong {
+  display:inline-block;
+  background:#fffcf8ee;
+  padding:5px 15px;
+  border-radius:22px;
+  font-size:15px;
+  color:#63213b;
+}
+.weekDates { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin-block:12px 9px; }
+.weekDates button {
+  flex-direction:column;
+  gap:3px;
+  min-height:105px;
+  padding:7px 0;
+  border-radius:15px;
+  background:#fffcfa;
+  color:#4f3443;
+  box-shadow:inset 0 0 0 1px #ecdde2;
+}
+.weekDates button[aria-pressed=true] { background:var(--wine); color:white; box-shadow:none; }
+.weekDates small { font-size:12px; color:inherit; }
+.weekDates b { font-size:17px; line-height:1.2; }
+.weekDates span { height:25px; display:grid; place-items:center; }
+.weekDates .face { width:25px; height:25px; }
+.weekDates strong { font-size:14px; }
+.weekDates strong::before { content:attr(data-score); }
+.weekDates span:empty::before { content:'–'; }
+.weekDates i, .weekLegend i { display:inline-block; width:12px; height:4px; background:transparent; border-radius:5px; }
+.weekDates .hasDraft i,.weekLegend i { background:#a92d55; }
+.weekDates .hasDraft[aria-pressed=true] i { background:white; }
+.weekLegend,.weekLegend span,.weekCurrent,.weekQuestion > div:first-child,.weekValue {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  justify-content:space-between;
+}
+.weekLegend,.weekHint,.weekCount { color:#6b5260; font-size:13px; font-weight:500; line-height:1.45; }
+.weekCurrent { position:sticky; top:0; z-index:1; padding-block:6px; background:white; font-size:18px; text-align:center; }
+.weekCurrent button { width:44px; height:44px; color:var(--wine); background:#fff3f5; }
+.weekCurrent button:disabled { opacity:.4; }
+:root[dir=rtl] .weekCurrent .icon, :root[dir=rtl] .weekReview button > .icon { transform:scaleX(-1); }
+.weekQuestion { padding:11px 0 18px; border-top:1px solid var(--line); }
+#weekCheckin .weekQuestion h3 { margin:0; font-size:17px; }
+.weekValue { font-size:14px; color:var(--wine); font-weight:600; }
+.weekValue .icon { width:16px; height:16px; }
+.weekMoods,.weekPain { margin-top:12px; display:grid; gap:7px; grid-template-columns:repeat(5,minmax(0,1fr)); }
+.weekMoods button,.weekPain button {
+  border-radius:13px;
+  min-height:46px;
+  font-size:16px;
+  background:#eef5e5;
+  color:#4d3341;
+}
+.weekMoods button { flex-direction:column; padding:10px 0; gap:6px; font-size:14px; }
+.weekMoods .face { width:min(45px,10vw); height:auto; }
+.weekMoods button:nth-child(1) { background:#fff6da; }
+.weekMoods button:nth-child(2) { background:#fff0e4; }
+.weekMoods button:nth-child(4) { background:#edf6ff; }
+.weekMoods button:nth-child(5) { background:#f2ecff; }
+.weekPain { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.weekPain button:first-child { grid-column:span 2; background:#e9f5ef; }
+.weekPain button:nth-child(n+3) { background:#fff0cc; }
+.weekPain button:nth-child(n+5) { background:#ffdfca; }
+.weekPain button:nth-child(n+7) { background:#ffcdc1; }
+.weekPain button:nth-child(n+9) { background:#ffb5bd; }
+.weekQuestion button[aria-pressed=true] { color:white; background:#952044; box-shadow:inset 0 0 0 2px #791937; }
+.weekQuestion button:disabled { cursor:default; }
+.weekQuestion button:disabled:not([aria-pressed=true]) { background:#f6f1f3; color:#765d69; }
+.weekQuestion button:disabled:not([aria-pressed=true]) .face { filter:grayscale(1); opacity:.5; }
+.weekHint { display:block; }
+.weekPanel > p { margin:18px 0 12px; line-height:1.5; }
+.weekReview { display:grid; gap:8px; }
+.weekReview button {
+  justify-content:space-between;
+  text-align:start;
+  padding:12px 14px;
+  background:#fff8f8;
+  border:1px solid var(--line);
+  border-radius:16px;
+}
+.weekReview button > div > div { display:flex; flex-wrap:wrap; gap:5px 16px; margin-top:4px; }
+.weekReview span { display:flex; gap:5px; align-items:center; color:#644656; font-size:14px; }
+.weekReview .face { width:25px; height:25px; }
+.weekReview .icon { width:18px; color:var(--wine); flex:none; }
+#weekCheckin .end { align-items:center; }
+.weekCount { flex:1; }
+#weekCheckin .end .primary:disabled { background:#eee7ec; color:#735c69; }
+#weekCheckin .weekDiscard { background:#952044; }
+@media (max-width:780px) {
+  .entryShortcuts { margin-top:5px; }
+}
+@media (max-width:560px) {
+  dialog:has(> #weekCheckin) { width:100%; max-height:100dvh; border-radius:22px 22px 0 0; }
+  #weekCheckin .modalhead { padding:10px 17px; }
+  #weekCheckin .end { gap:8px; padding:11px 14px max(11px,env(safe-area-inset-bottom)); }
+  #weekCheckin .end button { padding:10px 14px; font-size:14px; min-height:44px; white-space:normal; }
+  .weekPanel { padding-inline:15px; }
+  .weekSummary { margin-inline:-15px; padding:11px 12px; }
+  .weekDates { gap:3px; margin-top:9px; }
+  .weekDates button { min-height:99px; padding:6px 0; border-radius:12px; }
+  .weekCurrent { font-size:16px; }
+  .weekMoods,.weekPain { gap:5px; }
+  .weekMoods button { font-size:13px; }
+}
+@media (max-width:365px) {
+  .entryShortcuts button { font-size:12px; }
+  #weekCheckin .end { flex-wrap:wrap; }
+  #weekCheckin .end .weekCount { flex-basis:100%; text-align:center; }
+  #weekCheckin .end button { flex:1; }
+}
+@media (forced-colors:active) {
+  .weekQuestion button[aria-pressed=true],.weekDates button[aria-pressed=true] { outline:3px solid Highlight; outline-offset:-3px; }
+  .weekDates .hasDraft i,.weekLegend i { forced-color-adjust:none; background:CanvasText; }
+}

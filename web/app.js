@@ -1,4 +1,5 @@
 import { listenDateSwipes } from './date-swipe.js';
+import { mountWeek, weekAction, weekBack, reviewWeek, applyWeek } from './week-checkin.js';
 import {
   add,
   analyze,
@@ -337,6 +338,9 @@ function currentEditor() {
 }
 
 function unsavedEntry() {
+  const form = dialog.open && dialog.querySelector('form');
+  const prior = pendingSave?.previous || form?.resolution?.draft.previous || form;
+  if (prior?.id==='weekCheckin') return prior.week.rows.some(row=>Object.keys(row.draft).length);
   const editor = currentEditor();
   return !!editor && draftChanges(editor).length > 0;
 }
@@ -603,7 +607,7 @@ for (const event of ['pointerdown', 'keydown', 'wheel'])
       // Repeated native dialog dismissals can send a non-cancelable cancel
       // event. Handle Escape before that default action can drop the draft.
       if (e.key === 'Escape' && dialog.open && !e.isComposing &&
-          (document.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #confirmedDelete') || unsavedEntry())) {
+          (document.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #weekCheckin, #confirmedDelete') || unsavedEntry())) {
         e.preventDefault();
         if (!busy && !e.repeat) {
           restartTimer();
@@ -629,6 +633,7 @@ const editors = new Set([
   'entryReview',
   'checkEntry',
   'pastAnswers',
+  'weekCheckin',
   'period',
   'flowDays',
   'addPeriods',
@@ -877,7 +882,18 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   }
 }
 
+function returnFromWeek(editor) {
+  restoreEditor(editor,'.weekOpen');
+  syncLocalDay();
+}
+
 function closeDialog() {
+  const week = $('#weekCheckin');
+  if (week) {
+    const editor = weekBack(week);
+    if (editor) returnFromWeek(editor);
+    return;
+  }
   const past = $('#pastAnswers');
   if (past) return restoreEditor(past.editor,'[data-do=pastAnswers]');
   const check = $('#checkEntry');
@@ -1285,6 +1301,11 @@ async function act(button) {
       if (!next || next !== value || !editor.reportValidity()) return;
       return submit(editor,next);
     }
+    case 'weekSelect':
+    case 'weekStep':
+    case 'weekAnswer':
+      return weekAction(button);
+    case 'openWeek':
     case 'pastAnswers':
     case 'checkEntry': {
       const editor = button.form;
@@ -1292,6 +1313,14 @@ async function act(button) {
       if (!editor.reportValidity()) return;
       if (editor.elements.date.value !== editor.entryDate) throw Error('Check the entry date.');
       if (action === 'checkEntry') return reviewEntry(editor);
+      if (action === 'openWeek') {
+        if (draftChanges(editor).length) {
+          editor.querySelector('.weekBlocked').hidden=false;
+          return;
+        }
+        show('Mood & pain','<div class="weekPanel"></div>','Review','weekCheckin');
+        return mountWeek($('#weekCheckin'),editor,data.days,today);
+      }
       show('Use past answers',pastView(editor.entryDate),'Review draft','pastAnswers');
       mountPastAnswers($('#pastAnswers'),editor,data.days,() => busy || cover.active);
       return updateDayNotice($('#pastAnswers'),editor);
@@ -1727,6 +1756,15 @@ async function submit(form, openDate) {
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
+  if (form.id === 'weekCheckin') {
+    const result = reviewWeek(form,todayKey());
+    if (result !== true) return result && returnFromWeek(result);
+    const next = structuredClone(data);
+    applyWeek(next,form.week.rows,todayKey());
+    form.inert = true;
+    try { return await saveEdit(next,'Mood and pain entries saved'); }
+    finally { form.inert = false; }
+  }
   if (form.id === 'pastAnswers') {
     const { editor } = form;
     if (editor.entryDate > today) throw Error('Choose a date through today.');

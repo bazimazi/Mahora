@@ -54,7 +54,7 @@ export function chosenAnswers(days, target, source, draft, original, ids) {
 export function offerPastAnswers(editor, days) {
   if (!earlierDays(days,editor.entryDate).some(day=>day.available)) return;
   const label = icon('clock') + '<span>' + t('Use past answers') + '</span>' + icon('right');
-  editor.querySelector('.entryWhen').insertAdjacentHTML('beforeend',
+  editor.querySelector('.entryShortcuts').insertAdjacentHTML('beforeend',
     btn('pastAnswers',label,'pastOpen','aria-haspopup="dialog"'));
 }
 

@@ -9,7 +9,7 @@ import { t, isFa, number, localize } from './language.js';
 import { pickerView, refreshSymptoms, revealSymptoms, searchSymptoms, setSymptomScope } from './symptom-picker.js';
 import { icon, face } from './icons.js';
 import { btn, esc } from './controls.js';
-import { canUndoMove, readEntry } from './draft.js';
+import { canUndoMove, changedFields, readEntry } from './draft.js';
 import { drop, paintReadings, updateAdvance } from './entry-readings.js';
 
 const minimum = '1900-01-01';
@@ -86,6 +86,11 @@ function when(state, d, field) {
     </div>
     <div id="entryMonth">${dateGrid(state,d,d)}</div>
     <div class="entryPrecise">${field('date','Jump to date',d)}</div>
+    <div class="entryShortcuts">
+      ${btn('openWeek',icon('Calendar')+'<span>'+t('Log several days')+'</span>','weekOpen',
+        `aria-haspopup="dialog" aria-label="${t('Log several days')} · ${t('Mood & pain')}"`)}
+    </div>
+    <small id="weekBlocked" class="weekBlocked" role="status" hidden>${t('Finish this entry before logging several days.')}</small>
   </div>`;
 }
 
@@ -224,6 +229,14 @@ function updateLabel(node, value) {
 
 export function updateEntry(form) {
   const draft = readEntry(form);
+  const week = form.querySelector('.weekOpen');
+  const changed = changedFields(form.initialEntry,draft).length>0;
+  if (changed) week.setAttribute('aria-describedby','weekBlocked');
+  else {
+    week.removeAttribute('aria-describedby');
+    form.querySelector('.weekBlocked').hidden=true;
+  }
+  week.title = t(changed ? 'Finish this entry before logging several days.' : 'Mood & pain');
   if (form.moveOrigin && !canUndoMove(form,draft)) {
     delete form.moveOrigin;
     form.querySelector('.moveNotice')?.remove();
