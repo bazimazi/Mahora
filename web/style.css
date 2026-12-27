@@ -221,6 +221,60 @@ label.importRow {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+#summary [hidden] {
+  display: none;
+}
+#formatHint {
+  margin: 7px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.report h4 {
+  color: var(--wine);
+  margin: 20px 0 5px;
+  font-size: 17px;
+}
+.visitTimeline {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0 0;
+}
+.timelineRow {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 0 16px;
+  padding-inline-start: 22px;
+  break-inside: avoid;
+}
+.timelineRow:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-block: 11px -10px;
+  inset-inline-start: 5px;
+  border-inline-start: 2px solid #efd5dc;
+}
+.timelineRow::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wine);
+  border: 2px solid var(--wine);
+}
+.timelineRow.spotting::after {
+  background: white;
+}
+.timelineRow b {
+  color: var(--wine);
+  font-size: 14px;
+}
+.timelineRow span {
+  font-size: 15px;
+}
 #preview .body {
   padding-bottom: 0;
 }

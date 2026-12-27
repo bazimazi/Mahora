@@ -876,23 +876,31 @@ function showImport(review = false) {
   mountTransfer(form, draft, review, () => busy || cover.active);
 }
 
+const reportFields = [
+  ['flow', 'Period flow and spotting'],
+  ['pain', 'Pain scores'],
+  ['symptoms', 'Symptoms'],
+  ['impact', 'Daily impact'],
+  ['mood', 'Mood'],
+  ['notes', 'Personal notes'],
+];
+
 function configureReport(previous) {
   const opts = previous?.options || { flow: true, pain: true, symptoms: true };
   const from = previous?.from || add(today, -89);
+  report = null;
   show(
     'Visit summary',
     `<p>Choose what to show at your appointment. You can review every line before saving a copy.</p>
     <div class="chips presets">${[30, 90, 180, 365].map((n) => btn('preset', n + ' days', 'chip', `value="${n}"`)).join('')}</div>
     <div class="dateRange">${field('from', 'From', from)}${field('to', 'Through', previous?.to || today)}</div>
+    <div><label>Summary format<select id="reportFormat" name="format" aria-describedby="formatHint">
+      <option value="daily">Daily entries</option>
+      <option value="overview">Overview</option>
+      <option value="timeline">Period timeline</option>
+    </select></label><p id="formatHint" aria-live="polite"></p></div>
     <fieldset class="include"><legend>Include in summary</legend>
-      ${[
-        ['flow', 'Period flow and spotting'],
-        ['pain', 'Pain scores'],
-        ['symptoms', 'Symptoms'],
-        ['impact', 'Daily impact'],
-        ['mood', 'Mood'],
-        ['notes', 'Personal notes'],
-      ]
+      ${reportFields
         .map(
           ([key, label]) =>
             `<label class="option"><input type="checkbox" name="${key}" ${opts[key] ? 'checked' : ''}>${label}</label>`,
@@ -904,6 +912,42 @@ function configureReport(previous) {
   );
   updatePresets();
   dialog.querySelector('.dateRange').oninput = updatePresets;
+  const form = $('#summary');
+  const { format, notes, flow } = form.elements;
+  format.value = opts.format || 'daily';
+  const help = {
+    daily: 'Show each selected entry by date. Personal notes are optional.',
+    overview: 'Show totals and the date range only. Individual entries and notes stay private.',
+    timeline: 'Show dates for period flow and spotting, with totals for other selections. Notes stay private.',
+  };
+  function updateFormat() {
+    notes.disabled = format.value !== 'daily';
+    if (notes.disabled) notes.checked = false;
+    notes.closest('label').hidden = notes.disabled;
+    const needsFlow = format.value === 'timeline' && !flow.checked;
+    form.querySelector('.primary').disabled = needsFlow;
+    $('#formatHint').textContent = t(needsFlow
+      ? 'Select period flow and spotting to create a timeline.' : help[format.value]);
+    form.querySelector('.error').textContent = '';
+  }
+  form.onchange = updateFormat;
+  updateFormat();
+}
+function previewReport(fields) {
+  const { from, to, ...options } = Object.fromEntries(fields);
+  if (!reportFields.some(([key]) => options[key])) throw Error('Select at least one category.');
+  const result = visitSummary(data, from, to, today, options);
+  if (!result.hasData)
+    throw Error('No entries match this range and selection. Try other dates or details.');
+  report = { from, to, options, result };
+  return show(
+    'Review summary',
+    `<p class="notice">The saved text file is unencrypted. Keep it private and share only with people you trust.${solar() ? ' <strong>Saved files use Gregorian dates.</strong>' : ''}</p>
+    ${summaryPreview(result)}
+    <div class="end">${btn('revise', 'Edit selection', 'secondary')}${btn('saveReport', 'Save text file', 'primary')}</div>`,
+    '',
+    'preview',
+  );
 }
 function updatePresets() {
   syncDates();
@@ -1351,6 +1395,7 @@ async function submit(form) {
   if (form.querySelector('.picker:not([hidden])'))
     throw Error('Choose “Use date” or close the date picker first.');
   const f = new FormData(form);
+  if (form.id === 'summary') return previewReport(f);
   if (form.id === 'revision') {
     if (!revision) throw Error('The journal changed. This action is no longer available.');
     return commit(applyRevision(data, revision), revision.redo ? 'Change redone' : 'Change undone',
@@ -1462,22 +1507,6 @@ async function submit(form) {
       return commit(next, 'Passphrase changed', await makeKey(password));
     case 'disable':
       return commit({ ...next, storage: 'plain' }, 'Protection disabled', null);
-    case 'summary': {
-      const { from, to, ...options } = Object.fromEntries(f);
-      if (!Object.keys(options).length) throw Error('Select at least one category.');
-      const result = visitSummary(data, from, to, today, options);
-      if (!result.rows.length)
-        throw Error('No entries match this range and selection. Try other dates or details.');
-      report = { from, to, options, result };
-      return show(
-        'Review summary',
-        `<p class="notice">The saved text file is unencrypted. Keep it private and share only with people you trust.</p>
-        ${summaryPreview(result)}
-        <div class="end">${btn('revise', 'Edit selection', 'secondary')}${btn('saveReport', 'Save text file', 'primary')}</div>`,
-        '',
-        'preview',
-      );
-    }
     case 'entry': {
       const chosen = (selector) =>
         [...form.querySelectorAll(selector + '[aria-pressed=true]')].map((b) => b.value);

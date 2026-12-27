@@ -1,5 +1,26 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Summary format': 'نوع خلاصه',
+  'Daily entries': 'ثبت‌های روزانه',
+  Overview: 'نمای کلی',
+  'Period timeline': 'جدول زمانی قاعدگی',
+  'Show each selected entry by date. Personal notes are optional.':
+    'موارد انتخابی به تفکیک تاریخ نمایش داده می‌شوند. افزودن یادداشت‌های شخصی اختیاری است.',
+  'Show totals and the date range only. Individual entries and notes stay private.':
+    'تنها آمار کلی و بازهٔ زمانی نمایش داده می‌شوند. جزئیات روزانه و یادداشت‌ها خصوصی می‌مانند.',
+  'Show dates for period flow and spotting, with totals for other selections. Notes stay private.':
+    'تاریخ‌های قاعدگی و لکه‌بینی و آمار کلی سایر موارد انتخابی نمایش داده می‌شوند. یادداشت‌ها خصوصی می‌مانند.',
+  'Select period flow and spotting to create a timeline.':
+    'برای ساخت جدول زمانی، خون‌ریزی قاعدگی و لکه‌بینی را انتخاب کنید.',
+  'Choose a summary format.': 'نوع خلاصه را انتخاب کنید.',
+  'No period flow or spotting in this range. Try other dates or choose Overview.':
+    'در این بازه قاعدگی یا لکه‌بینی ثبت نشده است. تاریخ‌ها را تغییر دهید یا نمای کلی را انتخاب کنید.',
+  'Only consecutive logged days within this range are grouped. A gap may mean a missing entry.':
+    'فقط روزهای پیاپی ثبت‌شده در این بازه با هم گروه‌بندی می‌شوند. فاصله ممکن است به دلیل ثبت نشدن یک روز باشد.',
+  'Days by flow': 'تعداد روزها به تفکیک میزان خون‌ریزی',
+  'Days by affected activity': 'تعداد روزها به تفکیک فعالیت مختل‌شده',
+  'Days with no symptoms': 'روزهای بدون علامت',
+  'Days by mood': 'تعداد روزها به تفکیک حال روحی',
   Undo: 'واگرد',
   Redo: 'انجام دوباره',
   'Undo last change': 'برگرداندن آخرین تغییر',
