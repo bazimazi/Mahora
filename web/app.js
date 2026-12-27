@@ -83,7 +83,8 @@ import {
   journal, journalOptions, journalResults, matchingDates, readJournalOptions, resultCount,
   journalMonths, monthBrowser,
 } from './journal.js';
-import { reminderService, reminderText, reminderKey } from './reminders.js';
+import { reminderService, reminderKey, sameReminder } from './reminders.js';
+import { reminderView, mountReminder } from './reminder-view.js';
 import { icon } from './icons.js';
 import { visitSummary, summaryPreview, summaryText } from './summary.js';
 import { readBackup, describeBackup } from './recovery.js';
@@ -180,6 +181,7 @@ const render = (reuseStats = false) => {
   const emptyCharts=$('.emptyCharts');
   if (page!=='Insights') delete filters.chart;
   root.innerHTML = view(state());
+  syncReminderBell();
   const records = $('.cycleRecords');
   if (records) {
     records.ontoggle = () => {
@@ -431,33 +433,18 @@ function period(d) {
   form.initialDates = [form.elements.start.value, form.elements.end.value, form.elements.usual.value];
   mountPeriodCalendar(form, state(), syncDates, () => busy || cover.active);
 }
+let reminderActive = !!reminders.read();
+function syncReminderBell(refresh = false) {
+  if (refresh) reminderActive = !!reminders.read();
+  const bell = $('header [data-do=reminder]');
+  if (!bell) return;
+  bell.classList.toggle('scheduled',reminderActive);
+  bell.setAttribute('aria-description',t(reminderActive ? 'Reminder enabled' : 'Off'));
+}
 function configureReminder() {
-  const plan = reminders.read(),
-    enabled = !!plan;
-  const delivery = {
-    android: 'Android can show this reminder even when Mahora is closed. Battery settings may delay it.',
-    windows:
-      'Keep Mahora running, even if minimized. Closing the window stops reminders until you reopen it.',
-    web: 'Keep this tab open. Sleeping tabs may delay reminders. In-app reminders appear when the tab is visible.',
-  }[reminders.mode];
-  show(
-    'Daily reminder',
-    `<label class="option dailyToggle"><input name="enabled" type="checkbox" ${enabled ? 'checked' : ''}>Remind me to check in</label>
-    <div class="reminderSample">${icon('bell')}<div><b>Mahora</b><span>${reminderText}</span></div></div>
-    <label>Local time<input name="time" type="time" value="${plan?.time || '20:00'}" required></label>
-    ${reminders.mode === 'web' && reminders.supportsSystem ? `<label class="option"><input type="checkbox" name="system" ${plan?.system ? 'checked' : ''}>Use browser notifications</label>` : ''}
-    ${plan?.blocked ? '<p class="notice">Notifications are blocked in Android settings.</p>' : ''}
-    <p>${delivery}</p>
-    <small>The schedule and delivery status stay on this device, outside your journal and backups. Alerts may show the app name. They never include health details.</small>`,
-    'Save reminder',
-    'reminder',
-  );
-  const { enabled: toggle, time, system } = $('#reminder').elements;
-  toggle.onchange = () => {
-    time.disabled = !toggle.checked;
-    if (system) system.disabled = !toggle.checked;
-  };
-  toggle.onchange();
+  const plan = reminders.read();
+  show('Check-in reminder', reminderView(reminders,plan,firstWeekday(data)), 'Save reminder', 'reminder');
+  mountReminder($('#reminder'),reminders,plan);
 }
 function settings() {
   const panel = settingsView({data, stats, policy, encrypted:!!secret, version}, cycleLengthField('Leave blank if unknown'));
@@ -1955,11 +1942,19 @@ async function submit(form, openDate) {
     return;
   }
   if (form.id === 'reminder') {
-    const time = f.has('enabled') ? f.get('time') : '';
-    await reminders.save(time, reminders.mode !== 'web' || f.has('system'));
+    const plan = form.readReminder();
+    if (sameReminder(form.originalReminder,plan)) return dialog.close();
+    if (plan && !plan.time) throw Error('Choose a valid local time.');
+    form.inert = true;
+    try {
+      await reminders.save(plan?.time || '', !!plan?.system, plan?.days, form.originalReminder);
+    } finally {
+      form.inert = false;
+    }
+    syncReminderBell(true);
     alertBox.hidden = true;
     dialog.close();
-    notify(time ? 'Daily reminder saved' : 'Reminder off');
+    notify(plan ? 'Reminder saved' : 'Reminder off');
     return;
   }
   const password = f.get('password');
@@ -2066,6 +2061,7 @@ async function submit(form, openDate) {
       page = 'Today';
       go(today);
       await reminders.save('', false);
+      syncReminderBell(true);
       alertBox.hidden = true;
       filters = { weeks: 8, focus: '', week: null };
       return commit(null, 'Local data erased', null);
@@ -2272,7 +2268,11 @@ window.addEventListener('storage', (e) => {
     restartTimer(true);
     checkExpiry();
   }
-  if (e.key === reminderKey && !e.newValue) alertBox.hidden = true;
+  if (e.key === reminderKey || e.key === null) {
+    syncReminderBell(true);
+    if (!e.newValue) alertBox.hidden = true;
+    $('#reminder')?.refreshReminder?.();
+  }
   if (e.key === key || e.key === null) refreshFromStorage();
 });
 function updateDayNotice(form, editor) {
@@ -2330,6 +2330,7 @@ function syncLocalDay() {
 }
 
 function refreshDate() {
+  $('#reminder')?.refreshReminder?.();
   if (!checkExpiry() && !busy && !cover.active) syncLocalDay();
 }
 function scheduleDateCheck() {

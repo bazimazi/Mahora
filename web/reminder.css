@@ -1,0 +1,79 @@
+header [data-do=reminder].scheduled { position:relative; }
+header [data-do=reminder].scheduled::after {
+  content:""; position:absolute; inset-inline-end:4px; top:4px; width:8px; height:8px;
+  background:#26725b; border:2px solid white; border-radius:50%;
+}
+#reminder [hidden] { display:none; }
+#reminder .body { grid-template-columns:minmax(0,1fr); gap:16px; }
+#reminder .dailyToggle {
+  display:flex; align-items:center; gap:13px; padding:15px; background:#faf6f5; border-radius:18px; cursor:pointer;
+}
+#reminder .dailyToggle:has(:checked) { background:#faeef2; }
+#reminder .dailyToggle > .icon { width:27px; height:27px; color:var(--wine); flex:none; }
+#reminder .dailyToggle b { display:block; font-size:16px; line-height:1.45; }
+.reminderStatus { font-size:14px; font-weight:400; margin-top:3px; color:#674753; display:block; line-height:1.55; }
+#reminder .dailyToggle input {
+  appearance:none; padding:3px; margin:0; margin-inline-start:auto; border:0;
+  background:#86737d; width:47px; height:28px; border-radius:16px; cursor:pointer;
+}
+#reminder .dailyToggle input::before {
+  content:""; display:block; background:white; border-radius:50%; width:22px; height:22px;
+}
+#reminder .dailyToggle input:checked { background:var(--wine); }
+#reminder .dailyToggle input:checked::before { margin-inline-start:auto; }
+.scheduleOptions { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
+.reminderTime,.repeatBlock summary { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.reminderTime input { width:auto; min-width:140px; min-height:46px; font-weight:550; color:#562434; }
+.repeatBlock { border-top:1px solid var(--line); padding-top:5px; }
+.repeatBlock summary { min-height:44px; font-size:15px; list-style:none; cursor:pointer; }
+.repeatBlock summary::-webkit-details-marker { display:none; }
+.repeatBlock summary .icon { width:17px; height:17px; flex:none; transform:rotate(90deg); color:var(--wine); }
+.repeatBlock[open] summary .icon { transform:rotate(-90deg); }
+.repeatLabel,.selectEveryDay { font-size:14px; color:var(--wine); margin-inline-start:auto; }
+.selectEveryDay { display:flex; min-height:44px; text-decoration:underline; text-underline-offset:3px; }
+.repeatLabel { text-align:end; }
+.repeatBlock[open] .repeatDays { margin-top:5px; }
+.repeatBlock[open]:has(.selectEveryDay:not([hidden])) { margin-bottom:-10px; }
+#reminder :is(label,button,summary) { -webkit-tap-highlight-color:transparent; }
+.repeatDays { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:7px; }
+.repeatDay {
+  min-height:54px; flex-direction:column; gap:2px; padding:6px 0; font-size:15px;
+  border:1px solid #d5c7ce; border-radius:16px; color:#66545c; font-weight:600;
+}
+.repeatDay .icon { width:15px; height:15px; stroke-width:2.5; }
+.repeatDay[aria-pressed=false] .icon { visibility:hidden; }
+.repeatDay[aria-pressed=true] { border-color:#c9718a; background:#fcebf0; color:#962141; }
+.reminderDelivery { padding-top:10px; border-top:1px solid var(--line); }
+#reminder .option { cursor:pointer; font-weight:600; min-height:44px; }
+#reminder .option input { margin:0; }
+#reminder .deliveryHint,.reminderHelp small { display:block; font-size:14px; line-height:1.55; }
+#reminder .deliveryHint.blocked { color:#9b203e; font-weight:550; }
+#reminder .reminderSample { gap:11px; padding:14px; background:#f7f5fa; }
+#reminder .reminderSample .icon { flex:none; background:#ebe4f6; color:#684797; }
+#reminder .reminderSample b { font-size:15px; }
+#reminder .reminderSample span { color:#554955; font-size:14px; line-height:1.5; }
+#reminder .reminderSample bdi { margin-inline-start:auto; font-size:14px; color:#644e61; }
+.reminderHelp summary { padding-block:11px; color:var(--wine); min-height:44px; font-weight:550; font-size:15px; cursor:pointer; }
+.reminderHelp small { margin-bottom:10px; }
+#reminder .end button { min-width:0; }
+#reminder .end .primary { flex:1; }
+#reminder .end .primary:disabled { opacity:.55; cursor:default; }
+@media(max-width:450px) {
+  #reminder .dailyToggle { padding:13px; gap:9px; }
+  #reminder .dailyToggle > .icon { width:23px; }
+  .repeatDays { gap:5px; }
+  #reminder .end button { padding-inline:10px; }
+  #reminder .reminderSample { gap:8px; padding:12px; }
+  #reminder .body,.scheduleOptions { gap:10px; }
+}
+@media(max-width:365px) {
+  #reminder .dailyToggle > .icon { display:none; }
+  .repeatDays { gap:4px; }
+  .repeatDay { border-radius:12px; font-size:14px; }
+  #reminder .end button { font-size:14px; }
+}
+@media(forced-colors:active) {
+  #reminder .dailyToggle input { appearance:auto; }
+  #reminder .dailyToggle input::before { display:none; }
+  .repeatDay[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-3px; }
+}

@@ -1,5 +1,34 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Check-in reminder': 'یادآور ثبت روزانه',
+  'Reminder enabled': 'یادآور روشن است',
+  'Reminder saved': 'یادآور ذخیره شد',
+  'Next reminder': 'یادآور بعدی',
+  Off: 'خاموش',
+  Tomorrow: 'فردا',
+  Repeat: 'تکرار',
+  'Every day': 'هر روز',
+  'Select all days': 'انتخاب همهٔ روزها',
+  'Choose at least one day.': 'حداقل یک روز را انتخاب کنید.',
+  'Use Windows notifications': 'استفاده از اعلان‌های ویندوز',
+  'Confirm below to stop reminders': 'برای توقف، خاموش کردن را تأیید کنید',
+  'Turn off reminder': 'خاموش کردن یادآور',
+  'Privacy & delivery': 'حریم خصوصی و نحوهٔ ارسال',
+  'Reminders are independent of your entries. Logging early does not cancel an alert.':
+    'یادآورها مستقل از ثبت‌های شما هستند. ثبت زودتر از موعد، یادآور را لغو نمی‌کند.',
+  'Only inside Mahora while it’s open and visible.': 'فقط داخل ماهورا، وقتی برنامه باز و روی صفحه است.',
+  'Android can notify you even when Mahora is closed.': 'اندروید حتی وقتی ماهورا بسته است می‌تواند اعلان بفرستد.',
+  'Keep Mahora open, even if minimized.': 'ماهورا را باز نگه دارید. می‌توانید پنجره را کوچک کنید.',
+  'Browser alerts are blocked. You can still use in-app reminders.':
+    'اعلان‌های مرورگر مسدود شده‌اند. می‌توانید از یادآور درون برنامه استفاده کنید.',
+  'Keep a Mahora tab open. Browser permission is required.':
+    'یک برگهٔ ماهورا را باز نگه دارید. اجازهٔ مرورگر لازم است.',
+  'The reminder changed in another window. Close and reopen to review it.':
+    'یادآور در پنجره‌ای دیگر تغییر کرد. برای بررسی، این پنجره را ببندید و دوباره باز کنید.',
+  Tuesday: 'سه‌شنبه',
+  Wednesday: 'چهارشنبه',
+  Thursday: 'پنجشنبه',
+  Friday: 'جمعه',
   'Change mood': 'تغییر حال روحی',
   'Choose the same mood again to clear it.': 'برای پاک کردن، همان حال روحی را دوباره انتخاب کنید.',
   'Add pain': 'ثبت درد',

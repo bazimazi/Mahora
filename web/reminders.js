@@ -1,21 +1,40 @@
-import { todayKey, add } from './model.js';
+import { todayKey, add, dateOf } from './model.js';
 import { isFa, t } from './language.js';
 
 // Keep device-specific reminders separate from the health vault and backups.
 // This module never needs to know whether a record exists or the vault is locked.
 export const reminderKey = 'mahora-reminder-v1';
 export const reminderText = 'Time for a check-in';
+// Sunday is bit 0, Saturday is bit 6. The display order is independent.
+export const everyDay = 127;
+export function sameReminder(a,b) {
+  return a?.time === b?.time && a?.system === b?.system && a?.days === b?.days;
+}
+export const validDays = days => Number.isInteger(days) && days > 0 && days <= everyDay;
+export const selectedDay = (days, date) => validDays(days) && !!(days & (1 << dateOf(date).getUTCDay()));
 export const validTime = (time) => typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
 const clock = (now) =>
   String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-export function schedule(time, system, now) {
+export function schedule(time, system, now, days = everyDay) {
   if (!validTime(time)) throw Error('Choose a valid local time.');
+  if (!validDays(days)) throw Error('Choose at least one day.');
   const from = add(todayKey(now), time > clock(now) ? 0 : 1);
-  return { time, from, system };
+  return { time, from, system, days };
 }
 export function due(plan, now) {
   const day = todayKey(now);
-  return validTime(plan?.time) && plan.from <= day && plan.sent !== day && plan.time <= clock(now);
+  return validTime(plan?.time) && plan.from <= day && plan.sent !== day && plan.time <= clock(now)
+    && selectedDay(plan.days === undefined ? everyDay : plan.days, day);
+}
+
+// Preview the next local date for a proposed schedule. The device may delay
+// delivery. Rescheduling after a check-in alert never sends twice that day.
+export function nextReminderDate(time, days, now, sent) {
+  const { from } = schedule(time, false, now, days);
+  for (let offset=0; offset<=7; offset++) {
+    const date = add(from,offset);
+    if (date !== sent && selectedDay(days,date)) return date;
+  }
 }
 
 export function reminderService(onMessage) {
@@ -30,11 +49,15 @@ export function reminderService(onMessage) {
   function read() {
     if (android) {
       const time = android.time();
-      return validTime(time) ? { time, system: true, blocked: !android.allowed() } : null;
+      if (!validTime(time)) return null;
+      return { time, system:true, days:android.days(), blocked:!android.allowed(),
+        sent:android.sentToday() ? todayKey() : undefined };
     }
     try {
       const plan = JSON.parse(localStorage.getItem(reminderKey));
-      return validTime(plan?.time) ? plan : null;
+      if (!validTime(plan?.time)) return null;
+      if (plan.days === undefined) plan.days = everyDay;
+      return validDays(plan.days) ? plan : null;
     } catch {
       return null;
     }
@@ -84,26 +107,31 @@ export function reminderService(onMessage) {
     }
   }
 
-  async function save(time, system) {
+  async function save(time, system, days = everyDay, original) {
     if (time && !validTime(time)) throw Error('Choose a valid local time.');
+    if (time && !validDays(days)) throw Error('Choose at least one day.');
+    function checkDraft() {
+      if (original !== undefined && !sameReminder(original,read()))
+        throw Error('The reminder changed in another window. Close and reopen to review it.');
+    }
+    checkDraft();
     if (time && (system || android)) await allow();
+    checkDraft();
     if (android) {
-      if (!android.setTime(time)) throw Error('Android could not update the reminder. Try again.');
+      if (!android.setSchedule(time,days)) throw Error('Android could not update the reminder. Try again.');
     } else if (time) {
-      const plan = schedule(time, system, new Date());
+      const plan = schedule(time, system, new Date(), days);
       const previous = read();
       if (previous?.sent === todayKey()) plan.sent = previous.sent;
       localStorage.setItem(reminderKey, JSON.stringify(plan));
-    } else {
-      localStorage.removeItem(reminderKey);
-      if (!windows && navigator.serviceWorker) {
-        try {
-          const worker = await navigator.serviceWorker.getRegistration();
-          const active = await worker?.getNotifications({ tag: 'mahora-check-in' });
-          for (const item of active || []) item.close();
-        } catch {
-          /* The browser may have revoked permission. */
-        }
+    } else localStorage.removeItem(reminderKey);
+    if (!android && !windows && (!time || !system) && navigator.serviceWorker) {
+      try {
+        const worker = await navigator.serviceWorker.getRegistration();
+        const active = await worker?.getNotifications({ tag: 'mahora-check-in' });
+        for (const item of active || []) item.close();
+      } catch {
+        /* The browser may have revoked permission. */
       }
     }
   }
