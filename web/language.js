@@ -1,5 +1,14 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Flow & spotting': 'خون‌ریزی و لکه‌بینی',
+  'Show the selected details day by day.': 'موارد انتخابی را به تفکیک روز ببینید.',
+  'No notes in this date range.': 'در این بازه یادداشتی نیست.',
+  'No personal notes included': 'بدون یادداشت شخصی',
+  'Choose notes to include': 'یادداشت‌های دلخواه را انتخاب کنید',
+  'Select all notes': 'انتخاب همهٔ یادداشت‌ها',
+  'View file text': 'نمایش متن فایل',
+  'View summary': 'نمایش خلاصه',
+  'The text file is unencrypted. Keep it private.': 'فایل متنی رمزگذاری نشده است. آن را خصوصی نگه دارید.',
   'What’s in the file?': 'داخل فایل چیست؟',
   'All saved entries, including notes, and your cycle and calendar settings. Reminders and unsaved drafts stay on this device.':
     'همهٔ ثبت‌ها، از جمله یادداشت‌ها، و تنظیمات چرخه و تقویم. یادآورها و پیش‌نویس‌های ذخیره‌نشده روی همین دستگاه می‌مانند.',

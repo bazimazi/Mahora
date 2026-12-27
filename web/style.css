@@ -262,15 +262,6 @@ label.importRow {
 .timelineRow span {
   font-size: 15px;
 }
-#preview .body {
-  padding-bottom: 0;
-}
-#preview .body .end {
-  padding: 14px 0;
-}
-#preview .body .end button {
-  flex: 1;
-}
 #summary .presets {
   margin: 0;
 }

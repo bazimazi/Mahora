@@ -86,7 +86,7 @@ import {
 import { reminderService, reminderKey, sameReminder } from './reminders.js';
 import { reminderView, mountReminder } from './reminder-view.js';
 import { icon } from './icons.js';
-import { visitSummary, summaryPreview, summaryText } from './summary.js';
+import { visitView, mountVisit, prepareVisit, visitPreview, mountPreview } from './visit-view.js';
 import { readBackup, describeBackup } from './recovery.js';
 import { exportView, openFileView, mountFilePicker, verifiedView, restoreView, mountRestore, confirmed } from './backup-view.js';
 import {
@@ -1029,87 +1029,16 @@ function showImport(review = false) {
   mountTransfer(form, draft, review, () => busy || cover.active);
 }
 
-const reportFields = [
-  ['flow', 'Period flow and spotting'],
-  ['pain', 'Pain scores'],
-  ['symptoms', 'Symptoms'],
-  ['impact', 'Daily impact'],
-  ['mood', 'Mood'],
-  ['notes', 'Personal notes'],
-];
-
 function configureReport(previous) {
-  const opts = previous?.options || { flow: true, pain: true, symptoms: true };
-  const from = previous?.from || add(today, -89);
   report = null;
-  show(
-    'Visit summary',
-    `<p>Choose what to show at your appointment. You can review every line before saving a copy.</p>
-    <div class="chips presets">${[30, 90, 180, 365].map((n) => btn('preset', n + ' days', 'chip', `value="${n}"`)).join('')}</div>
-    <div class="dateRange">${field('from', 'From', from)}${field('to', 'Through', previous?.to || today)}</div>
-    <div><label>Summary format<select id="reportFormat" name="format" aria-describedby="formatHint">
-      <option value="daily">Daily entries</option>
-      <option value="overview">Overview</option>
-      <option value="timeline">Period timeline</option>
-    </select></label><p id="formatHint" aria-live="polite"></p></div>
-    <fieldset class="include"><legend>Include in summary</legend>
-      ${reportFields
-        .map(
-          ([key, label]) =>
-            `<label class="option"><input type="checkbox" name="${key}" ${opts[key] ? 'checked' : ''}>${label}</label>`,
-        )
-        .join('')}
-    </fieldset>`,
-    'Preview summary',
-    'summary',
-  );
-  updatePresets();
-  dialog.querySelector('.dateRange').oninput = updatePresets;
-  const form = $('#summary');
-  const { format, notes, flow } = form.elements;
-  format.value = opts.format || 'daily';
-  const help = {
-    daily: 'Show each selected entry by date. Personal notes are optional.',
-    overview: 'Show totals and the date range only. Individual entries and notes stay private.',
-    timeline: 'Show dates for period flow and spotting, with totals for other selections. Notes stay private.',
-  };
-  function updateFormat() {
-    notes.disabled = format.value !== 'daily';
-    if (notes.disabled) notes.checked = false;
-    notes.closest('label').hidden = notes.disabled;
-    const needsFlow = format.value === 'timeline' && !flow.checked;
-    form.querySelector('.primary').disabled = needsFlow;
-    $('#formatHint').textContent = t(needsFlow
-      ? 'Select period flow and spotting to create a timeline.' : help[format.value]);
-    form.querySelector('.error').textContent = '';
-  }
-  form.onchange = updateFormat;
-  updateFormat();
+  show('Visit summary',visitView(previous,today,field),'Preview summary','summary');
+  mountVisit($('#summary'),data,today,previous);
 }
-function previewReport(fields) {
-  const { from, to, ...options } = Object.fromEntries(fields);
-  if (!reportFields.some(([key]) => options[key])) throw Error('Select at least one category.');
-  const result = visitSummary(data, from, to, today, options);
-  if (!result.hasData)
-    throw Error('No entries match this range and selection. Try other dates or details.');
-  report = { from, to, options, result };
-  return show(
-    'Review summary',
-    `<p class="notice">The saved text file is unencrypted. Keep it private and share only with people you trust.${solar() ? ' <strong>Saved files use Gregorian dates.</strong>' : ''}</p>
-    ${summaryPreview(result)}
-    <div class="end">${btn('revise', 'Edit selection', 'secondary')}${btn('saveReport', 'Save text file', 'primary')}</div>`,
-    '',
-    'preview',
-  );
-}
-function updatePresets() {
-  syncDates();
-  const { from, to } = $('#summary').elements;
-  for (const b of dialog.querySelectorAll('.presets button'))
-    b.setAttribute(
-      'aria-pressed',
-      String(to.value === today && from.value === add(today, 1 - Number(b.value))),
-    );
+
+function previewReport(form,fields) {
+  report = prepareVisit(form,fields,data,today);
+  show('Review summary',visitPreview(report),'','preview');
+  mountPreview($('#preview'),report.text);
 }
 
 const currentPass = passwordField('current', 'Current passphrase');
@@ -1324,7 +1253,6 @@ async function act(button) {
       dialog.querySelector('.error').textContent = '';
       input.dispatchEvent(new Event('change', { bubbles: true }));
       syncDates();
-      if ($('#summary')) updatePresets();
       return;
     }
     case 'reminder':
@@ -1696,10 +1624,12 @@ async function act(button) {
       const { from, to } = $('#summary').elements;
       from.value = add(today, 1 - Number(value));
       to.value = today;
-      return updatePresets();
+      for (const picker of button.form.querySelectorAll('.picker')) picker.hidden = true;
+      syncDates();
+      return button.form.refreshVisit();
     }
     case 'saveReport':
-      return download(summaryText(report.result), true);
+      return download(report.text, true);
     case 'choose':
       return toggle(button);
     case 'mood': {
@@ -1849,7 +1779,7 @@ async function submit(form, openDate) {
     restoreEditor(editor,'.end .primary');
     return submit(editor,destination);
   }
-  if (form.id === 'summary') return previewReport(f);
+  if (form.id === 'summary') return previewReport(form,f);
   if (form.id === 'revision') {
     if (!revision) throw Error('The journal changed. This action is no longer available.');
     return commit(applyRevision(data, revision), revision.redo ? 'Change redone' : 'Change undone',

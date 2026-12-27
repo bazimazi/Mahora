@@ -87,7 +87,8 @@ export function visitSummary(data, from, to, today, options) {
       if (daily) parts.push(t('Mood') + ': ' + t(day.mood));
       else count(moods, day.mood);
     }
-    const note = daily && options.notes ? day.note : undefined;
+    const note = daily && options.notes && (options.noteDates === undefined || options.noteDates.has(d))
+      ? day.note : undefined;
     if (parts.length || note) rows.push({ date: d, description: parts.join(' · '), note });
   }
   if (format === 'timeline' && !runs.length)
