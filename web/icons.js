@@ -1,4 +1,5 @@
 const paths = {
+  bell: 'M5 10a7 7 0 0 1 14 0q0 4 2 6v1H3v-1q2-2 2-6ZM10 20q2 3 4 0M12 2v1',
   Today: 'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z',
   Calendar:
     'M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3M7 3v4m10-4v4M3 10h18M8 14h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1',

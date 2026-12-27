@@ -75,9 +75,8 @@ export function validate(data) {
 }
 
 export function setDay(data, key, day) {
-  const clean = Object.fromEntries(
-    Object.entries(day).filter(([, v]) => v != null && v !== '' && (!Array.isArray(v) || v.length)),
-  );
+  // An explicit empty symptom list records a symptom-free check-in.
+  const clean = Object.fromEntries(Object.entries(day).filter(([, v]) => v != null && v !== ''));
   if (Object.keys(clean).length) data.days[key] = clean;
   else delete data.days[key];
 }

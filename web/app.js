@@ -11,7 +11,20 @@ import {
   validate,
 } from './model.js';
 import { makeKey, openVault, seal } from './vault.js';
-import { brand, btn, care, esc, fmt, history, method, moodRow, tool, view } from './views.js';
+import {
+  brand,
+  btn,
+  care,
+  esc,
+  fmt,
+  history,
+  method,
+  moodRow,
+  tool,
+  view,
+  patternView,
+} from './views.js';
+import { reminderService, reminderText, reminderKey } from './reminders.js';
 import { icon } from './icons.js';
 import { visitSummary, summaryPreview, summaryText } from './summary.js';
 import { readBackup, describeBackup } from './recovery.js';
@@ -20,6 +33,16 @@ const $ = (selector) => document.querySelector(selector);
 const root = $('#root'),
   dialog = $('dialog');
 const key = 'mahora-v1';
+const alertBox = $('#checkinAlert');
+const reminders = reminderService((message) => {
+  alertBox.innerHTML =
+    icon('bell') +
+    `<span>${message}</span>` +
+    btn('openCheckin', 'Open', 'link') +
+    tool('dismiss', 'close', 'Dismiss reminder');
+  alertBox.hidden = false;
+});
+let filters = { weeks: 8, focus: '', week: null };
 let pendingSave, pendingRestore, report;
 let snapshot,
   data,
@@ -34,7 +57,7 @@ let today = todayKey(),
   selected = today,
   month = today.slice(0, 7),
   page = 'Today';
-const state = () => ({ today, selected, month, page, data, stats, secret });
+const state = () => ({ today, selected, month, page, data, stats, secret, filters });
 const current = () => (page === 'Calendar' ? selected : today);
 const go = (d) => {
   selected = d;
@@ -83,7 +106,7 @@ function entry(d, focus) {
     ${field('date', 'Date', d)}
     <section id="flow"><h3>Flow</h3>${choices('flow', flows)}<small>Choose Period for unspecified flow. Spotting won’t start a cycle.</small></section>
     <section><h3>Mood</h3>${moodRow(day.mood)}</section>
-    <section id="symptoms"><h3>Symptoms</h3>${choices('symptoms', symptoms)}</section>
+    <section id="symptoms"><h3>Symptoms</h3>${btn('none', 'No symptoms', 'chip', `aria-pressed="${day.symptoms?.length === 0}"`)}${choices('symptoms', symptoms)}</section>
     <section id="pain"><h3>Pain level</h3>${choices(
       'pain',
       Array.from({ length: 11 }, (_, i) => i),
@@ -148,6 +171,34 @@ function period(d) {
   };
   update();
 }
+function configureReminder() {
+  const plan = reminders.read(),
+    enabled = !!plan;
+  const delivery = {
+    android: 'Android can show this reminder even when Mahora is closed. Battery settings may delay it.',
+    windows:
+      'Keep Mahora running, even if minimized. Closing the window stops reminders until you reopen it.',
+    web: 'Keep this tab open. Sleeping tabs may delay reminders. In-app reminders appear when the tab is visible.',
+  }[reminders.mode];
+  show(
+    'Daily reminder',
+    `<label class="option dailyToggle"><input name="enabled" type="checkbox" ${enabled ? 'checked' : ''}>Remind me to check in</label>
+    <div class="reminderSample">${icon('bell')}<div><b>Mahora</b><span>${reminderText}</span></div></div>
+    <label>Local time<input name="time" type="time" value="${plan?.time || '20:00'}" required></label>
+    ${reminders.mode === 'web' && reminders.supportsSystem ? `<label class="option"><input type="checkbox" name="system" ${plan?.system ? 'checked' : ''}>Use browser notifications</label>` : ''}
+    ${plan?.blocked ? '<p class="notice">Notifications are blocked in Android settings.</p>' : ''}
+    <p>${delivery}</p>
+    <small>The schedule and delivery status stay on this device, outside your journal and backups. Alerts may show the app name. They never include health details.</small>`,
+    'Save reminder',
+    'reminder',
+  );
+  const { enabled: toggle, time, system } = $('#reminder').elements;
+  toggle.onchange = () => {
+    time.disabled = !toggle.checked;
+    if (system) system.disabled = !toggle.checked;
+  };
+  toggle.onchange();
+}
 function settings() {
   const option = (name, label) =>
     `<label class="option"><input name="${name}" type="checkbox" ${data[name] ? 'checked' : ''}>${label}</label>`;
@@ -172,6 +223,7 @@ const confirmAction = (title, message, action, value = '') =>
     `<p>${message}</p><div class="end">${btn('close', 'Cancel', 'secondary')}${btn(action, title, 'primary', `value="${value}"`)}</div>`,
   );
 function locked() {
+  filters = { weeks: 8, focus: '', week: null };
   clearTimeout(idle);
   pendingSave = pendingRestore = report = null;
   $('#toast').textContent = '';
@@ -294,7 +346,7 @@ function reviewBackup(result) {
             .join('')}</div>`
         : '<p>Current records are locked or unreadable. A comparison is unavailable.</p>'
     }
-    <p>Restoring replaces <strong>all records and settings</strong> in this profile. The backup passphrase will become your app lock.</p>
+    <p>Restoring replaces <strong>all records and cycle settings</strong>. The backup passphrase becomes your app lock. This device’s reminder stays unchanged.</p>
     ${snapshot ? '<label>Type REPLACE to continue<input required name="confirmation" pattern="REPLACE" spellcheck="false"></label>' : '<label class="option"><input type="checkbox" required>Use this backup on this device</label>'}`,
     'Restore backup',
     'applyRestore',
@@ -342,7 +394,9 @@ const currentPass =
   '<label>Current passphrase<input name="current" type="password" required autocomplete="current-password"></label>';
 function toggle(button) {
   const on = button.getAttribute('aria-pressed') === 'true';
-  if (button.name !== 'symptoms') {
+  if (button.name === 'symptoms') {
+    $('#symptoms [data-do=none]').setAttribute('aria-pressed', 'false');
+  } else {
     const group = button.closest('.chips,.moods');
     group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   }
@@ -353,6 +407,28 @@ async function act(button) {
   const action = button.dataset.do,
     value = button.value;
   switch (action) {
+    case 'reminder':
+      return configureReminder();
+    case 'dismiss':
+      alertBox.hidden = true;
+      return;
+    case 'openCheckin':
+      alertBox.hidden = true;
+      if (data) return entry(todayKey());
+      $('#unlock input')?.focus();
+      return;
+    case 'none': {
+      const on = button.getAttribute('aria-pressed') === 'true';
+      for (const b of dialog.querySelectorAll('[name=symptoms]'))
+        b.setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-pressed', String(!on));
+      return;
+    }
+    case 'week':
+      filters.week = Number(value);
+      $('#patterns').innerHTML = patternView(state());
+      document.querySelector('#patterns [aria-pressed=true]')?.focus({ preventScroll: true });
+      return;
     case 'page':
       page = value;
       go(today);
@@ -494,6 +570,14 @@ async function act(button) {
 
 async function submit(form) {
   const f = new FormData(form);
+  if (form.id === 'reminder') {
+    const time = f.has('enabled') ? f.get('time') : '';
+    await reminders.save(time, reminders.mode !== 'web' || f.has('system'));
+    alertBox.hidden = true;
+    dialog.close();
+    notify(time ? 'Daily reminder saved' : 'Reminder off');
+    return;
+  }
   const password = f.get('password');
   if (f.has('repeat') && password !== f.get('repeat')) throw Error('The passphrases do not match.');
   if (f.has('current')) {
@@ -531,12 +615,14 @@ async function submit(form) {
       const chosen = (selector) =>
         [...form.querySelectorAll(selector + '[aria-pressed=true]')].map((b) => b.value);
       const [pain] = chosen('[name=pain]');
+      const selectedSymptoms = chosen('[name=symptoms]');
       const d = f.get('date');
       if (!valid(d) || d > today) throw Error('Check the entry date.');
       setDay(next, d, {
         mood: chosen('.mood')[0],
         flow: chosen('[name=flow]')[0],
-        symptoms: chosen('[name=symptoms]'),
+        symptoms:
+          selectedSymptoms.length || chosen('[data-do=none]').length ? selectedSymptoms : undefined,
         pain: pain == null ? null : Number(pain),
         note: f.get('note').trim(),
       });
@@ -561,6 +647,9 @@ async function submit(form) {
     case 'erase':
       page = 'Today';
       go(today);
+      await reminders.save('', false);
+      alertBox.hidden = true;
+      filters = { weeks: 8, focus: '', week: null };
       return commit(null, 'Local data erased', null);
     case 'enable':
       return commit(next, 'Protection enabled', await makeKey(password));
@@ -586,6 +675,7 @@ async function submit(form) {
     case 'restore':
       return reviewBackup(await readBackup(f.get('file'), password, today));
     case 'applyRestore': {
+      filters = { weeks: 8, focus: '', week: null };
       page = 'Today';
       go(today);
       return commit(pendingRestore.data, 'Restored with the backup passphrase', pendingRestore.secret);
@@ -617,6 +707,15 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   run(() => submit(e.target));
 });
+document.addEventListener('change', (e) => {
+  const { id, value } = e.target;
+  if (id !== 'patternWeeks' && id !== 'patternFocus') return;
+  if (id === 'patternWeeks') filters.weeks = Number(value);
+  else filters.focus = value;
+  filters.week = null;
+  $('#patterns').innerHTML = patternView(state());
+  $('#' + id).focus({ preventScroll: true });
+});
 document.addEventListener('input', (e) => {
   if (e.target.id === 'search') {
     limit = 30;
@@ -634,6 +733,7 @@ dialog.addEventListener('close', () => {
   }
 });
 window.addEventListener('storage', (e) => {
+  if (e.key === reminderKey && !e.newValue) alertBox.hidden = true;
   if (e.key === key || e.key === null) location.reload();
 });
 function refreshDate() {

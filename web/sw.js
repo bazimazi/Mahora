@@ -1,4 +1,4 @@
-const cacheName = 'mahora-shell-v5';
+const cacheName = 'mahora-shell-v7';
 const shell = [
   './',
   'index.html',
@@ -10,12 +10,25 @@ const shell = [
   'vault.js',
   'summary.js',
   'recovery.js',
+  'reminders.js',
+  'patterns.js',
   'dawn.jpg',
   'mark.svg',
   'icon-192.png',
   'icon-512.png',
   'manifest.webmanifest',
 ];
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const tabs = await self.clients.matchAll({ type: 'window' });
+      const existing = tabs.find((tab) => tab.url.startsWith(self.registration.scope));
+      if (existing) return existing.focus();
+      return self.clients.openWindow('./');
+    })(),
+  );
+});
 self.addEventListener('install', (event) =>
   event.waitUntil(caches.open(cacheName).then((c) => c.addAll(shell))),
 );

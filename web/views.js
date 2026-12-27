@@ -1,4 +1,5 @@
-import { dateOf, add, diff, moods, bleeding } from './model.js';
+import { dateOf, add, moods, bleeding, symptoms } from './model.js';
+import { symptomHistory } from './patterns.js';
 import { icon, face } from './icons.js';
 
 export const esc = (s) =>
@@ -97,7 +98,7 @@ function dashboard(state) {
     <section class="card checkin"><div class="row"><h2>How are you feeling?</h2>${btn('entry', 'Full check-in ' + icon('arrow'), 'link')}</div>
     ${moodRow(day.mood)}
     <div class="symptoms"><div class="row"><h3>Symptoms</h3>${btn('symptoms', icon('plus') + ' Add symptoms', 'link')}</div>
-    ${day.symptoms?.length ? `<div class="tags">${day.symptoms.map((s) => `<span>${s}</span>`).join('')}</div>` : '<p>No symptoms logged today</p>'}</div></section>
+    ${day.symptoms ? `<div class="tags">${(day.symptoms.length ? day.symptoms : ['No symptoms']).map((s) => `<span>${s}</span>`).join('')}</div>` : '<p>No symptom check-in yet</p>'}</div></section>
     <section class="card quick"><h2>Quick log</h2>
     ${[
       ['drop', 'Flow', day.flow],
@@ -119,7 +120,7 @@ export function summary(day) {
     day?.flow === 'Period' ? 'Period' : day?.flow,
     day?.mood,
     day?.pain != null ? 'Pain ' + day.pain + '/10' : '',
-    ...(day?.symptoms || []),
+    ...(day?.symptoms?.length === 0 ? ['No symptoms'] : day?.symptoms || []),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -190,11 +191,49 @@ function trend(stats) {
       })
       .join('')}</div>`;
 }
-function insights({ stats: s, data }) {
-  const counts = {};
-  for (const d of s.entries)
-    for (const symptom of data.days[d].symptoms || []) counts[symptom] = (counts[symptom] || 0) + 1;
-  const ordered = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+export function patternView({ data, today, filters }) {
+  const { focus, weeks, week } = filters;
+  const { blocks, checked, reported, withFlow, clear, ranking, start } = symptomHistory(
+    data,
+    today,
+    weeks,
+    focus,
+  );
+  const active = week ?? blocks.findLastIndex((b) => b.checked);
+  const chosen = blocks[active],
+    label = focus || 'Any symptom';
+  return `<div class="row"><h2>Symptom patterns</h2>
+    <select id="patternWeeks" aria-label="Time range">${[4, 8, 12].map((n) => `<option value="${n}" ${n === weeks ? 'selected' : ''}>${n} weeks</option>`).join('')}</select></div>
+    ${
+      !checked
+        ? `<p>No symptom check-ins from ${fmt(start)} to ${fmt(today)}. Select symptoms or choose “No symptoms” to start a pattern.</p>${btn('symptoms', icon('plus') + 'Check in today', 'secondary')}`
+        : `<div class="row patternFilter"><select aria-label="Symptom" id="patternFocus"><option value="">Any symptom</option>${symptoms.map((s) => `<option ${focus === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <span>${range(start, today)}</span></div>
+    <div class="patternMetrics"><div><b>${reported} / ${checked}</b>Check-ins with ${focus ? focus.toLowerCase() : 'symptoms'}</div><div><b>${withFlow}</b>Also on period days</div><div><b>${clear}</b>Symptom-free days</div></div>
+    <div class="weekChart" role="group" aria-label="Weekly symptom check-ins">
+    ${blocks
+      .map((b, i) =>
+        btn(
+          'week',
+          `<span class="weekStack">${Array.from({ length: 7 }, (_, k) => `<i class="${k < b.reported ? 'hit' : k < b.checked ? 'logged' : ''}"></i>`).join('')}</span>
+     <span>${fmt(b.first).replace(' ', '<br>')}</span>`,
+          'weekBar',
+          `value="${i}" aria-pressed="${active === i}" aria-label="${range(b.first, b.last)}, ${b.reported} of ${b.checked} check-ins with ${label.toLowerCase()}"`,
+        ),
+      )
+      .join('')}
+    </div>
+    <div class="chartKey"><span><i class="hit"></i>${label}</span><span><i class="logged"></i>Other check-in</span><span><i></i>Unrecorded</span></div>
+    <div class="weekDetails" aria-live="polite">
+      <div class="row"><h3>${range(chosen.first, chosen.last)}</h3><small>${chosen.checked} check-in${chosen.checked === 1 ? '' : 's'}</small></div>
+      ${chosen.dates.length ? chosen.dates.map(({ d, match }) => btn('history', `<span>${fmt(d)}</span><span>${data.days[d].symptoms.join(', ') || 'No symptoms'}</span>${icon('right')}`, `dayLink ${match ? 'match' : ''}`, `value="${d}"`)).join('') : '<p>No symptom check-ins this week.</p>'}
+    </div>
+    <small>Each column counts seven days. Only days with a symptom check-in contribute to the totals. Select a week to review its entries.</small>
+    ${ranking.length ? `<details class="frequency"><summary>All symptoms in this range</summary>${ranking.map(([name, n]) => `<div class="bar"><span>${name}</span><meter aria-label="${name}" min="0" max="${checked}" value="${n}"></meter>${count(n)}</div>`).join('')}</details>` : ''}`
+    }`;
+}
+function insights(state) {
+  const s = state.stats;
   return `<div class="split"><div class="stack">
     <section class="card"><div class="row"><h2>Cycle history</h2>${tool('method', 'info', 'About cycle estimates')}</div>
     <div class="metrics"><div>Typical cycle<b>${s.median ? count(s.median) : '—'}</b></div><div>Last period start<b>${s.last ? fmt(s.last.start) : '—'}</b></div></div>
@@ -202,18 +241,17 @@ function insights({ stats: s, data }) {
     ${trend(s)}
     ${
       s.periods.length
-        ? `<table><thead><tr><th>Start</th><th>Flow logged</th><th>Cycle</th></tr></thead><tbody>${s.periods
+        ? `<div class="periodHistory"><table><thead><tr><th>Start</th><th>Flow logged</th><th>Cycle</th></tr></thead><tbody>${s.periods
             .map(
               (p, i) =>
                 `<tr><td>${btn('pastPeriod', fmt(p.start) + ', ' + p.start.slice(0, 4), 'link', `value="${p.start}"`)}</td><td>${count(p.length)}</td><td>${s.cycles[i] ? count(s.cycles[i]) : 'Current'}</td></tr>`,
             )
             .reverse()
-            .join('')}</tbody></table>`
+            .join('')}</tbody></table></div>`
         : ''
     }
     ${btn('period', icon('plus') + 'Log period', 'secondary')}</section>
-    <section class="card"><h2>Symptom patterns</h2><p>${ordered.length ? 'Days reported across ' + s.entries.length + ' logged days.' : 'Log symptoms to see which ones recur most often.'}</p>
-    ${ordered.map(([label, n]) => `<div class="bar"><span>${label}</span><meter min="0" max="${s.entries.length}" value="${n}"></meter>${count(n)}</div>`).join('')}</section>
+    <section class="card" id="patterns">${patternView(state)}</section>
     </div><div class="stack"><section class="card visit"><h2>${icon('Journal')} Visit summary</h2><p>Review selected entries together or save a copy for your appointment.</p>${btn('report', 'Create summary ' + icon('arrow'), 'secondary')}</section>
     <section class="card prose">${method}</section><section class="card prose">${care}</section></div></div>`;
 }
@@ -230,7 +268,7 @@ export function view(state) {
     )
     .join('');
   return `<header><div class="wrap">${brand}<nav aria-label="Main">${nav}</nav>
-    <div class="actions">${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('settings', 'settings', 'Settings')}</div></div></header>
+    <div class="actions">${secret ? tool('lock', 'lock', 'Lock now') : ''}${tool('reminder', 'bell', 'Daily reminder')}${tool('settings', 'settings', 'Settings')}</div></div></header>
     <main class="wrap"><div class="heading row"><div><h1>${page}</h1>${page === 'Today' ? `<span>${fmt(today, 'full')}</span>` : ''}</div>
     ${btn('log', icon('plus') + 'Log entry', 'primary')}</div>
     ${{ Today: dashboard, Calendar: calendarView, Journal: journal, Insights: insights }[page](state)}

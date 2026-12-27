@@ -20,6 +20,7 @@ function sameEntry(a, b) {
   const other = b.symptoms || [];
   return (
     fields.every((name) => a[name] === b[name]) &&
+    Boolean(a.symptoms) === Boolean(b.symptoms) &&
     present.size === other.length &&
     other.every((s) => present.has(s))
   );

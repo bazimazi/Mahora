@@ -30,9 +30,9 @@ export function visitSummary(data, from, to, today, options) {
       pain.push(day.pain);
       parts.push('Pain ' + day.pain + '/10');
     }
-    if (options.symptoms && day.symptoms?.length) {
+    if (options.symptoms && day.symptoms) {
       for (const s of day.symptoms) symptoms.set(s, (symptoms.get(s) || 0) + 1);
-      parts.push(day.symptoms.join(', '));
+      parts.push(day.symptoms.length ? day.symptoms.join(', ') : 'No symptoms');
     }
     if (options.mood && day.mood) parts.push('Mood: ' + day.mood);
     const note = options.notes ? day.note : undefined;
