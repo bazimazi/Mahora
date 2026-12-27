@@ -46,7 +46,7 @@ import {
 } from './offline.js';
 import { chooseRange } from './month.js';
 import { mountDays, applyChanges, moveDate } from './periods.js';
-import { periodCalendar, mountPeriodCalendar } from './period-picker.js';
+import { periodCalendar, mountPeriodCalendar, periodChanged } from './period-picker.js';
 import { flowDates, flowShortcut, flowDaysView, mountFlowDays } from './flow-days.js';
 import {
   planPeriods, periodReview, historyEditor, addRange, renumberRanges, toggleLastDay, readRanges,
@@ -380,6 +380,13 @@ function currentEditor() {
 function unsavedEntry() {
   const form = dialog.open && dialog.querySelector('form');
   const prior = pendingSave?.previous || form?.resolution?.draft.previous || form;
+  const periodDraft=prior?.periodDraft?.previous || prior;
+  const parent=periodDraft?.previousPeriod || periodDraft;
+  if (parent?.id==='period') {
+    if (prior?.id==='flowDays' && (prior.amounts.size!==parent.amounts.size ||
+      [...prior.amounts].some(([date,amount])=>parent.amounts.get(date)!==amount))) return true;
+    return periodChanged(parent);
+  }
   if (prior?.id==='weekCheckin') return prior.week.rows.some(row=>Object.keys(row.draft).length);
   const editor = currentEditor();
   return !!editor && draftChanges(editor).length > 0;
@@ -422,26 +429,27 @@ function period(d) {
     p ? 'Edit period' : 'Log period',
     `${periodCalendar()}<div class="periodDetails">
     ${flowShortcut()}
-    ${starting ? '<details class="manualDates"><summary>Manual dates & cycle length</summary><div>' : '<h3>Enter dates manually</h3>'}
+    <details class="manualDates"><summary>Manual dates & cycle length</summary><div>
     ${field('start', 'First day', p?.start || d)}${field('end', 'Last day logged', p?.end || d)}
     ${cycleLengthField('If known, e.g. 29')}
-    ${starting ? '</div></details>' : `<small>${p ? 'Changing these dates edits this period. Use Add past periods to keep it and record other dates.' : 'Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.'}</small>`}
+    </div></details>
+    ${p ? '<small>Changing these dates edits this period. Use Add past periods to keep it and record other dates.</small>' : ''}
     <div class="periodExtras">${btn('addPeriods', icon('plus') + 'Add past periods', 'link')}
     ${p ? btn('removePeriod', icon('trash') + 'Remove period', 'danger', `value="${p.start}"`) : ''}</div></div>`,
     'Save period',
     'period',
   );
   const form = $('#period');
-  if (starting) {
-    form.classList.add('firstPeriod');
-    const manual = form.querySelector('.manualDates');
-    manual.addEventListener('invalid', () => { manual.open = true; }, true);
-    manual.ontoggle = () => {
-      if (manual.open && manual.isConnected) manual.scrollIntoView({block:'nearest'});
-    };
-  }
+  if (starting) form.classList.add('firstPeriod');
+  const manual = form.querySelector('.manualDates');
+  manual.addEventListener('invalid', () => { manual.open = true; }, true);
+  manual.ontoggle = () => {
+    if (manual.open && manual.isConnected) manual.scrollIntoView({block:'nearest'});
+  };
   form.dataset.start = p?.start || '';
   form.initialDates = [form.elements.start.value, form.elements.end.value, form.elements.usual.value];
+  form.addEventListener('periodchange',updateDraftWarning);
+  form.addEventListener('input',updateDraftWarning);
   mountPeriodCalendar(form, state(), syncDates, () => busy || cover.active);
 }
 let reminderActive = !!reminders.read();
@@ -634,7 +642,7 @@ for (const event of ['pointerdown', 'keydown', 'wheel'])
       // Repeated native dialog dismissals can send a non-cancelable cancel
       // event. Handle Escape before that default action can drop the draft.
       if (e.key === 'Escape' && dialog.open && !e.isComposing &&
-          (document.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #topicHistory, #weekCheckin, #confirmedDelete') || unsavedEntry())) {
+          (document.querySelector('#entry, #entryReview, #checkEntry, #pastAnswers, #topicHistory, #weekCheckin, #confirmedDelete, #period, #periodExit') || unsavedEntry())) {
         e.preventDefault();
         if (!busy && !e.repeat) {
           restartTimer();
@@ -664,6 +672,7 @@ const editors = new Set([
   'topicHistory',
   'weekCheckin',
   'period',
+  'periodExit',
   'flowDays',
   'addPeriods',
   'periodReview',
@@ -933,7 +942,32 @@ function returnFromWeek(editor) {
   syncLocalDay();
 }
 
-function closeDialog() {
+function closeDialog(explicit=false) {
+  const periodExit=$('#periodExit');
+  if (periodExit) {
+    const form=periodExit.previousPeriod;
+    dialog.replaceChildren(form);
+    if (incoming) showUpdateNotice();
+    syncLocalDay();
+    form.querySelector('.body').scrollTop=form.exitTop;
+    form.querySelector('.end .secondary').focus({preventScroll:true});
+    return;
+  }
+  const range=$('#period');
+  if (!explicit && range && !range.querySelector('#periodLengths').hidden) {
+    range.querySelector('.periodCount').click();
+    range.querySelector('.periodCount').focus({preventScroll:true});
+    return;
+  }
+  if (range && periodChanged(range)) {
+    range.exitTop=range.querySelector('.body').scrollTop;
+    show('Discard changes?', '<p>Your period changes haven’t been saved.</p>'+
+      `<div class="end">${btn('close','Keep editing','secondary')}${btn('discardPeriod','Discard changes','danger')}</div>`,
+      '', 'periodExit');
+    $('#periodExit').previousPeriod=range;
+    $('#periodExit .secondary').focus();
+    return;
+  }
   const prefs=$('#settings');
   if (prefs && settingsChanged(prefs)) return confirmSettingsExit();
   if ($('#settingsExit')) return resumeSettings($('#settingsExit'),'.cyclePrefs summary');
@@ -960,7 +994,7 @@ function closeDialog() {
   }
   if ($('#entry') && reviewDraft($('#entry'))) return;
   const amounts = $('#flowDays');
-  const returnTo = amounts?.previousPeriod || $('#periodReview')?.periodDraft.previous || $('#addPeriods')?.previousPeriod;
+  const returnTo = amounts?.previousPeriod || $('#periodReview')?.periodDraft.previous || $('#addPeriods')?.previousPeriod || $('#confirmedRemove')?.previousPeriod;
   if (returnTo) {
     dialog.replaceChildren(returnTo);
     if (incoming) showUpdateNotice();
@@ -1697,11 +1731,12 @@ async function act(button) {
       if (!dates.length) throw Error('Choose up to 366 days, ending today or earlier.');
       if (previous) previous.amountScroll = previous.querySelector('.body').scrollTop;
       show('Flow by day',flowDaysView(dates,!!range),'Apply amounts','flowDays');
+      $('#flowDays').addEventListener('click',()=>queueMicrotask(updateDraftWarning));
       return mountFlowDays($('#flowDays'),previous,data.days,dates,()=>busy || cover.active,range);
     }
     case 'addPeriods': {
       const previous = $('#period');
-      const dirty = previous && (previous.amounts.size || ['start', 'end', 'usual'].some((key, i) => previous.elements[key].value !== previous.initialDates[i]));
+      const dirty = previous && periodChanged(previous);
       const notice = dirty ? '<small class="notice">Only the dates entered here will be saved. Cancel to return to your earlier draft.</small>' : '';
       show('Add past periods', notice + historyEditor(), 'Review changes', 'addPeriods');
       const form = $('#addPeriods');
@@ -1771,7 +1806,10 @@ async function act(button) {
       return;
     }
     case 'close':
-      return closeDialog();
+      return closeDialog(true);
+    case 'discardPeriod':
+      if (button.form.id==='periodExit') dialog.close();
+      return;
     case 'pauseEntry': {
       const draft = captureEntry(currentEditor());
       if (!draft || !secret) return;
@@ -1862,13 +1900,17 @@ async function act(button) {
       delete next.days[value];
       return saveEdit(next, 'Entry deleted');
     }
-    case 'removePeriod':
-      return confirmAction(
+    case 'removePeriod': {
+      const previousPeriod=button.form;
+      confirmAction(
         'Remove period',
         'Remove flow from this period? Other daily details will stay.',
         'confirmedRemove',
         value,
       );
+      $('#confirmedRemove').previousPeriod=previousPeriod;
+      return;
+    }
     case 'confirmedRemove': {
       const next = structuredClone(data);
       const end = stats.periods.find((p) => p.start === value).end;
@@ -1992,6 +2034,7 @@ async function submit(form, openDate) {
     const previous = form.previousPeriod;
     previous.amounts = form.amounts;
     previous.refreshAmounts();
+    previous.redrawPeriod();
     return closeDialog();
   }
   if (form.id === 'periodReview') {
