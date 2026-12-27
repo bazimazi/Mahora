@@ -897,12 +897,9 @@ small {
 #resolve .end button {
   padding-inline: 14px;
 }
-.periodIntro .link, #addPeriods .link {
+#addPeriods .link {
   min-height: 42px;
   justify-self: start;
-}
-.periodIntro .link {
-  margin: 4px 0 -8px;
 }
 #addPeriods .body, #periodReview .body {
   grid-template-columns: minmax(0, 1fr);

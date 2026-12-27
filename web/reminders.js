@@ -108,21 +108,21 @@ export function reminderService(onMessage) {
     }
   }
   async function check() {
-    if (android || !due(read(), new Date())) return;
+    // A hidden in-app tab must not take the delivery slot from a visible one.
+    const eligible = (plan, now) => due(plan, now) && (!document.hidden ||
+      (plan.system && (windows || window.Notification?.permission === 'granted')));
+    if (android || !eligible(read(), new Date())) return;
     const claim = async () => {
       const plan = read(),
         now = new Date();
-      if (!due(plan, now)) return;
-      // Let a visible tab display an in-app reminder.
-      if (
-        document.hidden &&
-        (!plan.system || (!windows && window.Notification?.permission !== 'granted'))
-      )
-        return;
+      if (!eligible(plan, now)) return;
       localStorage.setItem(reminderKey, JSON.stringify({ ...plan, sent: todayKey(now) }));
       await deliver(plan.system);
     };
-    if (navigator.locks) await navigator.locks.request(reminderKey, claim);
+    // Skip concurrent ticks instead of queueing a second delivery in a tab
+    // that may still have the previous localStorage snapshot. A later tick
+    // retries if the first tab closed before recording its claim.
+    if (navigator.locks) await navigator.locks.request(reminderKey, {ifAvailable:true}, lock => lock && claim());
     else await claim();
   }
   if (!android) {

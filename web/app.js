@@ -37,6 +37,7 @@ import {
 } from './offline.js';
 import { chooseRange } from './month.js';
 import { mountDays, applyChanges, moveDate } from './periods.js';
+import { periodCalendar, mountPeriodCalendar } from './period-picker.js';
 import {
   planPeriods, periodReview, historyEditor, addRange, renumberRanges, toggleLastDay, readRanges,
 } from './history.js';
@@ -323,41 +324,20 @@ function period(d) {
   const p = stats.periods.find((p) => p.start <= d && p.end >= d);
   show(
     p ? 'Edit period' : 'Log period',
-    `<div class="periodIntro"><p>Mark the days you had your period. If it’s still going, log through today.</p>
-    ${btn('addPeriods', icon('plus') + 'Add past periods', 'link')}</div>
+    `${periodCalendar()}<div class="periodDetails">
+    <h3>Enter dates manually</h3>
     ${field('start', 'First day', p?.start || d)}${field('end', 'Last day logged', p?.end || d)}
-    <p id="interval"></p><small>${p ? 'Changing these dates edits this period. Use Add past periods to keep it and record other dates.' : 'Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.'}</small>
     ${cycleLengthField('If known, e.g. 29')}
-    ${p ? btn('removePeriod', icon('trash') + 'Remove period', 'danger', `value="${p.start}"`) : ''}`,
+    <small>${p ? 'Changing these dates edits this period. Use Add past periods to keep it and record other dates.' : 'Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.'}</small>
+    <div class="periodExtras">${btn('addPeriods', icon('plus') + 'Add past periods', 'link')}
+    ${p ? btn('removePeriod', icon('trash') + 'Remove period', 'danger', `value="${p.start}"`) : ''}</div></div>`,
     'Save period',
     'period',
   );
   const form = $('#period');
   form.dataset.start = p?.start || '';
   form.initialDates = [form.elements.start.value, form.elements.end.value, form.elements.usual.value];
-  const { start, end } = form.elements;
-  const update = () => {
-    if (start.value > end.value) end.value = start.value;
-    end.min = start.value;
-    syncDates();
-    const n = (Date.parse(end.value) - Date.parse(start.value)) / 86400000 + 1;
-    $('#interval').textContent =
-      n > 0
-        ? isFa()
-          ? number(n) + ' روز خون‌ریزی'
-          : n + ' day' + (n === 1 ? '' : 's') + ' of flow'
-        : '';
-  };
-  let endChosen = !!p;
-  start.onchange = () => {
-    if (!endChosen) end.value = start.value;
-    update();
-  };
-  end.onchange = () => {
-    endChosen = true;
-    update();
-  };
-  update();
+  mountPeriodCalendar(form, state(), syncDates, () => busy || cover.active);
 }
 function configureReminder() {
   const plan = reminders.read(),
@@ -838,7 +818,8 @@ function closeDialog() {
   if (returnTo) {
     dialog.replaceChildren(returnTo);
     if (incoming) showUpdateNotice();
-    returnTo.querySelector(returnTo.id === 'period' ? '[name=start]:not([type=hidden]),.dateButton' : '.end .primary').focus();
+    syncLocalDay();
+    returnTo.querySelector(returnTo.id === 'period' ? '.bounds [aria-pressed=true]' : '.end .primary').focus();
     return;
   }
   const previous = $('#appStorage')?.previousSettings;
@@ -1611,6 +1592,8 @@ async function submit(form, openDate) {
   }
   if (form.id === 'periodReview') {
     const {plan, usual, date} = form.periodDraft;
+      if (plan.changes.some(change => change.after && change.date > todayKey()))
+        throw Error('This date is ahead of your device date. Check the date before saving.');
     if (plan.replacing && !f.has('confirmFlow')) throw Error('Confirm the flow changes before saving.');
     const next = structuredClone(data);
     applyChanges(next, plan.changes);
@@ -1988,7 +1971,7 @@ function updateDayNotice(form, editor) {
 function syncLocalDay() {
   const now = todayKey();
   if (today === now) return false;
-  const panel = dialog.open && dialog.querySelector('#entry, #entryReview, #checkEntry');
+  const panel = dialog.open && dialog.querySelector('#entry, #entryReview, #checkEntry, #period');
   // Other dialogs have their own date ranges. Refresh them on returning
   // to the main view without replacing a partially filled form.
   if (dialog.open && !panel) return false;
@@ -1996,7 +1979,8 @@ function syncLocalDay() {
   today = now;
   if (!data) return true;
   render();
-  if (panel) {
+  if (panel?.id === 'period') panel.refreshPeriod(today);
+  else if (panel) {
     const editor = panel.editor || panel;
     updateEntryDay(editor,state());
     updateDayNotice(editor,editor);

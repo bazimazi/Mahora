@@ -1,0 +1,163 @@
+dialog:has(> #period) {
+  width: min(96%, 824px);
+  max-height: 96dvh;
+}
+#period .body {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 28px;
+}
+#period .error { grid-column: 1 / -1; }
+#period .error:empty, #period .dayChange[hidden] { display: none; }
+.periodDetails {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  padding-inline-start: 24px;
+  border-inline-start: 1px solid var(--line);
+}
+#period .periodDetails h3 { margin: 0; }
+.periodDetails small { line-height: 1.55; }
+.periodDetails .solarDate, .periodDetails .picker { min-width: 0; }
+.periodExtras { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.periodExtras button { min-height: 42px; }
+.periodCalendar { min-width: 0; }
+.bounds, .periodShortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bounds button {
+  position: relative;
+  display: grid;
+  justify-content: start;
+  gap: 2px;
+  padding: 9px 13px;
+  text-align: start;
+  border: 1px solid #e3d8dc;
+  border-radius: 15px;
+}
+.bounds button span { color: var(--muted); font-size: 13px; }
+.bounds bdi { font-size: 16px; }
+.bounds button[aria-pressed=true] {
+  background: #fff3f5;
+  border-color: var(--wine);
+  box-shadow: inset 0 0 0 1px var(--wine);
+}
+.bounds button[aria-pressed=true] :is(span,bdi) { color: var(--wine); }
+.periodPrompt {
+  color: var(--muted);
+  font-size: 14px;
+  margin-block: 9px 4px;
+  text-align: center;
+}
+.periodNav, .periodCount, .periodCount strong, .periodLegend, .periodLegend span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.periodNav bdi { font: bold 22px/1.3 var(--display); }
+.periodNav button {
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  color: var(--wine);
+  background: var(--paper);
+}
+.periodNav button:disabled { opacity: .35; }
+:root[dir=rtl] .periodNav svg { transform: scaleX(-1); }
+.periodGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-block: 4px;
+  text-align: center;
+  row-gap: 2px;
+}
+.periodGrid > span { padding: 3px 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+.periodGrid button { position: relative; min-height: 44px; font-size: 15px; }
+.periodGrid button.outside { color: var(--muted); font-weight: 400; }
+.periodGrid button:disabled { color: #b7aeb3; }
+.periodGrid button[aria-pressed=true] { color: #932242; background: var(--pink); }
+.periodGrid button:is(.first,:nth-child(7n+1)) {
+  border-start-start-radius: 26px;
+  border-end-start-radius: 26px;
+}
+.periodGrid button:is(.last,:nth-child(7n)) {
+  border-start-end-radius: 26px;
+  border-end-end-radius: 26px;
+}
+.periodGrid button span {
+  width: min(100%, 42px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.periodGrid button.first.last { background: transparent; }
+.periodGrid button:is(.first,.last) span { color: white; background: var(--wine); }
+.periodGrid button[aria-current] span { box-shadow: inset 0 0 0 1.5px var(--wine); }
+.periodGrid button[aria-current]:is(.first,.last) span { box-shadow: inset 0 0 0 3px var(--wine), inset 0 0 0 4px white; }
+.periodGrid button:focus-visible { z-index: 1; outline-offset: -2px; border-radius: 22px; }
+.periodLegend {
+  justify-content: center;
+  color: var(--muted);
+  gap: 18px;
+  min-height: 28px;
+  font-size: 13px;
+}
+.periodLegend span::before, .periodGrid :is(.saved,.spot) span::after {
+  content: '';
+  border-radius: 10px;
+  width: 11px;
+  height: 4px;
+  background: var(--berry);
+}
+.periodLegend .spot::before, .periodGrid .spot span::after {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+  border: 1.5px solid var(--wine);
+}
+.periodGrid :is(.saved,.spot) span::after { position: absolute; bottom: 12%; }
+.periodGrid :is(.first,.last).saved span::after { background: white; }
+.periodGrid :is(.first,.last).spot span::after { border-color: white; }
+.periodCount { border-top: 1px solid var(--line); margin-block: 8px 4px; color: var(--wine); }
+.periodCount button { min-height: 42px; font-size: 14px; }
+.periodShortcuts button {
+  font-size: 14px;
+  min-height: 42px;
+  border: 1px solid #e3d8dc;
+  color: var(--wine);
+  border-radius: 14px;
+}
+.periodShortcuts button:disabled { color: var(--muted); background: var(--paper); border-color: transparent; font-weight: 400; }
+@media (hover: hover) {
+  .periodGrid button:enabled:hover span { box-shadow: inset 0 0 0 2px var(--wine); }
+  .periodShortcuts button:enabled:hover, .periodNav button:enabled:hover { background: var(--pink); }
+}
+@media (max-width: 760px) {
+  dialog:has(> #period) { width: min(100%, 500px); }
+  #period .body { grid-template-columns: minmax(0,1fr); gap: 18px; padding: 14px 18px; }
+  .periodDetails { border: none; border-top: 1px solid var(--line); padding: 16px 0; }
+  #period :is(.modalhead,.end) { padding: 10px 18px; }
+  #period .end .primary { flex: 1; }
+}
+@media (max-width: 500px) {
+  dialog:has(> #period) { max-height: 100dvh; border-radius: 0; }
+  #period { height: 100dvh; }
+  #period .body { flex: 1; align-content: start; }
+  #period .end { padding-bottom: max(10px,env(safe-area-inset-bottom)); }
+}
+@media (max-width: 365px) {
+  #period .body { padding: 10px; }
+  .bounds button { padding: 8px; }
+  .bounds bdi, .periodShortcuts button { font-size: 14px; }
+  .periodGrid button { font-size: 14px; }
+}
+@media (forced-colors: active) {
+  .periodGrid button[aria-pressed=true] { outline: 1px solid Highlight; outline-offset: -2px; }
+  .periodGrid :is(.first,.last) span, .bounds button[aria-pressed=true] { border: 3px solid Highlight; }
+  .periodGrid button:focus-visible { outline: 3px dashed ButtonText; }
+}

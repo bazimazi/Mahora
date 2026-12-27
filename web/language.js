@@ -624,6 +624,15 @@ const labels = {
   'Mark the days you had your period. If it’s still going, log through today.':
     'روزهای قاعدگی را مشخص کنید. اگر هنوز ادامه دارد، تا امروز ثبت کنید.',
   'First day': 'روز اول',
+  'Enter dates manually': 'ورود دستی تاریخ‌ها',
+  'Through today': 'تا امروز',
+  'First day only': 'فقط روز اول',
+  'Reset dates': 'بازنشانی تاریخ‌ها',
+  'Choose the first day on the calendar.': 'روز اول را از تقویم انتخاب کنید.',
+  'Choose the last day or save just one day.': 'روز آخر را انتخاب کنید یا فقط یک روز را ذخیره کنید.',
+  'Choose the last day on the calendar.': 'روز آخر را از تقویم انتخاب کنید.',
+  'Select either date above to adjust it.': 'برای تغییر هر تاریخ، آن را در بالا انتخاب کنید.',
+  'Saved period': 'قاعدگی ثبت‌شده',
   'Last day logged': 'آخرین روز ثبت‌شده',
   'Adjacent days join together. This replaces spotting in the selected range and keeps your notes and symptoms.':
     'روزهای پیاپی به هم می‌پیوندند. قاعدگی جای لکه‌بینی را در این بازه می‌گیرد. یادداشت‌ها و علائم حفظ می‌شوند.',
