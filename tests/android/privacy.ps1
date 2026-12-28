@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][ValidatePattern('^emulator-\d+$')][string]$Serial,
-    [ValidateSet('Privacy', 'Journal', 'Upgrade', 'Transfer', 'History', 'Recovery')][string]$Suite = 'Privacy',
+    [ValidateSet('Privacy', 'Journal', 'Upgrade', 'Transfer', 'History', 'Recovery', 'Rescue')][string]$Suite = 'Privacy',
     [ValidateSet('seed','baseline','upgrade','restart','reboot','delivery')][string]$Stage
 )
 $ErrorActionPreference='Stop'
@@ -41,7 +41,11 @@ if ($Suite -eq 'Recovery') {
     return
 }
 $runner = if ($Suite -eq 'Privacy') {'PrivacyTest'} else {'JournalTest'}
-if ($Suite -eq 'History') {
+if ($Suite -eq 'Rescue') {
+    Invoke-PrivacyTool $adb -s $Serial shell 'mkdir -p /sdcard/Download'
+    if (Invoke-PrivacyTool $adb -s $Serial shell ls /sdcard/Download/) {throw 'Use an empty emulator Downloads folder'}
+    $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w -e stage rescue "app.mahora.privacytest/.$runner"
+} elseif ($Suite -eq 'History') {
     $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w -e stage history "app.mahora.privacytest/.$runner"
 } elseif ($Suite -eq 'Transfer') {
     $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w -e stage transfer "app.mahora.privacytest/.$runner"

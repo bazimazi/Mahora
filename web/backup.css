@@ -57,6 +57,32 @@
 .fileHelp[open] { padding-bottom:12px; }
 #backup .body { gap:11px; }
 #backupHint { font-size:14px; line-height:1.55; }
+.recoveryAction {
+  display:flex; margin-top:8px; max-width:100%; min-height:44px; white-space:normal;
+  padding:7px 12px; border:1px solid #dcb4be; border-radius:14px;
+  font-size:14px; font-weight:650; line-height:1.4; background:white; color:#852541;
+}
+.recoveryAction:hover { background:#fff7fa; border-color:currentColor; }
+:is(#entry,#weekCheckin) > .error:not(:empty) {
+  flex:none; max-height:36dvh; overflow-y:auto; overscroll-behavior:contain;
+  border-top:1px solid #efd6dd; background:#fff3f5; color:#87243f;
+  font-size:14px; line-height:1.5; padding:10px 14px;
+}
+:is(#entry,#weekCheckin) > .error:has(.recoveryAction) {
+  display:flex; align-items:center; gap:12px;
+}
+:is(#entry,#weekCheckin) .recoveryAction { margin:0; flex:0 0 min(41%,180px); }
+.recoveryInfo, #recoveryStatus:not(:empty) {
+  padding:12px 14px; border-radius:14px; font-size:14px; line-height:1.55;
+  background:#fff3e7; color:#74372a;
+}
+.recoveryInfo p { margin:5px 0 0; color:inherit; }
+#recoveryStatus:empty { display:none; }
+#recoveryStatus:not(:empty) {
+  flex:none; margin:0; max-height:28dvh; overflow-y:auto; font-weight:600;
+  background:#f6f2f8; color:#4d385f; border-radius:0; text-align:center;
+}
+#backup:has(.recoveryInfo) .end button { flex:1; padding-inline:10px; }
 .filePicker,.fileChoice { border:1px solid #e6d9df; background:white; width:100%; cursor:pointer; }
 .fileChoice > .icon:last-child,.filePicker > .icon:last-child,.importOptions .icon:last-child {
   flex:none; width:18px; height:18px; color:var(--wine);

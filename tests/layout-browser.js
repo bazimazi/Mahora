@@ -47,7 +47,7 @@ async function inspectLayout() {
     '.symptomTools,.symptomScopes,.symptomBatch,#symptoms .entryChoice,.filteredAnswers,'+
     '.periodCalendar,.periodGrid,.periodShortcuts,.periodHint,.periodDetails,.bounds,#periodLengths,.manualDates,'+
     '.fileSummary,.fileHelp,.reviewBar,.report,#fileStatus,#toast,.dataGuide,.storageBlock,.storageTop,.journalSize,.storageHelp,'+
-    '.backupCoverage,.backupSettings,.fileChoice,.eraseOptions,.restoreWarning';
+    '.backupCoverage,.backupSettings,.fileChoice,.eraseOptions,.restoreWarning,.recoveryInfo,.recoveryAction,#recoveryStatus';
   const overflow=[base,...base.querySelectorAll(containers)]
     .filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1 && el.checkVisibility())
     .map(el=>el.className || el.id || el.tagName);
@@ -58,10 +58,15 @@ async function inspectLayout() {
     '#entry.picking .entryModes button,.entryShortcuts button,#entry .end button,.reviewScope button,.answerUndo,'+
     '#period button:not(.periodGrid button),#periodExit button,.manualDates summary,.amountDay button,'+
     '#backup .end button,#preview .end button,#restore .end button,#toast button,.dataGuide summary,'+
-    '.backupCoverage button,.backupSettings summary,.eraseOptions button,.fileChoice';
+    '.backupCoverage button,.backupSettings summary,.eraseOptions button,.fileChoice,.recoveryAction';
   const small=[...base.querySelectorAll(controls)]
     .filter(el=>el.offsetWidth && el.checkVisibility() && (el.offsetWidth<44 || el.offsetHeight<44))
     .map(el=>[el.dataset.do || el.id || el.className,el.offsetWidth,el.offsetHeight]);
+  for(const el of base.querySelectorAll('#entry .recoveryAction,#recoveryStatus:not(:empty)')){
+    const r=el.getBoundingClientRect();
+    if(r.top<0 || r.bottom>innerHeight+1 || !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+      overflow.push('Hidden recovery action or status');
+  }
   return {issues,overflow,small};
 }
 
@@ -262,6 +267,33 @@ try {
     await tap('#todaySetup .primary');
     await page.waitForSelector('.onlyEdit');
     await check('All shortcuts');
+    await page.setViewportSize({width:390,height:844});
+    await page.evaluate(raw=>localStorage.setItem('mahora-v1',raw),
+      JSON.stringify(await seal(journal(),await makeKey(pass))));
+    await page.reload();
+    await page.fill('#unlock input',pass);
+    await tap('#unlock .primary');
+    await page.waitForSelector('.hero');
+    await page.addScriptTag({path:axePath});
+    await tap('[data-do=log]');
+    await tap('.entryModes [value=all]');
+    await page.fill('#entry textarea','Synthetic recovery layout');
+    await page.evaluate(()=>{
+      const write=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(name,value){
+        if(name==='mahora-v1')throw new DOMException('Full','QuotaExceededError');
+        return write.call(this,name,value);
+      };
+    });
+    await tap('#entry .end .primary');
+    await page.waitForSelector('.recoveryAction');
+    await check('Failed save');
+    await tap('.recoveryAction');
+    await check('Recovery copy');
+    for (const name of ['password','repeat']) await page.fill('#backup [name='+name+']',pass);
+    await Promise.all([page.waitForEvent('download'),tap('#backup .primary')]);
+    await page.waitForSelector('#recoveryStatus:not(:empty)');
+    await check('Recovery result');
     console.log(lang,count,'layouts checked');
     await page.close();
   }

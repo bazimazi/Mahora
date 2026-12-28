@@ -118,6 +118,11 @@ try {
     assert.equal(await $('#weekCheckin .primary').innerText(),saveLabel);
     assert.equal(await $('dialog > .spoken').count(),0);
     assert.equal(await raw(),original);
+    await tap('#weekCheckin .recoveryAction');
+    await $('#backup .recoveryInfo').waitFor();
+    await back();
+    assert.equal(await $('.weekReview button').count(),3);
+    assert.equal(await raw(),original);
     await save();
     await close();
     assert.deepEqual(await read(),{...days,[date(-6)]:{mood:'Good',pain:0},

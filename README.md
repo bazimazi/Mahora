@@ -1,4 +1,4 @@
-# Mahora 0.67.0
+# Mahora 0.68.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -188,6 +188,18 @@ Select the current tab again to return to the top without losing the selected da
 
 ## Moving records between devices
 
+### If a save fails
+
+When storage is full or a write fails, look for **Save a recovery copy** beside the error. This option is available for daily and weekly entries, period edits, cycle changes and first saves when the previous journal can still be checked. The file includes the last attempted change, all other saved entries, notes and journal settings. Choose a backup passphrase. The usual 10 MB limit applies.
+
+1. Choose a private location and a new filename. Keep earlier backups. In a browser, check that the download finished.
+2. Choose **Back to draft** to retry the local save. Creating the file leaves the journal on this device unchanged. Changing an answer requires another save attempt before exporting it. If another window changed the journal, review that change first.
+3. Use **Check or restore backup** to open the file with its backup passphrase. You can import selected details or review a full restore. Confirm the file opens before clearing any data. Leaving for a system picker can lock a protected journal and close its draft.
+
+**اگر ذخیره انجام نشد** — گزینهٔ «ذخیرهٔ نسخهٔ بازیابی» را کنار پیام خطا انتخاب کنید. این فایل رمزگذاری‌شده شامل آخرین تغییر ذخیره‌نشده، ثبت‌های دیگر، یادداشت‌ها و تنظیمات دفترچه است. نام تازه‌ای برای فایل انتخاب کنید. ذخیرهٔ این نسخه تغییری در دفترچهٔ دستگاه ایجاد نمی‌کند. برای تلاش دوباره «بازگشت به پیش‌نویس» را بزنید. پیش از پاک کردن هرگونه داده، مطمئن شوید که فایل با عبارت عبور نسخهٔ پشتیبان باز می‌شود.
+
+### Before a full restore
+
 **Before replacing or erasing a journal**, open the backup with its own passphrase. **Backup opened** means the file was readable. Choose **Unlock to compare** if your journal is locked. When the journal is available, Mahora tells you whether its saved entries and settings match, whether the file contains additional answers, or how many days would lose or change answers. Expand **Settings that would change** to check the affected preferences. The comparison never assumes which copy is newer.
 
 Choose **Back up this journal first** to save the current device’s journal separately. Use a different filename so you keep both copies. This leaves the comparison and discards any pending import choices. You can reopen the original file later. Choosing **Check backup** or creating a backup from the erase screen also leaves erasure. You must return and type `ERASE` to delete anything.
@@ -314,7 +326,7 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.67.0 Speed up journal edits`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.68.0 Recover unsaved edits`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 

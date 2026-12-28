@@ -1,5 +1,13 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Storage full. Your edit wasn’t saved. Don’t clear app data.': 'فضا پر است و تغییر شما ذخیره نشد. داده‌های برنامه را پاک نکنید.',
+  'Save a recovery copy': 'ذخیرهٔ نسخهٔ بازیابی',
+  'Save copy': 'ذخیرهٔ نسخه',
+  'This edit is still unsaved on this device.': 'این تغییر هنوز در این دستگاه ذخیره نشده است.',
+  'The encrypted file includes your last save attempt, all other entries, notes and journal settings. Choose a new filename to keep earlier backups.': 'فایل رمزگذاری‌شده شامل آخرین تغییری است که برای ذخیرهٔ آن تلاش کردید، همراه با سایر ثبت‌ها، یادداشت‌ها و تنظیمات دفترچه. برای نگه داشتن نسخه‌های پشتیبان قبلی، نام تازه‌ای برای فایل انتخاب کنید.',
+  'Leaving for the file picker can lock Mahora and close your draft.': 'با رفتن به صفحهٔ انتخاب فایل ممکن است ماهورا قفل و پیش‌نویس شما بسته شود.',
+  'Choose a private location and a new filename.': 'یک محل خصوصی و نام تازه‌ای برای فایل انتخاب کنید.',
+  'The journal changed. Go back and try saving your edit again.': 'دفترچه تغییر کرده است. برگردید و دوباره برای ذخیرهٔ تغییرتان تلاش کنید.',
   'Saving…': 'در حال ذخیره…',
   'Backup opened': 'نسخهٔ پشتیبان باز شد',
   'Period estimates': 'تخمین قاعدگی',

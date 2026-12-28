@@ -114,6 +114,69 @@ internal static class WebPicker
             await Wait("q('#backupReview .verified') && !localStorage.getItem('mahora-v1')");
             if(await File.ReadAllTextAsync(file)!=bytes)throw new IOException("Source file changed");
             Console.Error.WriteLine("PASS verified encrypted backup with no automatic restore");
+            // Use this test profile's real origin quota. Exercise the same
+            // Windows export code as the app, with an isolated destination.
+            await web.ExecuteScriptAsync("q('[data-do=reviewRestore]').click()");
+            await Wait("q('#applyRestore [name=useBackup]')");
+            await web.ExecuteScriptAsync("q('#applyRestore [name=useBackup]').click();q('#applyRestore .primary').click()");
+            await Wait("q('header [data-do=lock]') && !q('dialog').open");
+            await web.ExecuteScriptAsync("""
+                window.beforeSave=localStorage.getItem('mahora-v1');
+                q('[data-do=log]').click();
+                """);
+            await Wait("q('#entry textarea')");
+            await web.ExecuteScriptAsync("""
+                (()=>{
+                  q('.entryModes [value=all]')?.click();
+                  const note=q('#entry textarea');
+                  note.value='Synthetic unsaved change '.repeat(12);
+                  note.dispatchEvent(new Event('input',{bubbles:true}));
+                  let length=0;
+                  for(let step=2**22;step>=1;step/=2){
+                    try{localStorage.setItem('test-fill','x'.repeat(length+step));length+=step;}
+                    catch(e){if(e.name!=='QuotaExceededError')throw e;}
+                  }
+                  window.fillLength=length;
+                })();
+                """);
+            await Wait("window.fillLength>0 && !q('#entry .end .primary').disabled");
+            await web.ExecuteScriptAsync("q('#entry .end .primary').click()");
+            await Wait("q('#entry .recoveryAction') && localStorage.getItem('mahora-v1')===beforeSave");
+            var completed=new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            web.WebMessageReceived+=async (_,e)=>{
+                if(e.Source!=home || web.Source!=home || !e.WebMessageAsJson.Contains("recovery"))return;
+                var response=await FileExport.SaveAsync(owner,e,profile,completed,false);
+                if(response!=null)web.PostWebMessageAsString(response);
+            };
+            await web.ExecuteScriptAsync("q('.recoveryAction').click()");
+            await Wait("q('#backup .recoveryInfo')");
+            await web.ExecuteScriptAsync("""
+                for(const input of document.querySelectorAll('#backup [type=password]')) input.value='synthetic-recovery-only';
+                q('#backup .primary').click();
+                """);
+            var output=await completed.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            if(output!=Path.Combine(profile,"Mahora-recovery.json"))throw new IOException("Unexpected recovery name");
+            try {
+                var contents=await File.ReadAllTextAsync(output);
+                if(contents.Contains("Synthetic unsaved") || contents.Contains("synthetic-recovery-only"))
+                    throw new IOException("Exposed recovery content");
+                await web.ExecuteScriptAsync("window.exported="+JsonSerializer.Serialize(contents));
+                await web.ExecuteScriptAsync("""
+                    (async()=>{
+                      const {openVault}=await import('./vault.js');
+                      const {todayKey}=await import('./model.js');
+                      const copy=await openVault(JSON.parse(exported),'synthetic-recovery-only');
+                      const day=copy.data.days[todayKey()];
+                      window.copyVerified=day.note.trim()==='Synthetic unsaved change '.repeat(12).trim() && day.pain===0;
+                    })();
+                    """);
+                await Wait("window.copyVerified && q('#recoveryStatus')?.textContent.includes('saved')");
+                await web.ExecuteScriptAsync("q('#backup .secondary').click()");
+                await Wait("q('#entry textarea')?.value.includes('Synthetic unsaved') && localStorage.getItem('mahora-v1')===beforeSave");
+                await web.ExecuteScriptAsync("localStorage.removeItem('test-fill');q('#entry .end .primary').click()");
+                await Wait("!q('dialog').open && localStorage.getItem('mahora-v1')!==beforeSave");
+                Console.Error.WriteLine("PASS WebView2 quota, encrypted recovery file, original journal, preserved draft and retry");
+            } finally {File.Delete(output);}
         } finally {File.Delete(file);}
     }
 

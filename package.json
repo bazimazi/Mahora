@@ -1,6 +1,6 @@
 {
   "name": "mahora",
-  "version": "0.67.0",
+  "version": "0.68.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -32,6 +32,7 @@
     "test:cycle": "node tests/cycle-performance.js",
     "test:entry": "node tests/entry-performance.js",
     "test:edit": "node tests/edit-performance.js",
+    "test:recovery": "node tests/recovery-copy-browser.js",
     "test:period-picker": "node tests/period-picker-performance.js",
     "test:rollover": "node tests/rollover-performance.js",
     "test:pause": "node tests/paused-performance.js",

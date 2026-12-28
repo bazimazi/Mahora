@@ -147,6 +147,55 @@ public final class JournalTest extends Instrumentation {
         }
     }
 
+    // On the disposable Android 16 image, prevent creation of the staging
+    // file without filling the volume. Never replace a file or directory.
+    private void rescue(Bundle result) throws Exception {
+        if (android.os.Build.VERSION.SDK_INT != 36 ||
+                !js("return emptyStore() && MahoraJournal.read()==='-' && !!$('.startDates')"))
+            throw new AssertionError("Expected new Android 16 test profile");
+        click(".startDates [data-do=startPeriod]");
+        expect("$('#privacy .firstPreview')", "first date preview");
+        js("for(const i of document.querySelectorAll('#privacy [type=password]')) i.value='synthetic-initial-test';return true");
+        java.io.File block = new java.io.File(getTargetContext().getNoBackupFilesDir(),"journal-v1.new");
+        if (!block.mkdir()) throw new AssertionError("Staging path occupied");
+        java.io.File marker = new java.io.File(block,"test");
+        boolean created = false;
+        try {
+            created = marker.createNewFile();
+            if (!created) throw new AssertionError("Staging marker occupied");
+            click("#privacy .primary");
+            expect("$('#privacy .recoveryAction') && emptyStore()", "first write blocked");
+        } finally {
+            if (created) marker.delete();
+            if (!block.delete()) throw new AssertionError("Scratch directory cleanup");
+        }
+        click("#privacy .recoveryAction");
+        expect("$('#backup .recoveryInfo') && !$('#backup [name=password]').value", "separate file passphrase");
+        saveBackup();
+        documentControl("Save").performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        returnFromPicker();
+        expect("$('#recoveryStatus')?.textContent.includes('saved and checked') && emptyStore()", "recovery export");
+        click("#backup .secondary");
+        expect("$('#privacy .firstPreview') && !$('#privacy [name=password]').value", "return to unsaved preview");
+        click("#privacy .end .secondary");
+        expect("!$('dialog').open && emptyStore()", "cancel original save");
+        click("footer [data-do=restore]");
+        chooseFile();
+        documentControl("Mahora-recovery.json").performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        returnFromPicker();
+        expect("$('#restore [name=file]').files.length===1", "select recovery file");
+        js("$('#restore [name=password]').value='synthetic-export-test';return true");
+        click("#restore .primary");
+        click("[data-do=reviewRestore]");
+        click("#applyRestore [name=useBackup]");
+        click("#applyRestore .primary");
+        expect("!$('dialog').open && $('header [data-do=lock]') && !emptyStore()", "restore recovery file");
+        click("nav [value=Calendar]");
+        expect("$('.calendarCycle')?.textContent.includes('Cycle day 1')", "recovered period start");
+        result.putString("rescue","PASS Android staging failure, recovery picker and restored period");
+        finish(Activity.RESULT_OK,result);
+    }
+
     private void checkDelivery() throws Exception {
         android.app.NotificationManager manager = getTargetContext().getSystemService(android.app.NotificationManager.class);
         click("footer .language");
@@ -363,6 +412,10 @@ public final class JournalTest extends Instrumentation {
                 throw new AssertionError("records unavailable");
             }
             result.putLong("activityToControlsMs", SystemClock.elapsedRealtime()-launched);
+            if ("rescue".equals(stage)) {
+                rescue(result);
+                return;
+            }
             if ("history".equals(stage)) {
                 measureHistory(result);
                 return;
@@ -760,7 +813,7 @@ public final class JournalTest extends Instrumentation {
             result.putString("journal", "PASS Back, unsaved entry review, cancel deletion, encrypted journal, undo, redo, filters, lock, selective import, impact, note preservation, past periods, period timeline, estimate review, week, pain layer, period preview and cycle details");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {
-            result.putString(stage == null ? "journal" : "transfer".equals(stage) ? "transfer" : "history".equals(stage) ? "history" : "upgrade", error instanceof AssertionError ? error.getMessage() : error.getClass().getSimpleName());
+            result.putString(stage == null ? "journal" : "transfer".equals(stage) ? "transfer" : "history".equals(stage) ? "history" : "rescue".equals(stage) ? "rescue" : "upgrade", error instanceof AssertionError ? error.getMessage() : error.getClass().getSimpleName());
             finish(Activity.RESULT_CANCELED, result);
         }
     }

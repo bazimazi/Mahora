@@ -100,14 +100,18 @@ public final class MainActivity extends Activity {
 
     public final class Files {
         @JavascriptInterface public void save(String id, String text) {
-            chooseDestination(id, text, false);
+            chooseDestination(id, text, false, "Mahora.json");
+        }
+
+        @JavascriptInterface public void saveRecovery(String id, String text) {
+            chooseDestination(id, text, false, "Mahora-recovery.json");
         }
 
         @JavascriptInterface public void saveReport(String id, String text) {
-            chooseDestination(id, text, true);
+            chooseDestination(id, text, true, "Visit-summary.txt");
         }
 
-        private void chooseDestination(String id, String text, boolean report) {
+        private void chooseDestination(String id, String text, boolean report, String filename) {
             if (id == null || !id.matches("[0-9a-f]{32}")) return;
             if (text == null || text.length() > (report ? 2000000 : 10000000)
                     || !text.startsWith(report ? "Mahora | Visit summary\n" : "{\"format\":\"mahora-1\"")) {
@@ -124,7 +128,7 @@ public final class MainActivity extends Activity {
                 pendingId = id;
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType(report ? "text/plain" : "application/json")
-                        .putExtra(Intent.EXTRA_TITLE, report ? "Visit-summary.txt" : "Mahora.json");
+                        .putExtra(Intent.EXTRA_TITLE, filename);
                 try {
                     startActivityForResult(intent, SAVE);
                     protectScreen();

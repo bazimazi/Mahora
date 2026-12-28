@@ -245,6 +245,9 @@ function show(title, contents, save = '', id = '') {
     <div class="row modalhead"><h2 id="title">${title}</h2>${tool('close', 'close', 'Close')}</div>
     <div class="body">${contents}<div role="alert" class="error"></div></div>
     ${save ? `<div class="end">${btn('close', 'Cancel', 'secondary')}<button class="primary">${save}</button></div>` : ''}</form>`;
+  // Keep write errors in view even when a long entry is scrolled to Notes.
+  if (id === 'entry' || id === 'weekCheckin')
+    dialog.querySelector('.body').after(dialog.querySelector('.error'));
   localize(dialog);
   if (incoming) showUpdateNotice();
   if (!dialog.open) {
@@ -393,7 +396,8 @@ function restoreEditor(editor, focus) {
 
 function currentEditor() {
   if (!dialog.open) return;
-  const form = dialog.querySelector('form');
+  const active = dialog.querySelector('form');
+  const form = active?.recovery?.previous || active;
   const previous = pendingSave?.previous || form?.resolution?.draft.previous || form;
   const editor = previous?.editor || previous;
   return editor?.id === 'entry' ? editor : undefined;
@@ -401,6 +405,7 @@ function currentEditor() {
 
 function unsavedEntry() {
   const form = dialog.open && dialog.querySelector('form');
+  if (form?.recovery) return true;
   const prior = pendingSave?.previous || form?.resolution?.draft.previous || form;
   const periodDraft=prior?.periodDraft?.previous || prior;
   const parent=periodDraft?.previousPeriod || periodDraft;
@@ -734,6 +739,12 @@ async function readLatest(raw) {
 }
 function showUpdateNotice(again = false) {
   const form = dialog.querySelector('form');
+  if (form?.recovery) {
+    form.querySelector('.end .primary').disabled = true;
+    form.querySelector('.error').textContent = t('The journal changed. Go back and try saving your edit again.');
+    return;
+  }
+  form?.querySelector('[data-do=recoverEdit]')?.remove();
   if (!form || !editors.has(form.id)) return;
   form.querySelector('.moveCard')?.classList.add('moveUnavailable');
   form.querySelector('.moveNotice')?.remove();
@@ -793,7 +804,7 @@ function refreshFromStorage() {
       incoming = true;
       return;
     }
-    if (!editors.has(dialog.querySelector('form')?.id)) return reloadJournal();
+    if (!editors.has(dialog.querySelector('form')?.id) && !$('#backup')?.recovery) return reloadJournal();
     if (review) {
       return run(async () => {
         const latest = await readLatest(raw);
@@ -839,6 +850,20 @@ function resolveEdits(conflicts, draft, raw, again) {
   form.querySelector('input')?.focus({ preventScroll: true });
 }
 const saveEdit = (next, message, openDate) => commit(next, message, secret, undefined, 'edit', openDate);
+
+// Associate the attempted journal only with the failed operation and its
+// recovery button. Never put answers or file contents in HTML or storage.
+const failedEdits = new WeakMap();
+const recoverableForms = new Set(['entry','weekCheckin','period','periodReview','periodDays','context','privacy']);
+function recoveryAvailable(copy) {
+  if (!data || !copy || incoming || recordsStore.read() !== copy.raw) {
+    refreshQueued = true;
+    throw Error('The journal changed. Go back and try saving your edit again.');
+  }
+  const now = todayKey();
+  if (Object.keys(copy.journal.days).some(date=>date>now))
+    throw Error('This date is ahead of your device date. Check the date before saving.');
+}
 
 // Keep quick saves quiet. During a slower write the editor is inert, so
 // the live announcement must be a sibling of the form inside the dialog.
@@ -925,6 +950,10 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
       recordsStore.write(raw,value);
     } catch (error) {
       if (error.message === stale) refreshQueued = true;
+      else if (error instanceof DOMException && next && draft.operation === 'edit' &&
+          raw === snapshot && !incoming && recoverableForms.has(previous?.id)) {
+        failedEdits.set(error,{raw,journal:next});
+      }
       throw error;
     }
     // Saving an unchanged form should not lose a real, recoverable edit.
@@ -1048,6 +1077,19 @@ function returnFromWeek(editor) {
 }
 
 function closeDialog(explicit=false) {
+  const recovery = $('#backup')?.recovery;
+  if (recovery) {
+    const form = recovery.previous;
+    if (pendingFile?.recovery) pendingFile = null;
+    if (form.id === 'entry') restoreEditor(form,'[data-do=recoverEdit]');
+    else {
+      dialog.replaceChildren(form);
+      if (incoming) showUpdateNotice();
+      (form.querySelector('[data-do=recoverEdit]') || form.querySelector('.end .primary'))?.focus();
+    }
+    syncLocalDay();
+    return;
+  }
   const periodExit=$('#periodExit');
   if (periodExit) {
     const form=periodExit.previousPeriod;
@@ -1146,7 +1188,7 @@ function finishFile(id, outcome) {
     pendingFile.outcome = outcome;
     return;
   }
-  const { isReport } = pendingFile;
+  const { isReport, recovery } = pendingFile;
   pendingFile = null;
   const message = {
     saved: isReport ? 'Visit summary saved.' : 'Encrypted backup saved.',
@@ -1157,7 +1199,13 @@ function finishFile(id, outcome) {
     failed: 'Couldn’t save. Check the location and free space.',
     browser: 'Download requested. Check your downloads.',
   }[outcome];
-  if (isReport) {
+  if (recovery) {
+    const status = $('#recoveryStatus');
+    if (status?.dataset.request === id) {
+      status.textContent = t(message);
+      status.scrollIntoView({block:'center'});
+    }
+  } else if (isReport) {
     const status = $('#fileStatus');
     if (status?.dataset.request === id) status.textContent = t(message);
   } else if (!dialog.open) {
@@ -1171,23 +1219,27 @@ function fileResult(value) {
   if (match) finishFile(match[1], match[2]);
 }
 window.addEventListener('mahora-file', e => fileResult(e.detail));
-function download(text, isReport = false) {
+function download(text, isReport = false, recovery = false) {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
-  pendingFile = { id, isReport };
-  if (isReport) {
+  pendingFile = { id, isReport, recovery };
+  if (recovery) {
+    const status = $('#recoveryStatus');
+    status.dataset.request = id;
+    status.textContent = t('Choose a private location and a new filename.');
+  } else if (isReport) {
     $('#fileStatus').dataset.request = id;
     $('#fileStatus').textContent = '';
   } else dialog.close();
   try {
     if (location.hostname === 'mahora.local' && window.chrome?.webview)
-      return window.chrome.webview.postMessage(id + '\n' + text);
+      return window.chrome.webview.postMessage(id + (recovery ? '\nrecovery\n' : '\n') + text);
     if (window.MahoraFiles)
-      return window.MahoraFiles[isReport ? 'saveReport' : 'save'](id, text);
+      return window.MahoraFiles[isReport ? 'saveReport' : recovery ? 'saveRecovery' : 'save'](id, text);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
       new Blob([text], { type: isReport ? 'text/plain;charset=utf-8' : 'application/json' }),
     );
-    a.download = isReport ? 'Visit-summary-' + today + '.txt' : 'Mahora-' + today + '.json';
+      a.download = isReport ? 'Visit-summary-' + today + '.txt' : (recovery ? 'Mahora-recovery-' : 'Mahora-') + today + '.json';
     try { a.click(); }
     finally { setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
     finishFile(id, 'browser');
@@ -2130,6 +2182,21 @@ async function act(button, keyboard = false) {
       form.oninput = () => { form.querySelector('.primary').disabled = form.elements.confirm.value !== 'ERASE'; };
       return form.oninput();
     }
+    case 'recoverEdit': {
+      const copy = failedEdits.get(button);
+      recoveryAvailable(copy);
+      const previous = button.form;
+      if (previous.id === 'privacy')
+        for (const input of previous.querySelectorAll('input[type=password]')) input.value = '';
+      show('Save a recovery copy',exportView(describeBackup(copy.journal),passwordField,
+        {lock:!!secret && policy.away==='lock'}),'Save copy','backup');
+      const form = $('#backup');
+      form.recovery = {...copy,previous};
+      form.querySelector('.body').after(form.querySelector('#recoveryStatus'));
+      form.querySelector('.end .secondary').textContent = t('Back to draft');
+      form.elements.password.setAttribute('aria-describedby','backupHint');
+      return;
+    }
     case 'backupCurrent':
       if (!data || recordsStore.read() !== snapshot) return refreshFromStorage();
       pendingRestore = null;
@@ -2428,10 +2495,17 @@ async function submit(form, openDate) {
       return;
     }
     case 'backup': {
-      const text = JSON.stringify(await seal(data, await makeKey(password)));
-      if (lockPending || checkExpiry()) return;
+      const copy = form.recovery;
+      if (copy) recoveryAvailable(copy);
+      const text = JSON.stringify(await seal(copy?.journal || data, await makeKey(password)));
+      if (lockPending || checkExpiry() || !form.isConnected) return;
       if (text.length > 10000000) throw Error('This backup exceeds the 10 MB limit. Your journal is unchanged.');
-      download(text);
+      if (copy) {
+        recoveryAvailable(copy);
+        form.elements.password.value = form.elements.repeat.value = '';
+        form.querySelector('.error').replaceChildren();
+      }
+      download(text,false,!!copy);
       return;
     }
     case 'restore': {
@@ -2466,6 +2540,12 @@ async function run(fn) {
     const alert = dialog.open ? $('dialog .error') : $('#root .error');
     if (alert) {
       alert.textContent = t(message);
+      const copy = failedEdits.get(e);
+      if (copy && !lockPending && dialog.open) {
+        if (full) alert.textContent = t('Storage full. Your edit wasn’t saved. Don’t clear app data.');
+        alert.insertAdjacentHTML('beforeend',btn('recoverEdit',t('Save a recovery copy'),'recoveryAction'));
+        failedEdits.set(alert.lastElementChild,copy);
+      }
       if (importing && pendingRestore?.draft.plan.length) {
         const label = $('#applyRestore') ? 'Choose details to import' : 'Choose fewer details';
         alert.insertAdjacentHTML('beforeend', btn('editImport', t(label), 'secondary smallerImport'));
@@ -2594,6 +2674,17 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   if (e.target.id === 'search') changeJournal({ q: e.target.value });
 });
+// A recovery file must never silently omit a newer edit. Invalidate the
+// action on input and on controls that change an answer without an input.
+function invalidateCopy(event) {
+  const button = event.target.closest('form')?.querySelector('[data-do=recoverEdit]');
+  if (button && !button.contains(event.target)) button.remove();
+}
+dialog.addEventListener('input',invalidateCopy,true);
+dialog.addEventListener('change',invalidateCopy,true);
+dialog.addEventListener('click',event=>{
+  if (event.target.closest('button')) invalidateCopy(event);
+},true);
 dialog.addEventListener('cancel', (e) => {
   // File inputs also dispatch a bubbling cancel when a picker is dismissed
   // or the same file is selected again. Only the dialog should close itself.

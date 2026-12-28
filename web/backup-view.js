@@ -12,12 +12,18 @@ function summary({total, coverage, comparison}, verified) {
     ${total ? `<small>${coverage}</small>` : ''}</div></div>`;
 }
 
-export function exportView(info, passwordField) {
-  return summary(info,false) + `<details class="fileHelp"><summary>What’s in the file?</summary>
-    <p>All saved entries, including notes, and your cycle and calendar settings. Reminders and unsaved drafts stay on this device.</p></details>
+export function exportView(info, passwordField, recovery) {
+  const explanation = recovery ? `<section class="recoveryInfo">
+    <strong>This edit is still unsaved on this device.</strong>
+    <p>The encrypted file includes your last save attempt, all other entries, notes and journal settings. Choose a new filename to keep earlier backups.</p>
+    ${recovery.lock ? '<p>Leaving for the file picker can lock Mahora and close your draft.</p>' : ''}
+    </section>` : `<details class="fileHelp"><summary>What’s in the file?</summary>
+    <p>All saved entries, including notes, and your cycle and calendar settings. Reminders and unsaved drafts stay on this device.</p></details>`;
+  return summary(info,false) + explanation + `
     ${passwordField('password','Backup passphrase',true)}
     ${passwordField('repeat','Repeat passphrase',true)}
-    <small id="backupHint">Use at least 12 characters. A forgotten passphrase can’t be recovered.</small>`;
+    <small id="backupHint">Use at least 12 characters. A forgotten passphrase can’t be recovered.</small>
+    ${recovery ? '<p id="recoveryStatus" role="status"></p>' : ''}`;
 }
 
 export function openFileView(pass) {

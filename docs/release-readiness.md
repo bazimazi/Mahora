@@ -1,4 +1,4 @@
-# Mahora 0.67.0 release checklist
+# Mahora 0.68.0 release checklist
 
 **Decision for this build** — Ready for evaluation with synthetic data. Public release remains on hold.
 
@@ -22,7 +22,7 @@ The [four original tasks](research.md#what-this-release-should-help-someone-do) 
 | Period and symptom logging | Encrypted offline workflows, correction review, cancellation, date boundaries and undo in English and Persian | First-time participants and a native-speaker review |
 | Accessibility | Keyboard flows and forced colors in both languages, automated layouts, Android journal with 150% system font and 200% WebView text checks, delayed save announcements, earlier Windows zoom and Android password checks | Manual Narrator and TalkBack sessions including failed saves and retry, magnification and physical touch targets |
 | Performance | Three pairs of Android runs with 1,825 saved days, two releases of the editor benchmark, browser and WebView2 endurance checks | Resolve Android latency outliers on entry-level devices, test lower-end Windows hardware, collect field measurements, battery and sustained-use results |
-| Reliability | Web, WebView2 and Android upgrades from 0.66.0, interrupted Android write across two processes, delayed encrypted saves and failure recovery, earlier encrypted Windows → web → Android → web transfer | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
+| Reliability | Web, WebView2 and Android upgrades from 0.67.0, encrypted recovery after real browser and WebView2 quota failures and a blocked Android write, earlier interrupted write and cross-platform transfer checks | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
 | Estimate quality | Deterministic time-ordered scorer and synthetic holdouts | Independent clinical review and a consented, de-identified longitudinal evaluation |
 | Privacy and distribution | Approved web assets, blocked embedding, local package comparison, APK metadata and permission verification, synthetic passphrase inspection | Review the deployed HTTP headers, independent security and privacy assessment, regional and age review, production signing identities and a trusted update channel |
 
@@ -33,6 +33,7 @@ Use a separate test profile and leave personal records out of the test environme
 ```powershell
 npm test
 npm run test:browser
+npm run test:recovery
 npm run test:keyboard
 npm run test:hosting
 npm run test:layout
@@ -66,8 +67,8 @@ For [cross-platform transfer](../tests/portability.ps1), run `.\tests\portabilit
 Keep the previous version’s tested archives. The [web check](../tests/archive-upgrade.js) uses two extracted builds on a temporary loopback origin. It creates a synthetic encrypted record, exports the previous version’s backup, switches versions, applies the update offline and checks journal and reminder preservation.
 
 ```powershell
-Expand-Archive artifacts/Mahora-web-0.66.0.zip artifacts/previous-web
-Expand-Archive artifacts/Mahora-web-0.67.0.zip artifacts/current-web
+Expand-Archive artifacts/Mahora-web-0.67.0.zip artifacts/previous-web
+Expand-Archive artifacts/Mahora-web-0.68.0.zip artifacts/current-web
 node tests/archive-upgrade.js artifacts/previous-web artifacts/current-web
 node tests/edit-performance.js artifacts/previous-web artifacts/current-web
 node tests/vault-performance.js artifacts/previous-web artifacts/current-web
@@ -80,11 +81,17 @@ The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of th
 The [Android check](../tests/android/upgrade.ps1) needs a fresh disposable English Android 16 emulator with an empty Downloads folder, a working system picker and two debug builds signed with the same local test key. The command grants notification permission, installs both builds in order, reboots the emulator, checks the reminder before relaunch, exercises the native file picker and waits for a real scheduled notification. It leaves synthetic data on the emulator. Substitute its serial below.
 
 ```powershell
-.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.66.0-debug.apk -CurrentApk artifacts/android/Mahora-0.67.0-debug.apk
+.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.67.0-debug.apk -CurrentApk artifacts/android/Mahora-0.68.0-debug.apk
 .\tests\android\timezone.ps1 -Serial emulator-5578
 ```
 
 The time-zone check changes only the disposable emulator’s time zone, checks that the 19:37 reminder follows local time and restores the original zone. Use an emulator with automatic time zone disabled for this test.
+
+### Recover a failed save
+
+- Run `npm run test:recovery` with the loopback server running. The [browser test](../tests/recovery-copy-browser.js) fills only the test origin’s storage quota in new contexts. It exports an unsaved entry, checks the previous ciphertext and opens the recovery file in a second offline profile.
+- Run `dotnet run --project tests/windows -c Release -- --web-picker` after publishing Windows. After the picker checks, it imports the synthetic file, exhausts the temporary profile’s local storage and sends the recovery file through the app’s Windows writer into a test directory. It verifies the decrypted answers and retries the local save.
+- Run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite Rescue` on a fresh disposable English Android 16 emulator with the current debug build and empty Downloads. The test temporarily blocks the journal staging filename, checks the failed first save and removes its own blocker. It saves `Mahora-recovery.json` through the system picker, opens it and restores the synthetic period start. The test leaves the file and synthetic journal on the emulator. Use a separate clean profile for other rehearsals.
 
 With the current APK installed on a disposable emulator, run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite Recovery`. The [interruption test](../tests/android/RecoveryTest.java) redirects the installed journal store to a unique cache folder. The first process stages a partial replacement. A second process checks the last committed version, rejects a stale deletion, saves a retry and verifies the erasure marker. The runner verifies that the two process IDs differ. Physical power loss and a completely full disk remain separate checks.
 

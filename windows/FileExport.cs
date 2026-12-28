@@ -14,14 +14,17 @@ internal static class FileExport
                 return null;
             id = payload[..32];
             string text = payload[33..];
-            bool report = text.StartsWith("Mahora | Visit summary\n", StringComparison.Ordinal);
+            const string recoveryPrefix = "recovery\n";
+            bool recovery = text.StartsWith(recoveryPrefix, StringComparison.Ordinal);
+            if (recovery) text = text[recoveryPrefix.Length..];
+            bool report = !recovery && text.StartsWith("Mahora | Visit summary\n", StringComparison.Ordinal);
             if (text.Length > (report ? 2_000_000 : 10_000_000) ||
                 (!report && !text.StartsWith("{\"format\":\"mahora-1\"", StringComparison.Ordinal)))
                 throw new InvalidDataException("Unknown file type.");
 
             // Open the system dialog after leaving the WebView callback.
             await Task.Yield();
-            string name = report ? "Visit-summary.txt" : "Mahora.json";
+            string name = report ? "Visit-summary.txt" : recovery ? "Mahora-recovery.json" : "Mahora.json";
             string path;
             if (testProfile != null) path = Path.Combine(testProfile, name);
             else
