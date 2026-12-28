@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   blank,
+  editJournal,
   add,
   diff,
   valid,
@@ -15,6 +16,35 @@ import {
 import { makeKey, seal, openVault } from '../web/vault.js';
 
 const now = '2026-03-12';
+test('civil date checks agree with UTC across a full Gregorian cycle and upper boundary',()=>{
+  for (let year=1900;year<2300;year++) {
+    for (let month=0;month<=13;month++) {
+      const last=month>=1 && month<=12 ? new Date(Date.UTC(year,month,0)).getUTCDate() : 0;
+      for (const day of [0,1,28,29,30,31,32]) {
+        const key=year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+        assert.equal(valid(key),day>0 && day<=last,key);
+      }
+    }
+  }
+  assert.ok(valid('9999-12-31'));
+  for (const key of [null,0,'1899-12-31','2024-02-29\n','2024-2-29','2024-99-99','10000-01-01'])
+    assert.equal(valid(key),false);
+});
+
+test('ordinary edits retain untouched days without mutating the open journal',()=>{
+  const data=blank();
+  setDay(data,now,{pain:0,symptoms:[]});
+  const prior=add(now,-1);
+  setDay(data,prior,{note:'Synthetic',impact:[]});
+  const before=structuredClone(data);
+  const next=editJournal(data);
+  setPeriod(next,now,now,now);
+  assert.equal(next.days[prior],data.days[prior]);
+  assert.notEqual(next.days[now],data.days[now]);
+  assert.deepEqual(next.days[now],{pain:0,symptoms:[],flow:'Period'});
+  delete next.days[prior];
+  assert.deepEqual(data,before);
+});
 test('dates stay local across DST, leap days and years', () => {
   assert.equal(todayKey(new Date(2026, 2, 8, 23, 59)), '2026-03-08');
   assert.equal(add('2024-02-28', 1), '2024-02-29');

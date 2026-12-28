@@ -9,6 +9,7 @@ import {
   analyze,
   blank,
   contexts,
+  editJournal,
   isUsual,
   setDay,
   todayKey,
@@ -838,6 +839,30 @@ function resolveEdits(conflicts, draft, raw, again) {
   form.querySelector('input')?.focus({ preventScroll: true });
 }
 const saveEdit = (next, message, openDate) => commit(next, message, secret, undefined, 'edit', openDate);
+
+// Keep quick saves quiet. During a slower write the editor is inert, so
+// the live announcement must be a sibling of the form inside the dialog.
+function savingFeedback(form) {
+  if (!form?.inert || !['entry','weekCheckin'].includes(form.id)) return;
+  const button = form.querySelector('.end .primary');
+  if (!button || button.hidden) return;
+  const status = document.createElement('span');
+  status.className = 'spoken';
+  status.setAttribute('role','status');
+  form.after(status);
+  form.querySelector('.error').replaceChildren();
+  const label = [...button.childNodes];
+  const timer = setTimeout(() => {
+    if (!form.isConnected || !dialog.open || cover.active) return;
+    status.textContent = button.textContent = t('Saving…');
+  }, 200);
+  return () => {
+    clearTimeout(timer);
+    if (status.textContent) button.replaceChildren(...label);
+    status.remove();
+  };
+}
+
 async function commit(next, message, nextSecret = secret, resolution, operation, openDate) {
   // Keep the first edit in memory until a storage decision has been made.
   if (next && !nextSecret && next.storage !== 'plain' && (next.usual || Object.keys(next.days).length)) {
@@ -887,10 +912,6 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
       ? JSON.stringify(nextSecret ? await seal(validate(next), nextSecret) : validate(next))
       : null;
     const change = draft.operation === 'edit' ? journalChange(source, next) : undefined;
-    if (recordsStore.read() !== raw) {
-      refreshQueued = true;
-      throw Error('Another window has made changes. Reload before editing.');
-    }
     // The local date can move backwards during a storage prompt or an
     // asynchronous save. Existing later records must remain untouched.
     const localDay = todayKey();
@@ -900,7 +921,12 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     // writer or encrypting. Check again immediately before the only write.
     if (['applyImport','applyRestore','disable','change'].includes(previous?.id) &&
         (lockPending || checkExpiry())) return false;
-    recordsStore.write(raw,value);
+    try {
+      recordsStore.write(raw,value);
+    } catch (error) {
+      if (error.message === stale) refreshQueued = true;
+      throw error;
+    }
     // Saving an unchanged form should not lose a real, recoverable edit.
     if (draft.operation === 'reverse' && revision) revision = {...revision, redo:!revision.redo};
     else if (change || draft.operation !== 'edit' || raw !== snapshot) revision = change;
@@ -908,7 +934,13 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     incoming = false;
     return true;
   };
-  const saved = navigator.locks ? await navigator.locks.request(key, write) : await write();
+  const finishFeedback = savingFeedback(previous);
+  let saved;
+  try {
+    saved = navigator.locks ? await navigator.locks.request(key, write) : await write();
+  } finally {
+    finishFeedback?.();
+  }
   if (!saved) return;
   if (previous?.id === 'applyRestore' || !next) {
     filters = { weeks: 8, focus: '', week: null };
@@ -1853,7 +1885,7 @@ async function act(button, keyboard = false) {
       // Re-rendered shortcuts from a previous local day must never log the wrong date.
       if (!button.isConnected || changedDay || !firstUse(state()) ||
           ![today,add(today,-1)].includes(value)) return notify('The date changed. Choose a start date again.');
-      const next = structuredClone(data);
+      const next = editJournal(data);
       const plan = planPeriods(data, [{start:value,end:value}], today);
       applyChanges(next, plan.changes);
       return saveEdit(next, 'Period saved');
@@ -1999,7 +2031,7 @@ async function act(button, keyboard = false) {
       return toggle(button);
     case 'mood': {
       if (dialog.open) return toggle(button);
-      const next = structuredClone(data),
+      const next = editJournal(data),
         day = next.days[today] || {};
       setDay(next, today, { ...day, mood: day.mood === value ? null : value });
       await saveEdit(next, day.mood === value ? 'Mood cleared' : 'Mood saved');
@@ -2033,7 +2065,7 @@ async function act(button, keyboard = false) {
       return;
     }
     case 'confirmedDelete': {
-      const next = structuredClone(data);
+      const next = editJournal(data);
       delete next.days[value];
       return saveEdit(next, 'Entry deleted');
     }
@@ -2049,7 +2081,7 @@ async function act(button, keyboard = false) {
       return;
     }
     case 'confirmedRemove': {
-      const next = structuredClone(data);
+      const next = editJournal(data);
       const end = stats.periods.find((p) => p.start === value).end;
       for (let d = value; d <= end; d = add(d, 1)) setDay(next, d, { ...next.days[d], flow: null });
       return saveEdit(next, 'Period removed');
@@ -2144,7 +2176,7 @@ async function submit(form, openDate) {
   if (form.id === 'weekCheckin') {
     const result = reviewWeek(form,todayKey());
     if (result !== true) return result && returnFromWeek(result);
-    const next = structuredClone(data);
+    const next = editJournal(data);
     applyWeek(next,form.week.rows,todayKey());
     form.inert = true;
     try { return await saveEdit(next,'Weekly entries saved'); }
@@ -2195,7 +2227,7 @@ async function submit(form, openDate) {
     if (plan.changes.some(change => change.after && change.date > localDay))
       throw Error('This date is ahead of your device date. Check the date before saving.');
     if (plan.replacing && !f.has('confirmFlow')) throw Error('Confirm the flow changes before saving.');
-    const next = structuredClone(data);
+    const next = editJournal(data);
     applyChanges(next, plan.changes);
     if (usual !== undefined) next.usual = usual;
     if (date && page === 'Calendar') go(date);
@@ -2284,7 +2316,7 @@ async function submit(form, openDate) {
       throw Error('The current passphrase is incorrect.');
     }
   }
-  const next = structuredClone(data);
+  const next = data && editJournal(data);
   switch (form.id) {
     case 'periodDays': {
       const changes = form.reviewedDays();

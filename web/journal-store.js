@@ -4,9 +4,12 @@ const unavailable = () => new DOMException('Journal storage unavailable', 'NotRe
 
 export function journalStore(native, storage = () => localStorage) {
   let issue = null;
+  let nativeReady = false;
   function nativeValue() {
+    nativeReady = false;
     const value = native.read();
     if (value === '!' || typeof value !== 'string') throw unavailable();
+    nativeReady = value !== '-' && value !== '0';
     return value === '-' ? null : value;
   }
   function forgetLegacy() {
@@ -42,16 +45,24 @@ export function journalStore(native, storage = () => localStorage) {
   }
   function write(expected, next) {
     if (!native) {
+      if (storage().getItem(journalKey) !== expected) throw Error(stale);
       if (next === null) storage().removeItem(journalKey);
       else storage().setItem(journalKey, next);
       return;
     }
-    const saved = nativeValue();
-    const current = saved === null ? storage().getItem(journalKey) : saved === '0' ? null : saved;
-    if (current !== expected) throw Error(stale);
+    // JournalStore.replace reads and compares the entire file under its
+    // writer lock. Avoid sending that same file back across the bridge
+    // for a second check. Empty and migrating stores need their sentinel.
+    let saved = expected;
+    if (!nativeReady || expected === null) {
+      saved = nativeValue();
+      const current = saved === null ? storage().getItem(journalKey) : saved === '0' ? null : saved;
+      if (current !== expected) throw Error(stale);
+    }
     const result = native.replace(saved ?? '-', next ?? '0');
     if (result === 'changed') throw Error(stale);
     if (result !== 'ok') throw unavailable();
+    nativeReady = next !== null;
     forgetLegacy();
   }
   return {read,write,get issue() { return issue; }};

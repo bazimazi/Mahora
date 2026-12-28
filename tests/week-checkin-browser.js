@@ -102,8 +102,21 @@ try {
         return previous.call(this,name,value);
       };
     });
+    const saveLabel=await $('#weekCheckin .primary').innerText();
+    await page.evaluate(()=>new Promise(acquired=>{
+      navigator.locks.request('mahora-v1',()=>new Promise(release=>{
+        window.resumeWriter=release;
+        acquired();
+      }));
+    }));
     await save();
+    await $('dialog > .spoken[role=status]:not(:empty)').waitFor({state:'attached'});
+    assert.equal(await $('#weekCheckin .primary').innerText(),fa?'در حال ذخیره…':'Saving…');
+    assert.equal(await raw(),original);
+    await page.evaluate(()=>window.resumeWriter());
     await $('#weekCheckin .error:not(:empty)').waitFor();
+    assert.equal(await $('#weekCheckin .primary').innerText(),saveLabel);
+    assert.equal(await $('dialog > .spoken').count(),0);
     assert.equal(await raw(),original);
     await save();
     await close();

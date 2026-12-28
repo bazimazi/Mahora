@@ -3,5 +3,6 @@
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
     <instrumentation android:name=".PrivacyTest" android:targetPackage="app.mahora.tracker"/>
     <instrumentation android:name=".JournalTest" android:targetPackage="app.mahora.tracker"/>
+    <instrumentation android:name=".RecoveryTest" android:targetPackage="app.mahora.tracker"/>
     <application android:label="Mahora privacy test"/>
 </manifest>

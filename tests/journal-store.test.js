@@ -99,3 +99,31 @@ test('web and Windows retain the existing journal key and storage semantics',()=
   store.write(previous,null);
   assert.equal(store.read(),null);
 });
+
+test('one bridge read and one verified replacement suffice for an Android edit',()=>{
+  const {native,store}=profile(null);
+  native.current=previous;
+  let reads=0, replacements=0;
+  const replace=native.replace;
+  native.read=()=>{reads++;return native.current;};
+  native.replace=(expected,next)=>{replacements++;return replace.call(native,expected,next);};
+  const snapshot=store.read();
+  store.write(snapshot,newer);
+  assert.deepEqual([reads,replacements,native.current],[1,1,newer]);
+  // An external writer won while the editor was encrypting its own changes.
+  native.current=previous;
+  assert.throws(()=>store.write(newer,null),/Another window/);
+  assert.equal(native.current,previous);
+  native.replace=()=>'error';
+  assert.throws(()=>store.write(previous,newer),{name:'NotReadableError'});
+  assert.equal(native.current,previous);
+});
+
+test('a late web write cannot erase or overwrite a different snapshot',()=>{
+  const {storage}=profile(previous);
+  const store=journalStore(null,()=>storage);
+  const snapshot=store.read();
+  storage.setItem(journalKey,newer);
+  for (const next of [null,previous]) assert.throws(()=>store.write(snapshot,next),/Another window/);
+  assert.equal(store.read(),newer);
+});

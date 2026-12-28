@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][ValidatePattern('^emulator-\d+$')][string]$Serial,
-    [ValidateSet('Privacy', 'Journal', 'Upgrade', 'Transfer', 'History')][string]$Suite = 'Privacy',
+    [ValidateSet('Privacy', 'Journal', 'Upgrade', 'Transfer', 'History', 'Recovery')][string]$Suite = 'Privacy',
     [ValidateSet('seed','baseline','upgrade','restart','reboot','delivery')][string]$Stage
 )
 $ErrorActionPreference='Stop'
@@ -20,13 +20,26 @@ if ((& $adb -s $Serial shell getprop ro.kernel.qemu) -ne "1") {throw 'Use a fres
 if (!(Test-Path $store)) {throw 'Build and install the debug app first.'}
 New-Item -ItemType Directory -Force "$out\classes" | Out-Null
 Invoke-PrivacyTool "$tools\aapt2.exe" link -o "$out\base.apk" -I $platform --manifest "$PSScriptRoot\AndroidManifest.xml" -A "$PSScriptRoot\assets"
-Invoke-PrivacyTool "$jdk\bin\javac.exe" -encoding UTF-8 --release 11 -cp $platform -d "$out\classes" "$PSScriptRoot\PrivacyTest.java" "$PSScriptRoot\JournalTest.java"
+Invoke-PrivacyTool "$jdk\bin\javac.exe" -encoding UTF-8 --release 11 -cp $platform -d "$out\classes" "$PSScriptRoot\PrivacyTest.java" "$PSScriptRoot\JournalTest.java" "$PSScriptRoot\RecoveryTest.java"
 Invoke-PrivacyTool "$jdk\bin\jar.exe" cf "$out\test.jar" -C "$out\classes" .
 Invoke-PrivacyTool "$jdk\bin\java.exe" -cp "$tools\lib\d8.jar" com.android.tools.r8.D8 --min-api 26 --lib $platform --output "$out" "$out\test.jar"
 Invoke-PrivacyTool "$jdk\bin\jar.exe" uf "$out\base.apk" -C $out classes.dex
 Invoke-PrivacyTool "$tools\zipalign.exe" -f 4 "$out\base.apk" "$out\aligned.apk"
 Invoke-PrivacyTool "$jdk\bin\java.exe" -jar "$tools\lib\apksigner.jar" sign --ks $store --ks-pass pass:android --out "$out\test.apk" "$out\aligned.apk"
 Invoke-PrivacyTool $adb -s $Serial install -r "$out\test.apk"
+if ($Suite -eq 'Recovery') {
+    $runId = [guid]::NewGuid().ToString('N')
+    $first = $null
+    foreach ($phase in 'interrupt','recover') {
+        $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w -e stage $phase -e run $runId app.mahora.privacytest/.RecoveryTest
+        $result
+        $processLine = @($result -match '^INSTRUMENTATION_RESULT: process=\d+$')
+        if (!($result -match "recovery=PASS $phase$") -or !($result -match 'INSTRUMENTATION_CODE: -1') -or
+            $processLine.Count -ne 1 -or $processLine[0] -eq $first) { throw "Recovery check failed during $phase" }
+        $first = $processLine[0]
+    }
+    return
+}
 $runner = if ($Suite -eq 'Privacy') {'PrivacyTest'} else {'JournalTest'}
 if ($Suite -eq 'History') {
     $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w -e stage history "app.mahora.privacytest/.$runner"

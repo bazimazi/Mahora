@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {blank} from '../web/model.js';
-import {seal,makeKey} from '../web/vault.js';
+import {seal,makeKey,openVault} from '../web/vault.js';
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const browser=await chromium.launch({channel:process.env.BROWSER || 'chrome'});
@@ -27,9 +27,11 @@ try {
       localStorage.setItem('mahora-language',language);
       let value='-';
       window.phase='full';
+      window.calls={reads:0,writes:0};
       window.MahoraJournal={
-        read:()=>value,
+        read:()=>{calls.reads++;return value;},
         replace(expected,next){
+          calls.writes++;
           if(expected!==value) return 'changed';
           if(window.phase==='full') return 'error';
           value=next;
@@ -75,6 +77,50 @@ try {
     await warning.waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>localStorage.getItem('mahora-v1')),null);
     assert.equal(await page.evaluate(()=>MahoraJournal.read()),legacy);
+    // Hold the real Web Lock to make the slow-saving state deterministic.
+    // A native write failure must preserve the draft and support retry.
+    await click('[data-do=log]');
+    await click('.entryModes [value=all]');
+    await page.fill('#entry textarea','PRIVATE RETRY');
+    const save='#entry .end .primary';
+    const label=await page.locator(save).innerText();
+    await page.evaluate(()=>new Promise(acquired=>{
+      window.phase='full';
+      window.calls={reads:0,writes:0};
+      navigator.locks.request('mahora-v1',()=>new Promise(release=>{
+        window.resumeWriter=release;
+        acquired();
+      }));
+    }));
+    await click(save);
+    await page.waitForSelector('dialog > .spoken[role=status]:not(:empty)',{state:'attached'});
+    const waiting=language==='en'?'Saving…':'در حال ذخیره…';
+    assert.equal(await page.locator(save).innerText(),waiting);
+    assert.equal(await page.locator('dialog > .spoken').innerText(),waiting);
+    assert.equal(await page.locator('#entry').evaluate(form=>form.inert),true);
+    assert.deepEqual(await page.evaluate(()=>calls),{reads:0,writes:0});
+    await page.evaluate(()=>window.resumeWriter());
+    await page.waitForSelector('#entry .error:not(:empty)');
+    assert.equal(await page.locator('dialog > .spoken').count(),0);
+    assert.equal(await page.locator(save).innerText(),label);
+    assert.equal(await page.inputValue('#entry textarea'),'PRIVATE RETRY');
+    assert.deepEqual(await page.evaluate(()=>calls),{reads:1,writes:1});
+    assert.equal(await page.evaluate(()=>MahoraJournal.read()),legacy);
+    await page.evaluate(()=>{
+      window.phase='ok';
+      window.calls={reads:0,writes:0};
+      window.closedEditor=new Promise(resolve=>document.querySelector('dialog').addEventListener('close',()=>resolve(true),{once:true}));
+    });
+    await click(save);
+    await page.evaluate(()=>window.closedEditor);
+    // One read before the verified replacement, then the ordinary dialog
+    // close refresh in case another window changed the file after the save.
+    assert.deepEqual(await page.evaluate(()=>calls),{reads:2,writes:1});
+    const saved=await page.evaluate(()=>MahoraJournal.read());
+    assert.doesNotMatch(saved,/PRIVATE RETRY/);
+    const updated=(await openVault(JSON.parse(saved),pass)).data;
+    assert.deepEqual(updated.days['2025-01-03'],data.days['2025-01-03']);
+    assert.ok(Object.values(updated.days).some(day=>day.note==='PRIVATE RETRY'));
     await click('header [data-do=settings]');
     await click('.storageRow');
     await click('.dataGuide summary');
@@ -84,6 +130,6 @@ try {
     assert.doesNotMatch(await guide.innerText(),/PRIVATE SAMPLE|2025/);
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log(language,'PASS Android storage warning, protected state, retry, cleanup and local privacy guide');
+    console.log(language,'PASS Android storage warning, protected state, slow save, failed write, retry, cleanup and local privacy guide');
   }
 } finally { await browser.close(); }

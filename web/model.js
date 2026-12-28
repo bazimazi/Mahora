@@ -8,12 +8,16 @@ export const todayKey = (now = new Date()) =>
 export const dateOf = (key) => new Date(key + 'T00:00:00Z');
 export const add = (key, days) => new Date(+dateOf(key) + days * 86400000).toISOString().slice(0, 10);
 export const diff = (later, earlier) => (+dateOf(later) - dateOf(earlier)) / 86400000;
-export const valid = (key) =>
-  typeof key === 'string' &&
-  /^\d{4}-\d\d-\d\d$/.test(key) &&
-  key >= '1900-01-01' &&
-  Number.isFinite(+dateOf(key)) &&
-  add(key, 0) === key;
+const monthDays = [0,31,28,31,30,31,30,31,31,30,31,30,31];
+export function valid(key) {
+  if (typeof key !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(key) || key < '1900-01-01') return false;
+  const month = Number(key.slice(5,7)), day = Number(key.slice(8));
+  if (month === 2 && day === 29) {
+    const year = Number(key.slice(0,4));
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  }
+  return day > 0 && day <= monthDays[month];
+}
 export const moods = ['Great', 'Good', 'Okay', 'Low', 'Awful'];
 export const todayTopics = ['mood','symptoms','pain','flow','impact','notes'];
 export const defaultTopics = todayTopics.slice(0,3);
@@ -56,8 +60,23 @@ export const symptoms = [
   'Hot flashes',
 ];
 export const blank = () => ({ version: 1, days: {}, usual: 0, estimates: true, monday: false });
+// Editors replace complete days with setDay or delete a date. Keep the
+// untouched entries shared so undo can skip them by identity.
+export const editJournal = data => ({...data, days:{...data.days}});
 export const bleeding = (entry) => Boolean(entry?.flow && entry.flow !== 'Spotting');
 export const isUsual = (n) => Number.isInteger(n) && (n === 0 || (n >= 10 && n <= 120));
+
+const fieldChecks = {
+  context: value => contexts.includes(value),
+  mood: value => moods.includes(value),
+  flow: value => flows.includes(value),
+  impact: value => Array.isArray(value) && new Set(value).size === value.length &&
+    value.every(x => activities.includes(x)),
+  symptoms: value => Array.isArray(value) && new Set(value).size === value.length &&
+    value.every(x => symptoms.includes(x)),
+  note: value => typeof value === 'string' && value.length <= 3000,
+  pain: value => Number.isInteger(value) && value >= 0 && value <= 10,
+};
 
 export function validate(data) {
   const fail = () => {
@@ -85,22 +104,7 @@ export function validate(data) {
   for (const [key, day] of Object.entries(data.days)) {
     if (!valid(key) || !day || day.constructor !== Object || !Object.keys(day).length) fail();
     for (const [field, value] of Object.entries(day)) {
-      const ok = {
-        context: () => contexts.includes(value),
-        mood: () => moods.includes(value),
-        flow: () => flows.includes(value),
-        impact: () =>
-          Array.isArray(value) &&
-          new Set(value).size === value.length &&
-          value.every((x) => activities.includes(x)),
-        symptoms: () =>
-          Array.isArray(value) &&
-          new Set(value).size === value.length &&
-          value.every((x) => symptoms.includes(x)),
-        note: () => typeof value === 'string' && value.length <= 3000,
-        pain: () => Number.isInteger(value) && value >= 0 && value <= 10,
-      };
-      if (!Object.hasOwn(ok, field) || !ok[field]()) fail();
+      if (!Object.hasOwn(fieldChecks, field) || !fieldChecks[field](value)) fail();
     }
   }
   return data;

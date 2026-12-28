@@ -1,5 +1,6 @@
 // Exact UI labels only. The English values in forms and stored records are stable identifiers.
 const labels = {
+  'Saving…': 'در حال ذخیره…',
   'Backup opened': 'نسخهٔ پشتیبان باز شد',
   'Period estimates': 'تخمین قاعدگی',
   'Calendar format': 'قالب تقویم',

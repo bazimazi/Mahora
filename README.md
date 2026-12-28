@@ -1,4 +1,4 @@
-# Mahora 0.66.0
+# Mahora 0.67.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -7,6 +7,10 @@ Mahora is a local-first period and symptom tracker for Windows, the web and Andr
 ## Start here
 
 See the [release checklist](docs/release-readiness.md) for what has been verified and what still requires human review or physical devices.
+
+**Saving an entry** — If a daily or weekly entry takes longer to save, the button shows **Saving…** while Mahora waits for storage. Wait for the editor to close before leaving. If the write fails, the form keeps your answers available for review and retry. A screen lock can still discard an unfinished draft under your privacy settings.
+
+**ذخیرهٔ ثبت روزانه یا هفتگی** — اگر ذخیره کمی طول بکشد، روی دکمه «در حال ذخیره…» می‌بینید. پیش از خروج صبر کنید تا ویرایشگر بسته شود. اگر ذخیره انجام نشد، پاسخ‌ها در فرم می‌مانند تا آن‌ها را بررسی کنید و دوباره تلاش کنید. بسته به تنظیمات حریم خصوصی، قفل شدن صفحه ممکن است پیش‌نویس ذخیره‌نشده را پاک کند.
 
 **Before upgrading Android from 0.60.0 or earlier**, create an encrypted backup and check that it reopens. Reopen the old app and confirm your latest changes are present before installing the update. Version 0.61.0 moves the journal to an app-private file on first access, verifies the copy and then removes the old WebView journal key. Previous versions cannot read that file. Keep the backup for recovery. The update cannot recover a change that the older app never persisted. Your existing choice of encrypted or unencrypted storage stays the same.
 
@@ -310,7 +314,7 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.66.0 Compare backups before restore`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.67.0 Speed up journal edits`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 

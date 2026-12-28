@@ -1,8 +1,41 @@
-# Mahora 0.66.0 verification
+# Mahora 0.67.0 verification
 
-Tested 27 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+Tested 28 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Journal edits and interrupted writes · 0.67.0
+
+- The [bilingual storage test](../tests/privacy-status-browser.js) held the journal lock, checked the delayed save label and live status, simulated a failed Android write, and retried with the draft intact. The saved file decrypted to the new answer and the original unrelated entry. The simulated bridge recorded one read before replacement and the usual refresh when the dialog closed. In 0.66.0 the app requested three full reads before replacement. The native writer still compares the file under its lock, syncs and rereads the result.
+- The [recovery test](../tests/android/RecoveryTest.java) used the installed Android store with a separate scratch folder. One process synced part of a replacement and exited without committing it. A different process recovered the original, rejected a stale deletion, committed a retry and verified the erasure marker. The test exercises [Android’s AtomicFile](https://developer.android.com/reference/android/util/AtomicFile) on an emulator. Actual power loss and a completely full disk remain untested.
+- The Android 16 journal run passed with the system font scale set to 1.5. It included 200% WebView text checks on Today, Log entry and Calendar, encrypted edits, undo and redo, selective import, reminder scheduling and cancellation, and erasure. The original system font scale was restored.
+- The [Android upgrade](../tests/android/upgrade.ps1) from 0.66.0 preserved the encrypted journal byte for byte. A new edit survived immediate process restart and reboot. The reminder was scheduled before reopening the app. The file picker passed cancellation, retry and verification without import. A background Persian notification passed the content and lock-screen visibility checks. The [time-zone test](../tests/android/timezone.ps1) confirmed 19:37 local reminders in Tokyo and after returning to Tehran.
+- The [weekly editor](../tests/week-checkin-browser.js) also passed the delayed save check in both languages. A simulated full disk restored the original button label, kept the review open and left the encrypted journal untouched. Retry and undo preserved the other answers.
+- All 255 Node tests passed, including Gregorian month boundaries over a 400-year cycle, invalid dates, snapshot conflicts, undo and edit isolation. All 51 registered Edge workflows and 616 Chrome layout checks passed. The English and Persian forced-color keyboard journeys passed at 320 × 256 and 390 × 700. The synthetic moderator rehearsal verified seven files and eleven timed tasks in each language. Manual screen reader sessions and participant results remain open.
+- The web and Windows upgrade tests retained the encrypted journal and reminder from 0.66.0. The installed Windows client reached controls in 2.64 seconds in a fresh test profile. The WebView2 file picker passed cancellation, selection, retaining the previous selection and backup verification without restore. The extracted web build passed the local header, content, offline and embedding checks. Distribution checks verified 80 web files, 354 Windows archive members and the Android development APK with version code 68.
+
+### Measurements with 1,825 synthetic days
+
+The [edit benchmark](../tests/edit-performance.js) alternated the two extracted releases, warming up with ten edits and measuring 60 more for each. The median time to prepare a draft, replace one day, validate and serialize the journal and capture undo fell from 6.03 ms to 1.97 ms on Node 24.18.0. The p95 fell from 7.20 ms to 2.36 ms. Serialized journals matched for each edit and undo restored the original. These timings exclude encryption, persistent storage and interface work.
+
+The [Android workload](../tests/android/assets/history.js) ran three times per APK on the same Android 16 emulator with four virtual cores, 4 GB of memory, software graphics, Vulkan disabled and a 720 × 1440 display at 280 dpi. Each run checked 20 saves and compared all records after relocking and unlocking. Times are milliseconds. Calendar, editor and save each include two animation frames. The table follows execution order.
+
+| Version | Start to controls | Unlock | Calendar p95 / max | Editor p95 / max | Save p95 / max |
+|---|---:|---:|---:|---:|---:|
+| 0.66.0 | 13,865 | 993 | 517 / 1,417 | 1,090 / 1,418 | 1,550 / 4,370 |
+| 0.67.0 | 6,886 | 1,034 | 281 / 291 | 504 / 936 | 928 / 2,934 |
+| 0.67.0 | 1,701 | 336 | 75 / 79 | 147 / 2,273 | 307 / 493 |
+| 0.66.0 | 1,766 | 348 | 85 / 102 | 134 / 1,025 | 255 / 1,291 |
+| 0.66.0 | 1,945 | 321 | 111 / 1,151 | 161 / 226 | 413 / 3,326 |
+| 0.67.0 | 1,656 | 361 | 70 / 1,071 | 131 / 1,416 | 321 / 455 |
+
+The first pair ran during heavy background activity. The emulator’s one-minute load average before each run was 34–40 in that pair and 5–7 in the later pairs. Browser checks shared the host. Full save times varied and one pair favored 0.66.0. These measurements do not establish an Android speedup on physical devices. Investigate long stalls on entry-level hardware.
+
+The [Windows test host](../tests/windows/History.cs) measured 20 encrypted edits per language and compared every day after unlocking again. English and Persian save p95 values were 51 ms and 50 ms, with maxima of 98 ms and 80 ms. The [browser endurance test](../tests/endurance.js) completed 50 offline edits per language with save-to-close p95 of 90 ms and 91 ms respectively.
+
+In eight [browser lab visits](../tests/web-vitals.js) per language, p75 LCP was 180 ms in English and 184 ms in Persian. The corresponding p75 CLS values were 0.00048 and 0.00280. The p75 of the slowest recorded event was 64 ms in both languages. These loopback tests cannot establish field INP or real network performance.
 
 ## Backup comparison, erasure and five-year performance · 0.66.0
+
+Tested 27 December 2026.
 
 - The [backup workflow](../tests/backup-browser.js) used encrypted synthetic files offline in English and Persian. Tests distinguished a matching backup, extra answers, changes to settings and missing or different answers. They verified that the comparison hides notes, stays unavailable until unlock, and exports the current journal when opened from a restore warning. Cancelling leaves the original ciphertext untouched.
 - The erase screen offers a separate backup or check before deletion. Tests rejected a lowercase confirmation, checked that a failed journal deletion preserved the original reminder, and verified that the old journal disappeared from view with a warning when a separate preference could not be removed. The failure cases use simulated storage errors in isolated browser contexts.
