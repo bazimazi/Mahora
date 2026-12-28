@@ -40,6 +40,7 @@ import { readEntry, draftChanges, draftView, movePlan, canUndoMove, setAnswer } 
 import { journalChange, applyRevision, revisionView } from './undo.js';
 import {
   version,
+  configureOffline,
   startOffline,
   storageView,
   mountStorage,
@@ -107,6 +108,14 @@ import {
 } from './screen.js';
 import { settingsView, settingsChanged, refreshSettings, mountSettings, refreshPrivacy } from './settings.js';
 
+// Missing styles can hide controls or the privacy cover. Leave startup
+// recovery in charge before registering any journal or storage handlers.
+const readable = link => {
+  try { return !!link.sheet?.cssRules.length; } catch { return false; }
+};
+if (![...document.querySelectorAll('link[rel=stylesheet]')].every(readable))
+  throw new Error('Required Mahora stylesheet unavailable');
+configureOffline({ t, isFa, icon });
 startLocale();
 const $ = (selector) => document.querySelector(selector);
 const root = $('#root'),
@@ -2805,4 +2814,5 @@ function init() {
   render();
 }
 init();
+performance.mark('mahora-controls');
 startOffline().catch(() => notify('Offline access unavailable'));

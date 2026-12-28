@@ -1,6 +1,50 @@
-# Mahora 0.68.0 verification
+# Mahora 0.69.0 verification
 
 Tested 28 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Startup and offline repair · 0.69.0
+
+The [startup test](../tests/startup-browser.js) used isolated Chrome and Edge profiles on a loopback subpath. It replaced a cached translation script with different JavaScript. The modified script never ran. With the network unavailable, repair reported the failure and retained keyboard focus. After reconnection, repair restored offline access. Removing a stylesheet kept the partially styled journal closed. Removing the launch document produced a bilingual retry page without scripts. Both files could be fetched again and used offline.
+
+The test then removed the main module and deployed a different release. Applying the new version was blocked while a second tab held an unfinished edit. After closing that tab, the test applied the verified update offline, compared the encrypted journal byte for byte, unlocked it and confirmed the original note. No repair action requested a passphrase or cleared storage. A working browser profile and a previously installed service worker are needed for offline repair.
+
+- Delayed module loads on simulated Windows and Android origins showed a wait message and then opened normally. A failed module exposed retry without offering browser cache repair. These checks and the web recovery screens passed automated axe checks. The browser test used forced colors at 320 × 256 for the web recovery flow.
+- The [Settings test](../tests/settings-browser.js) reproduced focus moving out of view when a delayed disclosure event scrolled past the estimates checkbox. Both opening cycle preferences and showing the Save bar now preserve the focused field. Forced-color keyboard journeys passed in English and Persian at 320 × 256 and 390 × 700 in Chrome and Edge. The layout runner checked 658 screen, language and viewport combinations during development.
+- The Edge run covered all 51 standard workflows plus failed-save recovery and startup. Two tests needed corrections. The draft check now looks for the current quota warning and recovery action. The restore check waits for the other tab to reload and lock after the key changes. Both passed on rerun in Chrome and Edge. The moderator rehearsal exercised 11 tasks and seven synthetic files per language. Participant, screen-reader and language review remain open.
+- Web and WebView2 upgrades from 0.68.0 retained the encrypted journal and reminder. The Windows picker and quota recovery checks passed, and the packaged executable reached usable controls in 2.50 seconds. Local distribution checks verified the three digests, 80 web files, 354 Windows archive members, Android version code 70, the permission list and development signatures. The extracted web build passed the loopback header, offline and embedding checks.
+
+### Launch and interaction measurements
+
+The [launch comparison](../tests/launch-performance.js) used 12 fresh Chrome profiles per build, alternating the two languages and build order. The offline reload opened the unlock form for 1,825 encrypted days. Times below measure navigation to the first relevant control in the document. They exclude browser startup, paint and passphrase work. The final package matched the measured client byte for byte.
+
+| Web build | First visit median / p75 | Offline unlock form median / p75 |
+|---|---:|---:|
+| 0.68.0 | 77 / 81 ms | 36 / 38 ms |
+| 0.69.0 with stylesheets in the body, discarded | 147 / 165 ms | 52 / 55 ms |
+| 0.69.0 packaged | 72 / 78 ms | 35 / 40 ms |
+
+Moving stylesheets back to the document head removed the large regression in this sample. Small differences between releases are sensitive to host load. In a separate WebView2 test with 1,825 days, each language completed 20 edits, relocked and matched all records. English and Persian p95 times were 37 and 36 ms for Calendar, 33 ms each for opening the editor, and 54 and 53 ms for saving. The longest Calendar interaction took 280 ms.
+
+The final local Chrome sample included eight visits per language. The 75th percentile largest contentful paint was 132 ms in English and 144 ms in Persian. The corresponding layout shift scores were 0.0005 and 0.0028. The 75th percentile of each visit’s slowest recorded event was 48 ms in both languages. These are scripted lab results. Field INP, network conditions and performance on entry-level devices remain unmeasured.
+
+The period picker benchmark measured 30 repetitions of each action with five years of synthetic history. English and Persian p95 times through two frames were at most 37 ms, including month changes, range changes, undo and flow adjustments. In a separate encrypted browser run, all 50 offline edits per language survived reopening. Save to editor close took 92 ms at p95 in English and 79 ms in Persian. All 255 Node tests passed.
+
+### Android upgrade and restart
+
+The [Android 16 emulator rehearsal](../tests/android/upgrade.ps1) installed 0.69.0 over 0.68.0. It verified the original encrypted bytes, unlocked, saved an edit and confirmed the edit after immediate process restart and reboot. The reminder returned before opening Mahora. The system picker handled cancellation and export, then reopened the file and verified it without changing the journal. A background reminder arrived in Persian with secret lock-screen visibility.
+
+| Final APK stage | Activity launch to observed controls | Document navigation to controls | Unlock |
+|---|---:|---:|---:|
+| After upgrade | 1,640 ms | 981 ms | 382 ms |
+| Immediate restart | 1,444 ms | 910 ms | 422 ms |
+| First launch after emulator reboot | 3,255 ms | 1,807 ms | 350 ms |
+| Background reminder test | 2,611 ms | 891 ms | 385 ms |
+
+The activity and document clocks overlap. The activity timing includes the test harness polling for controls. The 3.26-second reboot result is one observation under variable host load. It cannot establish that the earlier 16.55-second outlier has been eliminated.
+
+The reminder followed 19:37 local time in Tokyo and Tehran. Two separate test processes passed the interrupted-write and recovery check. A fresh profile then passed the native journal workflow including 200% text checks, period ranges, individual flow amounts, draft review, undo, redo, selective import, locking and erasure.
+
+With 1,825 encrypted days, all 20 Android edits survived relocking and full record comparison. Calendar, editor and save times at p95 were 89, 180 and 444 ms respectively. The longest editor open took 1,273 ms and the longest save took 1,020 ms. These outliers still need profiling on physical devices. See the [remaining release checks](release-readiness.md).
 
 ## Recovery after a failed journal save · 0.68.0
 

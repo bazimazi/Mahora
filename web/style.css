@@ -22,6 +22,49 @@
   background: var(--paper);
   color-scheme: light;
 }
+#startup {
+  max-width: 27rem;
+  margin: 0 auto;
+  padding: clamp(32px, 20vh, 12rem) 20px 36px;
+  text-align: center;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  animation: revealStartup 1ms 300ms backwards;
+}
+#startup h1 {
+  font: normal 2rem/1.35 var(--display);
+  color: var(--ink);
+  letter-spacing: normal;
+  margin: 4px 0 16px;
+}
+#startup:lang(fa), #startup:lang(fa) h1 {
+  font-family: Vazirmatn, sans-serif;
+}
+#startActions {
+  animation: revealStartup 1ms 6s backwards;
+}
+#startup.delayed, #startup.delayed #startActions {
+  animation: none;
+}
+@keyframes revealStartup {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+#startActions p {
+  margin: 12px 0 20px;
+  font-size: .92rem;
+}
+#startActions a, #startActions button:not([hidden]) {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  text-decoration: none;
+  font-weight: 600;
+}
+#startActions button[hidden] { display: none; }
+@media (forced-colors: active) {
+  #startActions :is(a, button) { border: 2px solid ButtonText; }
+}
 .privacyIntro,
 .visit h2,
 .alternative,

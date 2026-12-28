@@ -82,7 +82,11 @@ export function refreshSettings(form) {
   const dirty=settingsChanged(form);
   const title=t(calendarNames[calendar.value])+' · '+t(weekStart.value);
   form.querySelector('.cyclePrefs summary small').textContent=dirty ? t('Unsaved changes') : title;
-  form.querySelector('.end').hidden=!dirty;
+  const actions=form.querySelector('.end');
+  const opening=dirty && actions.hidden;
+  actions.hidden=!dirty;
+  // Making room for Save can leave the focused preference behind the footer.
+  if (opening) form.querySelector('.settingOptions :focus')?.scrollIntoView({block:'nearest'});
 }
 
 export function mountSettings(form) {
@@ -93,6 +97,10 @@ export function mountSettings(form) {
   for(const block of form.querySelectorAll('details')) {
     block.ontoggle=()=>{
       if (!block.open || !block.isConnected) return;
+      // A queued toggle can arrive after Tab has moved inside the section.
+      // Keep that field in view instead of scrolling back to the heading.
+      const focused=block.querySelector('.settingOptions :focus');
+      if (focused) return focused.scrollIntoView({block:'nearest'});
       const body=form.querySelector('.body');
       if (block.getBoundingClientRect().bottom>body.getBoundingClientRect().bottom)
         block.scrollIntoView({block:'start'});

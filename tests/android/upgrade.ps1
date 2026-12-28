@@ -20,6 +20,13 @@ function Invoke-InstalledStage([string]$Stage) {
         throw "Android verification failed during $Stage"
     }
 }
+function Read-BootState {
+    # ADB temporarily disconnects during a reboot. Scope the expected nonzero
+    # exit here even when a caller treats native command errors as terminating.
+    $PSNativeCommandUseErrorActionPreference = $false
+    $state = & $adb -s $Serial shell getprop sys.boot_completed 2>$null
+    if ($LASTEXITCODE -eq 0) {return $state}
+}
 function Wait-Reminder {
     # A cold Play image can still have BOOT_COMPLETED queued for this
     # receiver well after sys.boot_completed. Do not start the app to help it.
@@ -56,7 +63,7 @@ $deadline = (Get-Date).AddMinutes(5)
 do {
     Start-Sleep -Seconds 5
     if ((Get-Date) -gt $deadline) {throw 'Reboot timeout'}
-    $boot = & $adb -s $Serial shell getprop sys.boot_completed 2>$null
+    $boot = Read-BootState
 } until ($boot -eq '1' -and (Invoke-EmulatorCommand shell cat /proc/sys/kernel/random/boot_id) -ne $initial)
 Invoke-EmulatorCommand shell wm dismiss-keyguard
 Wait-Reminder

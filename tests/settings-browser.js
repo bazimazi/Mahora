@@ -39,6 +39,31 @@ try {
     for (const target of [length, '.dataPrefs [data-do=erase]', '#settings .end', '#settings [data-do=disable]'])
       assert.ok(await page.isHidden(target));
     assert.ok(await page.locator('#settings .body').evaluate(el => el.scrollHeight <= el.clientHeight + 1));
+    // At high zoom, keyboard focus can advance before the disclosure's
+    // queued toggle event. Neither that event nor the Save bar may hide it.
+    await page.setViewportSize({width:320,height:256});
+    const visible = await page.locator('.cyclePrefs').evaluate(async block => {
+      const field = block.querySelector('[name=estimates]');
+      const inView = () => {
+        const {x,y,width,height} = field.getBoundingClientRect();
+        return document.activeElement === field && document.elementFromPoint(x+width/2,y+height/2) === field;
+      };
+      const toggled = () => new Promise(resolve => block.addEventListener('toggle', resolve, {once:true}));
+      const opened = toggled();
+      block.open = true;
+      field.focus();
+      await opened;
+      const afterOpen = inView();
+      field.click();
+      const afterSaveBar = inView();
+      field.click();
+      const closed = toggled();
+      block.open = false;
+      await closed;
+      return [afterOpen, afterSaveBar];
+    });
+    assert.deepEqual(visible,[true,true]);
+    await page.setViewportSize({width:390,height:844});
     await tap('.cyclePrefs summary');
     const before = await page.inputValue(length);
     await page.fill(length,'31');

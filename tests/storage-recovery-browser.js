@@ -120,7 +120,10 @@ try {
     assert.equal(await raw(),original);
     await unlock(p);
     await fullRestore();
-    await click('#applyRestore .primary');
+    // The replacement key forces the other window to reopen locked. Its old
+    // JS context may disappear before the restoring window closes its dialog.
+    await Promise.all([peer.waitForEvent('load'), click('#applyRestore .primary')]);
+    await peer.waitForSelector('#unlock');
     await p.waitForSelector('dialog',{state:'hidden'});
     const restored = await raw();
     assert.ok(!restored.includes('PRIVATE'));

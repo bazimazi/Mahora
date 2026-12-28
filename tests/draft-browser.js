@@ -146,7 +146,8 @@ try {
   });
   await switchTo(two);
   await save();
-  await $('#entry .error').filter({hasText:'Unable to save'}).waitFor();
+  await $('#entry .error [data-do=recoverEdit]').waitFor();
+  assert.match(await $('#entry .error').innerText(), /Storage full.*wasn’t saved/);
   assert.equal(await date(),today);
   assert.equal(await raw(),encrypted);
   assert.equal(await $('textarea').inputValue(),'PRIVATE second draft');

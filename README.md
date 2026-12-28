@@ -1,4 +1,4 @@
-# Mahora 0.68.0
+# Mahora 0.69.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -7,6 +7,8 @@ Mahora is a local-first period and symptom tracker for Windows, the web and Andr
 ## Start here
 
 See the [release checklist](docs/release-readiness.md) for what has been verified and what still requires human review or physical devices.
+
+**If Mahora won’t open** — On a slow start, give it a moment. After six seconds you can keep waiting or choose **Try again**. On the web, reconnect and choose **Repair app files** if offered. If a newer version is needed, save any changes in other Mahora tabs and close them before choosing **Apply update**. On Android or Windows, try restarting the device. Clearing site data or uninstalling the app can erase your journal.
 
 **Saving an entry** — If a daily or weekly entry takes longer to save, the button shows **Saving…** while Mahora waits for storage. Wait for the editor to close before leaving. If the write fails, the form keeps your answers available for review and retry. A screen lock can still discard an unfinished draft under your privacy settings.
 
@@ -326,7 +328,7 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.68.0 Recover unsaved edits`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.69.0 Recover interrupted launches`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 
@@ -361,6 +363,8 @@ Run `npm run test:pause` to measure pausing, unlocking and resuming an encrypted
 `npm test` runs dependency-free model and encryption tests. With the server running, provide `playwright-core` using `npm install --no-save --package-lock=false playwright-core` or set `PLAYWRIGHT_PATH` to an installed package directory. Run `npm run test:browser` and `npm run test:performance`. The default channel is Chrome. Set `BROWSER=msedge` for Edge. All tests use synthetic data and isolated contexts.
 
 For the optional bilingual layout checks, install both test tools with `npm install --no-save --package-lock=false playwright-core axe-core` and run `npm run test:layout` while the local server is running. You can also set `AXE_PATH` to a local axe script. The checks cover 44 screens at seven viewport sizes, including narrow phones in English and Persian. Only the isolated test context relaxes the content security policy to load axe.
+
+Run `npm run test:startup` to simulate a stalled launch, damaged offline code, missing files and a guarded update in two tabs. Set `AXE_PATH` to a local axe-core script to include accessibility checks. `npm run test:launch` measures the time until first-use controls and offline unlock appear in fresh profiles.
 
 Run `npm run test:vitals` for lab measurements of the first visit and an offline period edit. `npm run test:period-picker` benchmarks date corrections and flow changes with five years of synthetic history. `npm run test:endurance` repeatedly edits encrypted journals offline, checks every date and reopens the saved result in both languages. `npm run test:holdouts` exercises the retrospective estimate scorer with fixed synthetic examples. These checks do not read a personal journal.
 

@@ -1,4 +1,4 @@
-# Mahora 0.68.0 release checklist
+# Mahora 0.69.0 release checklist
 
 **Decision for this build** — Ready for evaluation with synthetic data. Public release remains on hold.
 
@@ -20,9 +20,9 @@ The [four original tasks](research.md#what-this-release-should-help-someone-do) 
 | Area | Evidence from this build | Evidence still needed |
 |---|---|---|
 | Period and symptom logging | Encrypted offline workflows, correction review, cancellation, date boundaries and undo in English and Persian | First-time participants and a native-speaker review |
-| Accessibility | Keyboard flows and forced colors in both languages, automated layouts, Android journal with 150% system font and 200% WebView text checks, delayed save announcements, earlier Windows zoom and Android password checks | Manual Narrator and TalkBack sessions including failed saves and retry, magnification and physical touch targets |
-| Performance | Three pairs of Android runs with 1,825 saved days, two releases of the editor benchmark, browser and WebView2 endurance checks | Resolve Android latency outliers on entry-level devices, test lower-end Windows hardware, collect field measurements, battery and sustained-use results |
-| Reliability | Web, WebView2 and Android upgrades from 0.67.0, encrypted recovery after real browser and WebView2 quota failures and a blocked Android write, earlier interrupted write and cross-platform transfer checks | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
+| Accessibility | Keyboard and forced colors in both languages, Settings focus at high zoom, startup retry and automated layouts. Earlier Android font, password and Windows zoom checks | Manual Narrator and TalkBack sessions including launch failures, failed saves and retry, magnification and physical touch targets |
+| Performance | Browser launches from two releases, Android activity and document timings, previous 1,825-day journal, browser and WebView2 endurance checks | Resolve Android latency outliers on entry-level devices, test lower-end Windows hardware, collect field measurements, battery and sustained-use results |
+| Reliability | Web, WebView2 and Android upgrades from 0.68.0, damaged offline assets, missing launch document, multi-tab update protection. Earlier quota, interrupted write and cross-platform transfer checks | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
 | Estimate quality | Deterministic time-ordered scorer and synthetic holdouts | Independent clinical review and a consented, de-identified longitudinal evaluation |
 | Privacy and distribution | Approved web assets, blocked embedding, local package comparison, APK metadata and permission verification, synthetic passphrase inspection | Review the deployed HTTP headers, independent security and privacy assessment, regional and age review, production signing identities and a trusted update channel |
 
@@ -33,6 +33,8 @@ Use a separate test profile and leave personal records out of the test environme
 ```powershell
 npm test
 npm run test:browser
+npm run test:startup
+npm run test:launch
 npm run test:recovery
 npm run test:keyboard
 npm run test:hosting
@@ -67,9 +69,10 @@ For [cross-platform transfer](../tests/portability.ps1), run `.\tests\portabilit
 Keep the previous version’s tested archives. The [web check](../tests/archive-upgrade.js) uses two extracted builds on a temporary loopback origin. It creates a synthetic encrypted record, exports the previous version’s backup, switches versions, applies the update offline and checks journal and reminder preservation.
 
 ```powershell
-Expand-Archive artifacts/Mahora-web-0.67.0.zip artifacts/previous-web
-Expand-Archive artifacts/Mahora-web-0.68.0.zip artifacts/current-web
+Expand-Archive artifacts/Mahora-web-0.68.0.zip artifacts/previous-web
+Expand-Archive artifacts/Mahora-web-0.69.0.zip artifacts/current-web
 node tests/archive-upgrade.js artifacts/previous-web artifacts/current-web
+node tests/launch-performance.js artifacts/previous-web artifacts/current-web
 node tests/edit-performance.js artifacts/previous-web artifacts/current-web
 node tests/vault-performance.js artifacts/previous-web artifacts/current-web
 dotnet run --project tests/windows -c Release -- --upgrade artifacts/previous-web artifacts/current-web
@@ -81,11 +84,19 @@ The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of th
 The [Android check](../tests/android/upgrade.ps1) needs a fresh disposable English Android 16 emulator with an empty Downloads folder, a working system picker and two debug builds signed with the same local test key. The command grants notification permission, installs both builds in order, reboots the emulator, checks the reminder before relaunch, exercises the native file picker and waits for a real scheduled notification. It leaves synthetic data on the emulator. Substitute its serial below.
 
 ```powershell
-.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.67.0-debug.apk -CurrentApk artifacts/android/Mahora-0.68.0-debug.apk
+.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.68.0-debug.apk -CurrentApk artifacts/android/Mahora-0.69.0-debug.apk
 .\tests\android\timezone.ps1 -Serial emulator-5578
 ```
 
 The time-zone check changes only the disposable emulator’s time zone, checks that the 19:37 reminder follows local time and restores the original zone. Use an emulator with automatic time zone disabled for this test.
+
+### Recover a failed launch
+
+The [startup test](../tests/startup-browser.js) runs two synthetic releases under a temporary loopback subpath. It corrupts a cached script, removes a stylesheet and then the document, and checks retry, repair, the other-tab guard and the original encrypted bytes. It also delays a module in browser simulations of the packaged origins. Set `AXE_PATH` to a local axe-core script to audit the startup, repair and document fallback screens. The native upgrade runs exercise the actual installed clients.
+
+On each supported browser, try a separate disposable profile with the test journal. Check that the warning can be heard with the screen reader, that retry stays reachable at high zoom, and that keyboard focus stays on the repair button if the network is unavailable. Reconnect and verify the journal after unlocking. Keep the profile intact if repair fails. The offline fallback requires an installed service worker. It cannot restore site data the browser has removed.
+
+The [launch benchmark](../tests/launch-performance.js) uses 12 isolated profiles per build, six per language. It alternates build order, measures the first appearance of the initial date buttons and then measures an offline reload to the unlock field with 1,825 encrypted days. Use local builds with the same asset inventory. The elapsed time starts at document navigation and excludes unlocking and final paint. Android instrumentation reports time from the test activity launch to observed controls and separate document timings. The two clocks overlap.
 
 ### Recover a failed save
 

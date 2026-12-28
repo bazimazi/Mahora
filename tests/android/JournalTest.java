@@ -37,13 +37,29 @@ public final class JournalTest extends Instrumentation {
         return null;
     }
 
-    private boolean js(String body) throws Exception {
+    private String evaluate(String body) throws Exception {
         ArrayBlockingQueue<String> reply = new ArrayBlockingQueue<>(1);
         String source = "(()=>{const $=s=>document.querySelector(s);" +
                 "const emptyStore=()=>!localStorage.getItem('mahora-v1') && " +
                 "(!window.MahoraJournal || ['-','0'].includes(MahoraJournal.read()));" + body + "})()";
         runOnMainSync(() -> web.evaluateJavascript(source, reply::offer));
-        return "true".equals(reply.poll(10, TimeUnit.SECONDS));
+        return reply.poll(10, TimeUnit.SECONDS);
+    }
+
+    private boolean js(String body) throws Exception {
+        return "true".equals(evaluate(body));
+    }
+
+    // Navigation timings use the document's own time origin. They overlap
+    // activity startup and must not be added to activityToControlsMs.
+    private void measureLaunch(Bundle result) throws Exception {
+        String measures = evaluate("const nav=performance.getEntriesByType('navigation')[0];" +
+                "const ready=performance.getEntriesByName('mahora-controls','mark')[0];" +
+                "return [nav.responseEnd,nav.domInteractive,ready?.startTime??-1].map(Math.round)");
+        org.json.JSONArray times = new org.json.JSONArray(measures);
+        result.putLong("documentResponseMs", times.getLong(0));
+        result.putLong("documentParsedMs", times.getLong(1));
+        if (times.getLong(2) >= 0) result.putLong("documentControlsMs", times.getLong(2));
     }
 
     private void expect(String condition, String step) throws Exception {
@@ -400,8 +416,11 @@ public final class JournalTest extends Instrumentation {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             long launched = SystemClock.elapsedRealtime();
             Activity activity = startActivitySync(intent);
+            result.putLong("startActivitySyncMs", SystemClock.elapsedRealtime()-launched);
             runOnMainSync(() -> web = find(activity.findViewById(android.R.id.content)));
             expect("$('.hero') || $('#unlock') || $('.gate')", "launch");
+            result.putLong("activityToControlsMs", SystemClock.elapsedRealtime()-launched);
+            measureLaunch(result);
             if (js("return !!$('.gate') && !$('#unlock')")) {
                 if (js("return !window.MahoraJournal")) throw new AssertionError("unavailable without native bridge");
                 if (js("return MahoraJournal.read()==='!'")) throw new AssertionError("native read failure");
@@ -411,7 +430,6 @@ public final class JournalTest extends Instrumentation {
                 if (js("return JSON.parse(MahoraJournal.read()).format==='mahora-1'")) throw new AssertionError("unavailable with encrypted snapshot");
                 throw new AssertionError("records unavailable");
             }
-            result.putLong("activityToControlsMs", SystemClock.elapsedRealtime()-launched);
             if ("rescue".equals(stage)) {
                 rescue(result);
                 return;

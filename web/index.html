@@ -10,6 +10,9 @@
       content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
     />
     <title>Mahora</title>
+    <link rel="modulepreload" href="app.js" />
+    <link rel="modulepreload" href="language.js" />
+    <link rel="modulepreload" href="model.js" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="calendar.css" />
     <link rel="stylesheet" href="period-picker.css" />
@@ -34,10 +37,22 @@
     <link rel="stylesheet" href="topic-history.css" />
     <link rel="icon" href="mark.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <script type="module" src="app.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="startup">
+        <img src="mark.svg" width="56" height="56" alt="" />
+        <h1>Mahora</h1>
+        <p role="status">Opening Mahora…</p>
+        <div id="startActions">
+          <p>Keep your app data. Clearing it could erase your journal.</p>
+          <a class="secondary" href="./index.html">Try again</a>
+          <button type="button" class="primary" hidden></button>
+        </div>
+      </main>
+    </div>
+    <script type="module" async src="offline.js"></script>
+    <script type="module" src="app.js"></script>
     <aside id="checkinAlert" hidden aria-live="polite"></aside>
     <dialog aria-labelledby="title"></dialog>
     <div id="toast" role="status"></div>

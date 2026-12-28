@@ -13,9 +13,11 @@ import android.widget.Toast;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/index.html";
+    private static final Pattern ASSET = Pattern.compile("/[a-z0-9-]+\\.[a-z0-9]+");
     private static final int OPEN = 1, SAVE = 2;
     private WebView web;
     private ValueCallback<Uri[]> picker;
@@ -68,7 +70,7 @@ public final class MainActivity extends Activity {
             Uri uri = request.getUrl();
             String path = uri.getPath();
             if ("https".equals(uri.getScheme()) && "appassets.androidplatform.net".equals(uri.getAuthority())
-                    && path != null && path.matches("/[a-z0-9-]+\\.[a-z0-9]+")) {
+                    && path != null && ASSET.matcher(path).matches()) {
                 String mime;
                 switch (path.substring(path.lastIndexOf('.')+1)) {
                     case "html": mime = "text/html"; break;
@@ -204,7 +206,6 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new JournalStore(this), "MahoraJournal");
         web.addJavascriptInterface(new Navigation(), "MahoraNavigation");
         web.addJavascriptInterface(new ReminderBridge(), "MahoraReminders");
-        Reminders.ensureScheduled(this);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             getWindow().getInsetsController().setSystemBarsAppearance(24,24);
@@ -212,13 +213,18 @@ public final class MainActivity extends Activity {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 android.view.ViewGroup.MarginLayoutParams p = (android.view.ViewGroup.MarginLayoutParams)v.getLayoutParams();
-                p.setMargins(bars.left,bars.top,bars.right,bars.bottom);
-                v.setLayoutParams(p);
+                if (p.leftMargin != bars.left || p.topMargin != bars.top ||
+                        p.rightMargin != bars.right || p.bottomMargin != bars.bottom) {
+                    p.setMargins(bars.left,bars.top,bars.right,bars.bottom);
+                    v.setLayoutParams(p);
+                }
                 return WindowInsets.CONSUMED;
             });
         }
         setContentView(new JournalWebView.Container(journal));
         web.loadUrl(HOME);
+        // Start loading local files before checking the alarm service.
+        Reminders.ensureScheduled(this);
     }
 
     private void protectScreen() {

@@ -1,7 +1,4 @@
-import { t, isFa } from './language.js';
-import { icon } from './icons.js';
-
-export const version = '0.68.0';
+export const version = '0.69.0';
 const platform =
   location.hostname === 'mahora.local'
     ? 'Windows'
@@ -9,7 +6,15 @@ const platform =
       ? 'Android'
       : 'Web';
 const packaged = platform !== 'Web';
-const service = packaged ? null : navigator.serviceWorker;
+let service;
+try { if (!packaged) service = navigator.serviceWorker; } catch {}
+
+// Keep startup and offline repair usable even if a translation or icon module fails.
+let t, isFa, icon;
+export function configureOffline(views) {
+  ({ t, isFa, icon } = views);
+}
+
 let registration, panel, starting;
 
 export function syncUpdate() {
@@ -86,6 +91,100 @@ function settled(worker, activate = false) {
     changed();
   });
 }
+
+// Runs independently of the journal modules, including when a module is missing.
+function showStartup() {
+  const screen = document.getElementById('startup');
+  if (!screen) return;
+  const status = screen.querySelector('[role=status]');
+  const retry = screen.querySelector('a');
+  const repair = screen.querySelector('button');
+  let fa = false;
+  try { fa = localStorage.getItem('mahora-language') === 'fa'; } catch {}
+  const say = (en, persian) => { status.textContent = fa ? persian : en; };
+  if (fa) {
+    screen.dir = 'rtl';
+    screen.lang = 'fa';
+    screen.querySelector('h1').textContent = 'ماهورا';
+    status.textContent = 'در حال باز کردن ماهورا…';
+    screen.querySelector('#startActions p').textContent = 'داده‌های برنامه را پاک نکنید. ممکن است دفترچه‌تان از دست برود.';
+    retry.textContent = 'تلاش دوباره';
+  }
+  retry.onclick = (event) => {
+    event.preventDefault();
+    location.reload();
+  };
+  const slow = setTimeout(() => {
+    if (!screen.isConnected) return;
+    screen.classList.add('delayed');
+    say('Still opening. You can wait or try again.', 'باز شدن برنامه طول کشیده است. می‌توانید صبر کنید یا دوباره تلاش کنید.');
+  }, 6000);
+
+  function check() {
+    clearTimeout(slow);
+    if (!screen.isConnected) return;
+    screen.classList.add('delayed');
+    if (packaged) {
+      say('Mahora couldn’t open. Try again or restart your device.',
+        'ماهورا باز نشد. دوباره تلاش کنید یا دستگاه را راه‌اندازی مجدد کنید.');
+      return;
+    }
+    say('Mahora couldn’t open. Check your connection and try again.',
+      'ماهورا باز نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.');
+    if (!service?.controller) return;
+    repair.hidden = false;
+    repair.textContent = fa ? 'ترمیم فایل‌های برنامه' : 'Repair app files';
+    let update;
+    repair.onclick = async () => {
+      // Keep keyboard focus here so Enter can retry after an offline failure.
+      if (repair.hasAttribute('aria-disabled')) return;
+      repair.setAttribute('aria-disabled', 'true');
+      say('Checking app files…', 'در حال بررسی فایل‌های برنامه…');
+      try {
+        if (update) {
+          const result = await query(update, 'apply');
+          if (result === 'otherTabs') {
+            say('Save your work and close other Mahora tabs, then try again.',
+              'تغییرات را ذخیره کنید و زبانه‌های دیگر ماهورا را ببندید. سپس دوباره تلاش کنید.');
+            return;
+          }
+          if (result !== 'ready' || !await settled(update, true)) throw Error();
+        } else if (await query(service.controller, 'repair') !== 'ready') {
+          // A newer deployment cannot repair an older release with mismatched files.
+          const registration = await service.getRegistration();
+          if (!registration.waiting) await registration.update();
+          if (!await settled(registration.installing) || !registration.waiting) throw Error();
+          update = registration.waiting;
+          repair.textContent = fa ? 'اعمال به‌روزرسانی' : 'Apply update';
+          say('A complete update is available. Apply it to reopen Mahora.',
+            'به‌روزرسانی کامل آماده است. برای باز کردن ماهورا آن را اعمال کنید.');
+          return;
+        }
+        location.reload();
+      } catch {
+        update = null;
+        repair.textContent = fa ? 'ترمیم فایل‌های برنامه' : 'Repair app files';
+        say('Repair failed. Reconnect and try again. Your journal was not changed.',
+          'ترمیم انجام نشد. به اینترنت وصل شوید و دوباره تلاش کنید. دفترچه‌تان تغییری نکرده است.');
+      } finally {
+        repair.removeAttribute('aria-disabled');
+      }
+    };
+  }
+  // The parser-inserted app module runs before DOMContentLoaded. A late
+  // startup script can arrive in the interval before the window load event.
+  if (document.readyState === 'complete') check();
+  else {
+    const finish = () => {
+      document.removeEventListener('DOMContentLoaded', finish);
+      window.removeEventListener('load', finish);
+      check();
+    };
+    document.addEventListener('DOMContentLoaded', finish);
+    window.addEventListener('load', finish);
+  }
+}
+showStartup();
 
 const button = (id, label, primary = false) =>
   `<button type="button" id="${id}" class="${primary ? 'primary' : 'secondary'}" hidden>${t(label)}</button>`;
