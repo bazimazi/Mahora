@@ -1,6 +1,49 @@
-# Mahora 0.71.0 verification
+# Mahora 0.72.0 verification
 
 Tested 29 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Startup and Today · 0.72.0
+
+Startup requests two stylesheets instead of 22. Chrome parsed all 2,172 existing rules in the same order, plus two new readiness markers. The [startup tests](../tests/startup-browser.js) truncated each file separately with valid CSS still present. The journal stayed closed, recovery remained available and retry worked with the complete files. Offline repair, another open tab and the original encrypted bytes were also checked.
+
+Today initially built 35 hidden date buttons in the comparison month. It now builds none until **View month** opens and releases them on collapse. Browsing updates just the month and keeps keyboard focus on the relevant control. The [Today tests](../tests/today-browser.js) check the saved entry, encrypted bytes, focus and surrounding screen in English and Persian.
+
+### Android launch and navigation
+
+The [native history test](../tests/android/assets/history.js) ran three times per APK on the same disposable Android 16 emulator at 1080 × 2280 and 440 dpi. Each run opened Calendar and Today 20 times, saved 20 edits, expanded the month, locked, reopened and verified all 1,825 synthetic days. Each cell below lists the three observations in run order, in milliseconds.
+
+| Measurement | 0.71.0 | 0.72.0 |
+|---|---:|---:|
+| Activity launch to observed controls | 4,014 / 4,542 / 2,939 | 1,721 / 3,409 / 3,617 |
+| Document start to controls | 2,169 / 2,541 / 1,562 | 804 / 652 / 495 |
+| Return to Today, synchronous work p95 | 103 / 62 / 55 | 9 / 11 / 13 |
+| Return to Today through two animation frames p95 | 204 / 119 / 116 | 72 / 81 / 86 |
+| First month expansion through two frames | 187 / 137 / 144 | 41 / 41 / 100 |
+
+The two launch clocks overlap. The previous APK ran first, so emulator warm-up and host load may have affected the comparison. The new APK still had individual Today returns up to 701 ms, an editor opening of 751 ms and a save of 1,803 ms. Entry-level physical devices and longer sessions remain important.
+
+### Chrome and Windows
+
+The [Chrome comparison](../tests/launch-performance.js) alternated the archived clients on loopback with 12 fresh profiles per version, six per language at 390 × 844. After the first visit it reloaded offline with an encrypted five-year journal and verified the stored bytes after browsing. Values are milliseconds.
+
+| Measurement | 0.71.0 median | 0.72.0 median | 0.71.0 p75 | 0.72.0 p75 |
+|---|---:|---:|---:|---:|
+| First visit to date buttons | 84.7 | 74.7 | 91.9 | 88.3 |
+| Offline reload to unlock field | 38.3 | 39.6 | 42.1 | 41.2 |
+| Return to Today, synchronous work | 3.7 | 2.4 | 4.0 | 2.9 |
+| Month expansion through two frames | 33.4 | 33.3 | 33.5 | 33.4 |
+
+Windows WebView2 completed the same 20-edit history exercise once per language and version. Returning to Today took 6 ms of synchronous work at p95 in both languages on 0.71.0 and 5 ms on 0.72.0. Elapsed p95 through two frames changed from 37 to 34 ms in English and 34 to 35 ms in Persian. The new build expanded the month in 57 and 61 ms respectively. The packaged Windows smoke test reached its first usable controls in 2,772 ms and in 2,358 ms on the final rebuild.
+
+In eight Chrome visits per language, p75 LCP was 148 ms in English and 136 ms in Persian. Corresponding p75 CLS was 0.00048 and 0.00380. The p75 slowest recorded event was 48 ms in both languages. These are local lab results. Field INP remains unmeasured. Fifty offline edits per language on 1,825 days passed with save-to-close p95 of 82 and 87 ms respectively.
+
+### Regression and recovery checks
+
+- All 259 Node tests and 54 Edge browser scripts passed. Chrome checked 658 layouts. Bilingual keyboard, forced colors, offline upgrade, Persian restore and startup recovery checks passed. The moderator kit passed all 11 synthetic observations and scoring checks.
+- Android upgraded from 0.71.0, retained the encrypted journal, rescheduled an alarm before launch after reboot and delivered the reminder. The local-time test followed 19:37 in Tokyo and Tehran. Hardware Back, Persian picker focus, undo, redo, blocked saves, erasure and eight masked TalkBack password edits passed.
+- A 12,582,928-byte replacement failed with 4,190,208 bytes available on the isolated emulator. The original survived and the retry was verified after space was released. Separate Android processes checked interrupted writes, overlapping changes and stale receipts.
+- The [transfer exercise](../tests/portability.ps1) restored a Windows backup offline in Chrome, passed it through the Android document picker and verified the exported journal in another offline web profile. All original records and settings matched. Windows upgrade, picker cancellation, failed writes and storage recovery also passed.
+- The offline manifest covers 59 assets. Package verification compared all 60 client files across the web ZIP, Windows ZIP and Android debug APK (version code 73). After the device runs, a final rebuild normalized the last line ending of `style.css` for reproducible checkouts. File comparisons confirmed only that newline, the worker’s style hash and build ID, and Android signing metadata changed. The final Windows smoke test and web upgrade, hosting and recovery checks were repeated. Local integrity checks do not establish publisher identity. See the [release checklist](release-readiness.md) for the remaining participant, clinical, security and distribution work.
 
 ## Date selection and storage · 0.71.0
 

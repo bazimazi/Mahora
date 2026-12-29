@@ -11,7 +11,7 @@ import { makeKey, seal } from '../web/vault.js';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const paths = process.argv.length > 2 ? process.argv.slice(2) : ['web'];
-const targets = paths.map(path => ({ path, server: createMahoraServer(pathToFileURL(resolve(path) + sep)) }));
+const targets = paths.map(path => ({ path, server: createMahoraServer(pathToFileURL(resolve(path) + sep),{legacyStyles:true}) }));
 const pass = 'synthetic-open-measurement';
 const browser = await chromium.launch({channel: process.env.BROWSER || 'chrome'});
 try {

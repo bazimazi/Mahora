@@ -1,6 +1,7 @@
 # Release integrity values must survive checkout on Windows.
 web/*.js text eol=lf
 web/*.css text eol=lf
+tools/styles/*.css text eol=lf
 web/*.html text eol=lf
 web/*.webmanifest text eol=lf
 web/*.txt text eol=lf

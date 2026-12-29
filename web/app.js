@@ -81,6 +81,7 @@ import {
   tool,
   view,
   chartPanel,
+  homeMonth,
   periodHistory,
   patternView,
   comparisonView,
@@ -114,7 +115,9 @@ import { settingsView, settingsChanged, refreshSettings, mountSettings, refreshP
 const readable = link => {
   try { return !!link.sheet?.cssRules.length; } catch { return false; }
 };
-if (![...document.querySelectorAll('link[rel=stylesheet]')].every(readable))
+if (![...document.querySelectorAll('link[rel=stylesheet]')].every(readable) ||
+    getComputedStyle(document.documentElement).getPropertyValue('--mahora-sections-ready').trim() !== '1' ||
+    getComputedStyle(document.documentElement).getPropertyValue('--mahora-base-ready').trim() !== '1')
   throw new Error('Required Mahora stylesheet unavailable');
 configureOffline({ t, isFa, icon });
 startLocale();
@@ -238,7 +241,7 @@ const render = (reuseStats = false) => {
   if (emptyCharts && $('.emptyCharts')) $('.emptyCharts').open=emptyCharts.open;
   if (monthWasOpen && page==='Today') $('.homeDates details').open=true;
   if (quickWasOpen && page==='Today') $('.dashboard .quick').open=true;
-  if (page==='Today') mountToday(root);
+  if (page==='Today') mountToday(root,()=>homeMonth(state()));
   localize(root);
   storageNotice();
   syncUpdate();
@@ -1512,7 +1515,9 @@ function navigateTo(destination) {
     delete filters.year;
     page = destination;
     go(today);
-    render();
+    // Navigation changes neither the journal nor the local day. Changes
+    // to either have their own render that refreshes the analysis.
+    render(true);
   }
   window.scrollTo(0,0);
   $('main h1')?.focus({preventScroll:true});
@@ -2262,6 +2267,16 @@ async function act(button, keyboard = false) {
       return showImport();
     case 'backToBackup':
       return reviewBackup(pendingRestore,true);
+  }
+  if (page === 'Today' && ['prev','next','now'].includes(action)) {
+    const calendar = $('.homeDates details[open] .calendar');
+    if (calendar) {
+      calendar.innerHTML = homeMonth(state());
+      localize(calendar);
+      const target = action === 'now' ? '.monthTitle' : `[data-do=${action}]`;
+      calendar.querySelector(target)?.focus({preventScroll:true});
+      return;
+    }
   }
   render();
 }

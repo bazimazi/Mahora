@@ -1,4 +1,4 @@
-# Mahora 0.71.0 release checklist
+# Mahora 0.72.0 release checklist
 
 **Decision for this build** — Ready for evaluation with synthetic data. Public release remains on hold.
 
@@ -21,8 +21,8 @@ The [four original tasks](research.md#what-this-release-should-help-someone-do) 
 |---|---|---|
 | Period and symptom logging | Encrypted offline workflows, correction review, cancellation, date boundaries and undo in English and Persian | First-time participants and a native-speaker review |
 | Accessibility | Keyboard and forced colors in both languages, 658 layouts, Windows zoom and the Android accessibility tree during a blocked save | Manual Narrator and TalkBack sessions including launch failures, failed saves and retry, magnification and physical touch targets |
-| Performance | [Five-year comparisons](verification.md#date-selection-and-storage--0710) on Android, Chrome and WebView2, including first and repeated editor openings. Occasional long pauses remain | Resolve latency outliers, test entry-level phones and lower-end Windows hardware, collect field measurements, battery and sustained-use results |
-| Reliability | Upgrades from 0.70.0, an Android replacement larger than free space, verified retry, quota recovery, damaged offline assets and multi-tab update protection | Physical power loss, full-device tests on real hardware, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
+| Performance | [Startup and Today](verification.md#startup-and-today--0720) on Android, Chrome and WebView2 with five years of entries, plus [editor measurements](verification.md#date-selection-and-storage--0710) from 0.71.0. Occasional long pauses remain | Resolve latency outliers, test entry-level phones and lower-end Windows hardware, collect field measurements, battery and sustained-use results |
+| Reliability | Upgrades from 0.71.0, an Android replacement larger than free space, verified retry, quota recovery, damaged offline assets and multi-tab update protection | Physical power loss, full-device tests on real hardware, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
 | Estimate quality | Deterministic time-ordered scorer and synthetic holdouts | Independent clinical review and a consented, de-identified longitudinal evaluation |
 | Privacy and distribution | Approved web assets, blocked embedding, local package comparison, APK metadata and permission verification, synthetic passphrase inspection | Review the deployed HTTP headers, independent security and privacy assessment, regional and age review, production signing identities and a trusted update channel |
 
@@ -72,8 +72,8 @@ For [cross-platform transfer](../tests/portability.ps1), run `.\tests\portabilit
 Keep the previous version’s tested archives. The [web check](../tests/archive-upgrade.js) uses two extracted builds on a temporary loopback origin. It creates a synthetic encrypted record, exports the previous version’s backup, switches versions, applies the update offline and checks journal and reminder preservation.
 
 ```powershell
-Expand-Archive artifacts/Mahora-web-0.70.0.zip artifacts/previous-web
-Expand-Archive artifacts/Mahora-web-0.71.0.zip artifacts/current-web
+Expand-Archive artifacts/Mahora-web-0.71.0.zip artifacts/previous-web
+Expand-Archive artifacts/Mahora-web-0.72.0.zip artifacts/current-web
 node tests/archive-upgrade.js artifacts/previous-web artifacts/current-web
 node tests/launch-performance.js artifacts/previous-web artifacts/current-web
 node tests/editor-open.js artifacts/previous-web artifacts/current-web
@@ -88,7 +88,7 @@ The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of th
 The [Android check](../tests/android/upgrade.ps1) needs a fresh disposable English Android 16 emulator with an empty Downloads folder, a working system picker and two debug builds signed with the same local test key. The command grants notification permission, installs both builds in order, reboots the emulator, checks the reminder before relaunch, exercises the native file picker and waits for a real scheduled notification. It leaves synthetic data on the emulator. Substitute its serial below.
 
 ```powershell
-.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.70.0-debug.apk -CurrentApk artifacts/android/Mahora-0.71.0-debug.apk
+.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.71.0-debug.apk -CurrentApk artifacts/android/Mahora-0.72.0-debug.apk
 .\tests\android\timezone.ps1 -Serial emulator-5578
 ```
 
@@ -96,11 +96,11 @@ The time-zone check changes only the disposable emulator’s time zone, checks t
 
 ### Recover a failed launch
 
-The [startup test](../tests/startup-browser.js) runs two synthetic releases under a temporary loopback subpath. It corrupts a cached script, removes a stylesheet and then the document, and checks retry, repair, the other-tab guard and the original encrypted bytes. It also delays a module in browser simulations of the packaged origins. Set `AXE_PATH` to a local axe-core script to audit the startup, repair and document fallback screens. The native upgrade runs exercise the actual installed clients.
+The [startup test](../tests/startup-browser.js) runs two synthetic releases under a temporary loopback subpath. It corrupts a cached script, removes a stylesheet and then the document, and checks retry, repair, the other-tab guard and the original encrypted bytes. It also truncates each stylesheet separately while preserving readable rules. The journal must stay closed until the complete files are available. It also delays a module in browser simulations of the packaged origins. Set `AXE_PATH` to a local axe-core script to audit the startup, repair and document fallback screens. The native upgrade runs exercise the actual installed clients.
 
 On each supported browser, try a separate disposable profile with the test journal. Check that the warning can be heard with the screen reader, that retry stays reachable at high zoom, and that keyboard focus stays on the repair button if the network is unavailable. Reconnect and verify the journal after unlocking. Keep the profile intact if repair fails. The offline fallback requires an installed service worker. It cannot restore site data the browser has removed.
 
-The [launch benchmark](../tests/launch-performance.js) uses 12 isolated profiles per build, six per language. It alternates build order, measures the first appearance of the initial date buttons and then measures an offline reload to the unlock field with 1,825 encrypted days. Use local builds with the same asset inventory. The elapsed time starts at document navigation and excludes unlocking and final paint. Android instrumentation reports time from the test activity launch to observed controls and separate document timings. The two clocks overlap.
+The [launch benchmark](../tests/launch-performance.js) uses 12 isolated profiles per build, six per language. It alternates build order, measures the first appearance of the initial date buttons and then measures an offline reload to the unlock field with 1,825 encrypted days. Each launch timing starts at document navigation and excludes unlocking and final paint. After unlocking, the benchmark measures synchronous work returning from Calendar to Today, counts any hidden dates and times the first expansion through two animation frames. It checks today’s saved marker and the original encrypted bytes. The local comparison server also accepts the separate feature stylesheets from 0.71.0. The regular development server only serves the current inventory. Android instrumentation reports time from the test activity launch to observed controls and separate document timings. The two clocks overlap.
 
 ### Recover a failed save
 
@@ -110,7 +110,7 @@ The [launch benchmark](../tests/launch-performance.js) uses 12 isolated profiles
 
 With the current APK installed on a disposable emulator, run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite Recovery`. The [interruption test](../tests/android/RecoveryTest.java) redirects the installed journal store to a unique cache folder. The first process stages a partial replacement. A second process checks the last committed version, rejects a stale deletion, saves a retry and verifies the erasure marker. The runner verifies that the two process IDs differ. Physical power loss remains a separate check.
 
-**Only on a disposable Android 16 emulator**, `-Suite Capacity` temporarily reserves nearly all available guest data space. Keep this isolated from all personal data. The runner requires a dedicated AVD named `Mahora71QA` with `ANDROID_AVD_HOME` pointing to the absolute path of `artifacts\qa71\avd`, or matching names for another version number. It requires at least 16 GB free on the host. The test allows a guest data partition up to 7 GiB. Never run this test on a shared device. With the development APK installed, use `.\tests\android\privacy.ps1 -Serial emulator-5586 -Suite Capacity` with the actual test serial.
+**Only on a disposable Android 16 emulator**, `-Suite Capacity` temporarily reserves nearly all available guest data space. Keep this isolated from all personal data. The runner requires a dedicated AVD named `Mahora72QA` with `ANDROID_AVD_HOME` pointing to the absolute path of `artifacts\qa72\avd`, or matching names for another version number. It requires at least 16 GB free on the host. The test allows a guest data partition up to 7 GiB. Never run this test on a shared device. With the development APK installed, use `.\tests\android\privacy.ps1 -Serial emulator-5588 -Suite Capacity` with the actual test serial.
 
 The [capacity test](../tests/android/RecoveryTest.java) uses a private scratch journal. It unlinks a temporary file before allocating blocks so closing its descriptor or ending the process releases the space. The native writer must report failure for a 12 MiB replacement, retain the original and persist a verified retry after space is released. The test fails if the reservation does not leave less room than the replacement requires.
 

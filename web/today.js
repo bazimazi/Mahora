@@ -2,7 +2,7 @@ import { moods, defaultTopics, todayTopics } from './model.js';
 import { topicInfo } from './shortcuts.js';
 import { btn, esc } from './controls.js';
 import { icon, face } from './icons.js';
-import { t, number, isFa } from './language.js';
+import { t, number, isFa, localize } from './language.js';
 
 function moodRow(mood) {
   return `<div class="moods">${moods.map((m,i) =>
@@ -88,13 +88,23 @@ export function quickLog(day, starting, topics) {
 
 // On phones the fixed navigation can hide the first actions in an expanded
 // panel. Only scroll in response to opening one, never on a restored render.
-export function mountToday(root) {
+export function mountToday(root, monthHTML) {
   for (const section of root.querySelectorAll('.dashboard details')) {
     let restored = section.open;
+    const calendar = section.querySelector('.calendar');
+    // A rerender during month navigation restores the panel synchronously.
+    // The parent localizes the whole page after mounting.
+    if (calendar && restored) calendar.innerHTML = monthHTML();
     section.ontoggle = () => {
+      if (!section.isConnected) return;
+      if (calendar && !section.open) calendar.replaceChildren();
+      if (calendar && section.open && !calendar.firstElementChild) {
+        calendar.innerHTML = monthHTML();
+        localize(calendar);
+      }
       const skip = restored;
       restored = false;
-      if (skip || !section.open || !section.isConnected || document.querySelector('dialog[open]')) return;
+      if (skip || !section.open || document.querySelector('dialog[open]')) return;
       const panel = section.closest('.homeDates') || section;
       const nav = root.querySelector('nav');
       const bottom = getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : innerHeight;

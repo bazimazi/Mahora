@@ -12,8 +12,8 @@ import { makeKey, seal } from '../web/vault.js';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const paths = process.argv.length > 2 ? process.argv.slice(2) : ['web'];
 const targets = paths.map(path => ({
-  path, server: createMahoraServer(pathToFileURL(resolve(path) + sep)),
-  online: [], offline: [],
+  path, server: createMahoraServer(pathToFileURL(resolve(path) + sep),{legacyStyles:true}),
+  online: [], offline: [], today: [], month: [], styles: new Set(), initialCells: new Set(),
 }));
 const data = blank(), today = todayKey();
 for (let i = 0; i < 1825; i++) data.days[add(today, -i)] = {
@@ -51,11 +51,44 @@ try {
         await page.waitForSelector('.startDates button');
         await page.waitForFunction(() => !!navigator.serviceWorker.controller);
         target.online.push(await page.evaluate(() => window.controlsMs));
+        target.styles.add(await page.locator('link[rel=stylesheet]').count());
         await page.evaluate(value => localStorage.setItem('mahora-v1', value), raw);
         await context.setOffline(true);
         await page.reload();
         await page.waitForSelector('#unlock input');
         target.offline.push(await page.evaluate(() => window.controlsMs));
+        assert.equal(await page.evaluate(() => localStorage.getItem('mahora-v1')), raw);
+        await page.fill('#unlock input','synthetic-launch-test');
+        await page.click('#unlock .primary');
+        await page.waitForSelector('.hero');
+        const result = await page.evaluate(async () => {
+          const paint = () => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const q = s=>document.querySelector(s);
+          q('nav [value=Calendar]').click();
+          await paint();
+          const start=performance.now();
+          q('nav [value=Today]').click();
+          const today=performance.now()-start;
+          const cells=document.querySelectorAll('.homeDates .date').length;
+          await paint();
+          const open=performance.now();
+          await new Promise((resolve,reject)=>{
+            const observer=new MutationObserver(()=>{
+              if (!q('.homeDates details[open] .date.today.marked')) return;
+              observer.disconnect();
+              clearTimeout(timer);
+              resolve();
+            });
+            const timer=setTimeout(()=>{ observer.disconnect(); reject(Error('Missing current entry in expanded month')); },5000);
+            observer.observe(q('.homeDates'),{childList:true,attributes:true,subtree:true});
+            q('.homeDates summary').click();
+          });
+          await paint();
+          return {today, cells, month:performance.now()-open};
+        });
+        target.today.push(result.today);
+        target.month.push(result.month);
+        target.initialCells.add(result.cells);
         assert.equal(await page.evaluate(() => localStorage.getItem('mahora-v1')), raw);
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
@@ -64,11 +97,12 @@ try {
   function summary(times) {
     assert.ok(times.every(t => Number.isFinite(t) && t > 0));
     times.sort((a, b) => a - b);
-    const ms = q => Math.round(times[Math.ceil(times.length * q) - 1]);
+    const ms = q => +times[Math.ceil(times.length * q) - 1].toFixed(1);
     return { median: ms(.5), p75: ms(.75), max: ms(1) };
   }
   for (const target of targets) console.log(JSON.stringify({
-    path: target.path, profiles: target.online.length,
+    path: target.path, profiles: target.online.length, stylesheets:[...target.styles],
+    initialDates:[...target.initialCells], todayHandlerMs:summary(target.today), expandMonthMs:summary(target.month),
     firstVisitMs: summary(target.online), offlineLockedMs: summary(target.offline),
   }));
 } finally {

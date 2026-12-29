@@ -2,6 +2,7 @@ import http from 'node:http';
 import { lstat, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import headers from './headers.json' with {type:'json'};
+import { sections } from './styles.js';
 import inventory from './web-assets.json' with {type:'json'};
 
 export const types = {
@@ -15,8 +16,9 @@ export const types = {
   svg: 'image/svg+xml',
   webmanifest: 'application/manifest+json',
 };
-export function createMahoraServer(root = new URL('../web/', import.meta.url)) {
-  const allowed = new Set(inventory);
+export function createMahoraServer(root = new URL('../web/', import.meta.url), { legacyStyles = false } = {}) {
+  // Only release comparisons serve the separate pre-0.72 stylesheets.
+  const allowed = new Set(legacyStyles ? [...inventory,...sections] : inventory);
   return http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return res.writeHead(405, {...headers, Allow:'GET, HEAD'}).end();

@@ -1,4 +1,4 @@
-# Mahora 0.71.0
+# Mahora 0.72.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -301,7 +301,9 @@ The shared client uses standard HTML, CSS, JavaScript modules and Web Crypto. Th
 
 ### Web
 
-Run `npm start`. The development server only binds to loopback. Startup generates the offline manifest. After editing web files run `npm run release:web` before testing, packaging or hosting. `node tools/release.js --check` verifies that the manifest matches the client. Keep credentials, journals, test fixtures and unrelated files outside `web/`. When adding or removing a client asset, update [the approved file list](tools/web-assets.json). The build rejects unlisted files and links.
+Run `npm start`. The development server only binds to loopback. Startup generates the feature stylesheet and the offline manifest. After editing web files run `npm run release:web` before testing, packaging or hosting. `node tools/release.js --check` verifies that the manifest matches the client. Keep credentials, journals, test fixtures and unrelated files outside `web/`. When adding or removing a client asset, update [the approved file list](tools/web-assets.json). The build rejects unlisted files and links.
+
+Edit feature styles in `tools/styles/`. The [stylesheet builder](tools/styles.js) lists the files in cascade order and combines them into `web/entry.css` during `npm run release:web`. Keep startup and recovery styles in `web/style.css` and leave its readiness marker last. Both stylesheets must load through their final markers before the journal opens. The release check rejects a stale bundle or manifest and requires LF line endings in the shipped CSS.
 
 For a hosted evaluation, serve the contents of the web ZIP on a dedicated HTTPS origin. Apply [these response headers](tools/headers.json) on the host. A ZIP cannot set HTTP headers. `npm run test:hosting` checks the local server with an isolated profile, including offline use and blocked framing. Run `.\tools\check-distribution.ps1` after packaging to check archive contents, Android metadata, permissions, development signatures and package hashes. See the [release checklist](docs/release-readiness.md) for the limits of these checks.
 
@@ -309,7 +311,7 @@ Serve the contents of `web/` or `artifacts/Mahora-web.zip` from a dedicated HTTP
 
 ### Windows
 
-From PowerShell with a .NET 10-compatible SDK, the Windows desktop targeting pack and NuGet access, run the following.
+From PowerShell with a .NET 10-compatible SDK, the Windows desktop targeting pack and NuGet access, run the following. Use a fresh publish directory. If you have an earlier `artifacts/windows` build, move it aside first so obsolete assets cannot enter the new package.
 
 ```powershell
 dotnet publish windows -c Release -r win-x64 --self-contained true -o artifacts/windows
@@ -329,7 +331,7 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.71.0 Simplify date selection`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.72.0 Speed up startup and Today`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 

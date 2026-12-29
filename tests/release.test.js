@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { sections, sectionStyles } from '../tools/styles.js';
 import { webFiles, workerSource, checkInventory } from '../tools/release.js';
 
 test('a stray file, symlink, directory or duplicate cannot enter the offline build',async()=>{
@@ -11,6 +15,41 @@ test('a stray file, symlink, directory or duplicate cannot enter the offline bui
     assert.throws(()=>checkInventory([...entries,{name,isFile:()=>true}]),/Unexpected web asset/);
   assert.throws(()=>checkInventory(entries.slice(1)),/Missing web asset/);
   assert.throws(()=>checkInventory([{name:names[0],isFile:()=>false},...entries.slice(1)]),/Unexpected web asset/);
+});
+
+test('feature styles follow the source order, with no loose sheets in the package', async () => {
+  const files = await webFiles();
+  const links = [...files.get('index.html').toString().matchAll(/rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(links,['style.css','entry.css']);
+  assert.deepEqual([...files.keys()].filter(name=>name.endsWith('.css')).sort(),[...links].sort());
+  const combined=(await sectionStyles()).trimEnd();
+  assert.equal(files.get('entry.css').toString().trimEnd(),combined);
+  assert.equal(new Set(sections).size,sections.length);
+  let position=-1;
+  for (const name of sections) {
+    const next=combined.indexOf('/* '+name+' */');
+    assert.ok(next>position,name);
+    position=next;
+  }
+  assert.ok(combined.endsWith(':root { --mahora-sections-ready: 1; }'));
+  assert.ok(files.get('style.css').toString().trimEnd().endsWith(':root { --mahora-base-ready: 1; }'));
+});
+
+test('style generation rejects missing, empty, external and unlisted inputs', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'mahora-styles-'));
+  t.after(() => rm(dir, {recursive:true,force:true}));
+  const root = pathToFileURL(dir + sep);
+  const [first, ...others] = sections;
+  for (const name of others) await writeFile(join(dir,name), 'body {}');
+  await assert.rejects(sectionStyles(root), /Unexpected or missing/);
+  for (const css of ['  ', '@import "more.css";', '@charset "utf-8";', '@namespace url(test);']) {
+    await writeFile(join(dir,first), css);
+    await assert.rejects(sectionStyles(root), /Invalid section stylesheet/);
+  }
+  await writeFile(join(dir,first), 'body {}');
+  await sectionStyles(root);
+  await mkdir(join(dir,'unlisted.css'));
+  await assert.rejects(sectionStyles(root), /Unexpected or missing/);
 });
 
 test('published worker matches every byte of the offline app', async () => {

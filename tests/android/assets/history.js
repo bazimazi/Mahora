@@ -50,13 +50,18 @@
       click('#unlock .primary');
     }
     const result={unlockMs:await time(unlock,'header [data-do=lock]')};
-    const metrics={calendar:[],today:[],editor:[],editorWork:[],save:[],saveGap:[]};
+    const metrics={calendar:[],today:[],todayWork:[],editor:[],editorWork:[],save:[],saveGap:[]};
     for(let i=0;i<20;i++){
       step='opening calendar';
       metrics.calendar.push(await time(()=>click('nav [value=Calendar]'),'.monthGrid .selected'));
       // Measure the preceding navigation separately so its paint cannot
       // be charged to opening the editor.
-      metrics.today.push(await time(()=>click('nav [value=Today]'),'.hero'));
+      metrics.today.push(await time(()=>{
+        const start=performance.now();
+        click('nav [value=Today]');
+        metrics.todayWork.push(Math.round(performance.now()-start));
+      },'.hero'));
+      if(i===0)result.initialHomeDates=document.querySelectorAll('.homeDates .date').length;
       step='opening log entry';
       metrics.editor.push(await time(()=>{
         const start=performance.now();
@@ -89,6 +94,9 @@
       metrics.saveGap.push(Math.round(gap));
       if(q('#entry')||read().includes(note))throw Error();
     }
+    step='expanding the Today calendar';
+    result.expandTodayMs=await time(()=>click('.homeDates summary'),'.homeDates details[open] .date.today');
+    if(q('.homeDates .date.today').value!==today || !q('.homeDates .date.today.marked'))throw Error();
     step='locking and checking persisted data';
     click('header [data-do=lock]');
     await until('#unlock');

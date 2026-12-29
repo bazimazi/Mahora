@@ -142,6 +142,7 @@ try {
   await page.check('#resolve [value=mine]');
   await click('#resolve .primary');
   await page.waitForSelector('#resolve', { state: 'detached' });
+  await other.click('.homeDates summary');
   await other.waitForFunction(() => document.querySelector('.weekday')?.textContent === 'Mo');
   await other.click('[data-do=log]');
   await other.click('.entryModes [value=all]');
@@ -181,6 +182,7 @@ try {
   await page.waitForSelector('body[data-release=next] #unlock');
   assert.equal(await stored(), revised);
   await unlock(page);
+  await click('.homeDates summary');
   assert.equal(await page.locator('.weekday').first().textContent(), 'Mo');
   await click('[data-do=log]');
   assert.equal(await page.inputValue('textarea'), 'Unfinished note in the other tab');

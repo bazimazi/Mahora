@@ -25,7 +25,7 @@ export const tool = (action, name, label) =>
 export const pages = ['Today', 'Calendar', 'Insights', 'Journal'];
 const count = (n) => (isFa() ? number(n) + ' روز' : n + ' day' + (n === 1 ? '' : 's'));
 
-function calendar({ month, today, data, stats }) {
+export function homeMonth({ month, today, data, stats }) {
   const { first, days, offset, labels } = monthInfo(month, data.saturday ? 6 : data.monday ? 1 : 0);
   const cells = [];
   for (let i = -offset; i < Math.ceil((days + offset) / 7) * 7 - offset; i++) {
@@ -54,18 +54,21 @@ function calendar({ month, today, data, stats }) {
       ),
     );
   }
-  return `<section class="card homeDates">
-    <details>
-    <summary>${icon('Calendar')}${t('View month')}${icon('right')}</summary>
-    <div class="calendar">
-    <div class="row"><h2>${btn('jump', `<bdi>${fmt(first, 'month')}</bdi>${icon('right')}`, 'monthTitle', 'aria-label="' + t('Jump to date') + ', ' + fmt(first, 'month') + '"')}</h2><div class="arrows">
+  return `<div class="row"><h2>${btn('jump', `<bdi>${fmt(first, 'month')}</bdi>${icon('right')}`, 'monthTitle', 'aria-label="' + t('Jump to date') + ', ' + fmt(first, 'month') + '"')}</h2><div class="arrows">
     ${first !== firstOfMonth(today) ? btn('now', 'Today', 'link') : ''}
     ${tool('prev', 'left', 'Previous month')}${tool('next', 'right', 'Next month')}</div></div>
     <div class="grid" ${persian() ? 'lang="fa" dir="rtl"' : ''}>${labels
       .map((s) => `<span class="weekday">${s}</span>`)
       .join('')}${cells.join('')}</div>
-    <div class="legend"><span><i></i>Period</span>${stats.window ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>
-    </div></details>
+    <div class="legend"><span><i></i>Period</span>${stats.window ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>`;
+}
+
+function calendar() {
+  return `<section class="card homeDates">
+    <details>
+      <summary>${icon('Calendar')}${t('View month')}${icon('right')}</summary>
+      <div class="calendar"></div>
+    </details>
     ${btn('periodDays', icon('drop') + 'Edit period days', 'batchOpen')}
   </section>`;
 }
@@ -101,7 +104,7 @@ function dashboard(state) {
   return `<div class="dashboard${starting ? '' : ' returning'}">
     ${starting ? startCard(state.today) : hero(state)}
     ${todayCheckin(day, starting, state.data.todayTopics)}
-    ${calendar(state)}
+    ${calendar()}
     ${quickLog(day, starting, state.data.todayTopics)}
   </div>`;
 }

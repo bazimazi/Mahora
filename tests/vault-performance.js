@@ -20,7 +20,7 @@ const initial=await seal(data,await makeKey(pass));
 const browser=await chromium.launch({channel:process.env.BROWSER || 'chrome'});
 try {
   for(const root of roots) {
-    const server=createMahoraServer(pathToFileURL(resolve(root)+sep));
+    const server=createMahoraServer(pathToFileURL(resolve(root)+sep),{legacyStyles:true});
     server.listen(0,'127.0.0.1');
     await once(server,'listening');
     const page=await browser.newPage({serviceWorkers:'block'});

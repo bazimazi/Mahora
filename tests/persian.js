@@ -50,7 +50,9 @@ try {
     ),
     true,
   );
+  await click('.homeDates summary');
   assert.equal(await $('.weekday').first().textContent(), 'ش');
+  await click('.homeDates summary');
   await click('[data-do=period]');
   await click('.manualDates summary');
   await field('usual').fill('۱۲۱');

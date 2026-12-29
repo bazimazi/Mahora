@@ -1,3 +1,4 @@
+import { sectionStyles } from './styles.js';
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -25,6 +26,15 @@ export async function webFiles() {
       throw Error('Unexpected web asset ' + name);
     files.set(name, await readFile(new URL(name, web)));
   }
+  // Git normalizes these stylesheets to LF. Hash only bytes that will
+  // survive a clean checkout and match the native packages.
+  for (const [name,bytes] of files)
+    if (name.endsWith('.css') && bytes.includes(13))
+      throw Error('Use LF line endings in ' + name + ' and its sources');
+  if (files.get('entry.css')?.toString() !== await sectionStyles())
+    throw Error('Rebuild the stylesheets with npm run release:web');
+  if (!files.get('style.css')?.toString().trimEnd().endsWith(':root { --mahora-base-ready: 1; }'))
+    throw Error('Missing final readiness marker in style.css');
   return files;
 }
 
@@ -39,6 +49,12 @@ export function workerSource(files) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (!process.argv.includes('--check')) {
+    const entries = await readdir(web,{withFileTypes:true});
+    const output = entries.find(file => file.name === 'entry.css');
+    if (output && !output.isFile()) throw Error('Unexpected stylesheet output');
+    await writeFile(new URL('entry.css',web),await sectionStyles());
+  }
   const files = await webFiles();
   const worker = workerSource(files);
   if (process.argv.includes('--check')) {

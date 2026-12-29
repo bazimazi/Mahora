@@ -55,8 +55,9 @@ public final class JournalTest extends Instrumentation {
     private void measureLaunch(Bundle result) throws Exception {
         String measures = evaluate("const nav=performance.getEntriesByType('navigation')[0];" +
                 "const ready=performance.getEntriesByName('mahora-controls','mark')[0];" +
-                "return [nav.responseEnd,nav.domInteractive,ready?.startTime??-1].map(Math.round)");
+                "return [nav.responseEnd,nav.domInteractive,ready?.startTime??-1,document.querySelectorAll('link[rel=stylesheet]').length].map(Math.round)");
         org.json.JSONArray times = new org.json.JSONArray(measures);
+        result.putInt("stylesheetCount", times.getInt(3));
         result.putLong("documentResponseMs", times.getLong(0));
         result.putLong("documentParsedMs", times.getLong(1));
         if (times.getLong(2) >= 0) result.putLong("documentControlsMs", times.getLong(2));
@@ -434,7 +435,8 @@ public final class JournalTest extends Instrumentation {
             }
             for(String key:new String[]{"unlockMs","calendarP95Ms","editorP95Ms","saveP95Ms","calendarMaxMs","editorMaxMs","saveMaxMs",
                     "editorWorkP95Ms","editorWorkMaxMs","saveGapP95Ms","saveGapMaxMs","initialMonthDays",
-                    "firstEditorMs","firstEditorWorkMs","repeatEditorMaxMs","todayP95Ms","todayMaxMs"})
+                    "firstEditorMs","firstEditorWorkMs","repeatEditorMaxMs","todayP95Ms","todayMaxMs",
+                    "todayWorkP95Ms","todayWorkMaxMs","initialHomeDates","expandTodayMs"})
                 result.putInt(key,value.getInt(key));
             result.putString("history","PASS 1825 encrypted days, 20 calendar and editor saves, relock and full comparison");
             finish(Activity.RESULT_OK,result);
@@ -662,14 +664,18 @@ public final class JournalTest extends Instrumentation {
             click(".checkinLinks [data-do=pain]");
             expect("$('#entry #pain').offsetHeight", "open pain from Today");
             click("#entry .modalhead button");
-            expect("!$('dialog').open", "return to Today without saving");
+            expect("!$('dialog').open && !$('.homeDates .date')", "return to Today without hidden dates");
+            click(".homeDates summary");
+            expect("$('.homeDates .date.today.period')", "open current period day");
             click(".revisionAction");
             expect("$('#revision') && !$('#revision').textContent.includes('Synthetic test entry')", "private undo preview");
             click("#revision .primary");
-            expect("!$('dialog').open && !$('.date.today.period') && $('header [data-do=lock]') && $('.revisionAction').title==='Redo last change'", "undo without losing encryption");
+            expect("!$('dialog').open && $('.homeDates .date.today:not(.period)') && $('header [data-do=lock]') && $('.revisionAction').title==='Redo last change'", "undo without losing encryption");
             click(".revisionAction");
             click("#revision .primary");
-            expect("!$('dialog').open && $('.date.today.period')", "redo encrypted entry");
+            expect("!$('dialog').open && $('.homeDates .date.today.period')", "redo encrypted entry");
+            click(".homeDates summary");
+            expect("!$('.homeDates .date')", "close month after redo");
             js("window.Date=class extends qaDate{constructor(...a){super(...a);" +
                     "if(!a.length)this.setDate(this.getDate()+1)}};window.dispatchEvent(new Event('focus'));return true");
             click("[data-do=log]");

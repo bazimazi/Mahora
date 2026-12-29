@@ -19,7 +19,7 @@ internal static class Smoke
             throw new TimeoutException("Failed Windows check: " + condition);
         }
 
-        await WaitFor("document.querySelector('.hero') && document.querySelector('.date.today') && crypto.subtle");
+        await WaitFor("document.querySelector('.hero') && document.querySelector('.homeDates summary') && !document.querySelector('.homeDates .date') && crypto.subtle");
         Console.Error.WriteLine($"Fresh profile to first usable controls (ms): {startup.ElapsedMilliseconds}");
         var initialWidth = int.Parse(await web.ExecuteScriptAsync("innerWidth"));
         browser.ZoomFactor = 2;
@@ -274,6 +274,7 @@ internal static class Smoke
         }
         finally { controller.Close(); }
         await web.ExecuteScriptAsync("qaClick('.homeDates summary')");
+        await WaitFor("document.querySelector('.homeDates .date.today')");
         await WaitFor("document.querySelector('.batchOpen').offsetHeight");
         await web.ExecuteScriptAsync("qaClick('.batchOpen')");
         await WaitFor("document.querySelector('.batchDay[aria-current]')");
@@ -428,7 +429,9 @@ internal static class Smoke
         await web.ExecuteScriptAsync("const calendarChoice=document.querySelector('[name=calendar]'); calendarChoice.value='fa'; calendarChoice.dispatchEvent(new Event('change',{bubbles:true}))");
         await WaitFor("!document.querySelector('#settings .end').hidden");
         await web.ExecuteScriptAsync("qaClick('#settings .primary')");
-        await WaitFor("document.querySelector('.grid[dir=rtl]')");
+        await WaitFor("!document.querySelector('dialog').open && document.querySelector('.homeDates summary')");
+        await web.ExecuteScriptAsync("qaClick('.homeDates summary')");
+        await WaitFor("document.querySelector('.homeDates .grid[dir=rtl]')");
         await web.ExecuteScriptAsync("qaClick('footer .language')");
         await WaitFor("document.documentElement.lang==='fa' && document.querySelector('.hero h2').textContent==='تخمین متوقف است'");
         await WaitFor("document.fonts.check('16px Vazirmatn') && [...document.fonts].some(f=>f.family==='Vazirmatn' && f.status==='loaded')");
@@ -518,7 +521,8 @@ internal static class Smoke
             qaClick('#applyRestore .primary');
             """);
         await WaitFor("!document.querySelector('dialog').open && document.querySelector('.mood[aria-pressed=true]')");
-        await WaitFor("document.querySelector('.grid[dir=rtl]') && document.querySelector('[data-do=reviewChanges]')");
+        await web.ExecuteScriptAsync("if (!document.querySelector('.homeDates details').open) qaClick('.homeDates summary')");
+        await WaitFor("document.querySelector('.homeDates .grid[dir=rtl]') && document.querySelector('[data-do=reviewChanges]')");
         power(Microsoft.Win32.PowerModes.Suspend);
         await WaitFor("document.querySelector('#uncover') && getComputedStyle(document.querySelector('#root')).visibility==='hidden'");
         power(Microsoft.Win32.PowerModes.Resume);

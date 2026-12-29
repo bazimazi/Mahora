@@ -76,7 +76,8 @@ internal static class History
                 {
                     foreach (var metric in new[]{"unlockMs","calendarP95Ms","editorP95Ms","saveP95Ms","calendarMaxMs","editorMaxMs","saveMaxMs",
                         "editorWorkP95Ms","editorWorkMaxMs","saveGapP95Ms","saveGapMaxMs","initialMonthDays",
-                        "firstEditorMs","firstEditorWorkMs","repeatEditorMaxMs","todayP95Ms","todayMaxMs"})
+                        "firstEditorMs","firstEditorWorkMs","repeatEditorMaxMs","todayP95Ms","todayMaxMs",
+                        "todayWorkP95Ms","todayWorkMaxMs","initialHomeDates","expandTodayMs"})
                         if (metrics.GetProperty(metric).GetInt32()<0) throw new IOException("Invalid timing");
                     Console.WriteLine($"PASS {language} WebView2 1825 days, 20 edits, relock and comparison. Start to unlock form {launchMs} ms. {json}");
                 }

@@ -49,11 +49,18 @@ async function delayedLaunch(host, fa) {
   await page.addInitScript(fa => { if (fa) localStorage.setItem('mahora-language', 'fa'); }, fa);
   let releaseModule;
   const held = new Promise(resolve => { releaseModule = resolve; });
-  let failure = false;
+  let failure = false, truncated;
   await page.route('**/*', async route => {
     const { hostname, pathname } = new URL(route.request().url());
     const name = pathname.slice(1);
     if (hostname !== host || !current.has(name)) return route.abort();
+    if (name === truncated) {
+      // A prefix can contain valid rules and still omit an entire screen.
+      const content = current.get(name).toString();
+      const cut = content.indexOf('--mahora-');
+      assert.ok(cut > 0);
+      return route.fulfill({ contentType: types.css, body: content.slice(0,content.lastIndexOf('}',cut)+1) });
+    }
     if (name === 'views.js') {
       if (failure) return route.abort();
       await held;
@@ -81,7 +88,19 @@ async function delayedLaunch(host, fa) {
     await page.tap('#startActions a');
     await page.waitForSelector('.hero');
     assert.equal(await page.evaluate(() => localStorage.getItem('mahora-v1')), null);
-    console.log(host, 'PASS delayed startup, automatic continuation and native retry');
+    for (const name of ['entry.css','style.css']) {
+      truncated = name;
+      const error = page.waitForEvent('pageerror');
+      await page.reload();
+      assert.equal((await error).message,'Required Mahora stylesheet unavailable');
+      await page.waitForSelector('#startup.delayed a');
+      assert.equal(await page.locator('.hero,#unlock').count(),0);
+      assert.ok(await page.evaluate(()=>[...document.styleSheets].every(s=>s.cssRules.length>0)));
+      truncated = undefined;
+      await page.tap('#startActions a');
+      await page.waitForSelector('.hero');
+    }
+    console.log(host, 'PASS delayed startup, automatic continuation, truncated stylesheets and native retry');
   } finally {
     releaseModule();
     await page.close();
