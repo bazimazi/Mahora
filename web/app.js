@@ -913,8 +913,13 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   const previous = dialog.open ? dialog.querySelector('form') : null;
   const draft = resolution?.draft || { next, message, nextSecret, previous, operation, openDate };
   const stale = 'Another window has made changes. Reload before editing.';
-  const write = async () => {
-    const raw = recordsStore.read();
+  const backgroundEdit = draft.operation === 'edit' && previous?.inert &&
+    ['entry','weekCheckin'].includes(previous.id) && next && snapshot &&
+    !incoming && !resolution && recordsStore.canWriteEdit();
+  const write = async (optimistic = false) => {
+    // Native replacement compares the entire expected file under its writer
+    // lock. Only fetch the journal again if that comparison detected a race.
+    const raw = optimistic ? snapshot : recordsStore.read();
     let source = data;
     // A reversal must apply to the exact snapshot the user reviewed. Never
     // merge an undo into another window's newer journal, even for disjoint days.
@@ -956,7 +961,12 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     if (['applyImport','applyRestore','disable','change'].includes(previous?.id) &&
         (lockPending || checkExpiry())) return false;
     try {
-      recordsStore.write(raw,value);
+      if (backgroundEdit) {
+        if (!await recordsStore.writeEdit(raw,value)) {
+          if (optimistic && !lockPending && !checkExpiry()) return write(false);
+          throw Error(stale);
+        }
+      } else recordsStore.write(raw,value);
     } catch (error) {
       if (error.message === stale) refreshQueued = true;
       else if (error instanceof DOMException && next && draft.operation === 'edit' &&
@@ -975,7 +985,8 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   const finishFeedback = savingFeedback(previous);
   let saved;
   try {
-    saved = navigator.locks ? await navigator.locks.request(key, write) : await write();
+    const save = () => write(!!backgroundEdit);
+    saved = navigator.locks ? await navigator.locks.request(key, save) : await save();
   } finally {
     finishFeedback?.();
   }

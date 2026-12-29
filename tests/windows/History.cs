@@ -74,7 +74,8 @@ internal static class History
                 if (seed && !metrics.GetProperty("seeded").GetBoolean()) throw new IOException("Missing seed");
                 if (!seed)
                 {
-                    foreach (var metric in new[]{"unlockMs","calendarP95Ms","editorP95Ms","saveP95Ms","calendarMaxMs","editorMaxMs","saveMaxMs"})
+                    foreach (var metric in new[]{"unlockMs","calendarP95Ms","editorP95Ms","saveP95Ms","calendarMaxMs","editorMaxMs","saveMaxMs",
+                        "editorWorkP95Ms","editorWorkMaxMs","saveGapP95Ms","saveGapMaxMs","initialMonthDays"})
                         if (metrics.GetProperty(metric).GetInt32()<0) throw new IOException("Invalid timing");
                     Console.WriteLine($"PASS {language} WebView2 1825 days, 20 edits, relock and comparison. Start to unlock form {launchMs} ms. {json}");
                 }

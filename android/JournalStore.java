@@ -12,6 +12,9 @@ import java.util.Objects;
 public final class JournalStore {
     private final AtomicFile journal;
     private static final String ERROR = "!";
+    private long sequence;
+    private String ticket;
+    private String outcome;
     public JournalStore(Context context) {
         journal = new AtomicFile(new File(context.getNoBackupFilesDir(), "journal-v1"));
     }
@@ -50,5 +53,32 @@ public final class JournalStore {
             }
             return next.equals(read()) ? "ok" : "error";
         }
+    }
+
+    // A WebView bridge call blocks JavaScript until it returns. Keep disk
+    // sync and verification off that call for routine edits. Only the small
+    // result state uses this instance's lock, never the file's class lock.
+    @JavascriptInterface public synchronized String beginReplace(String expected, String next) {
+        if ("pending".equals(outcome) || expected == null || !expected.startsWith("{")
+                || next == null || !next.startsWith("{")) return null;
+        ticket = Long.toString(++sequence);
+        outcome = "pending";
+        try {
+            new Thread(() -> {
+                String result = "error";
+                try {
+                    result = replace(expected, next);
+                } finally {
+                    synchronized (JournalStore.this) { outcome = result; }
+                }
+            }, "Mahora journal writer").start();
+        } catch (RuntimeException e) {
+            outcome = "error";
+        }
+        return ticket;
+    }
+
+    @JavascriptInterface public synchronized String writeStatus(String id) {
+        return ticket != null && ticket.equals(id) ? outcome : "error";
     }
 }

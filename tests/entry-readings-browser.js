@@ -78,10 +78,11 @@ try {
       assert.equal(await $('#entry [name=date]').inputValue(),today);
       await tap('.weekReturn');
       assert.equal(await $(day(-1)+' .reading').getAttribute('data-score'),fa?'۰':'0');
-      assert.equal(await $('#entryMonth .editingDay .reading').getAttribute('data-kind'),'missing');
+      assert.equal(await $('#entryMonth .entryDay').count(),0);
       assert.equal(await raw(),original);
     }
     await tap('.expandDates');
+    assert.equal(await $('#entryMonth .editingDay .reading').getAttribute('data-kind'),'missing');
     await tap('#entryMonth [data-do=entryStep][value="-1"]');
     const chosen='#entryMonth [value="'+date(-3)+'"]';
     assert.equal(await $(chosen+' .reading').getAttribute('data-score'),fa?'۸':'8');

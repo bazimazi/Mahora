@@ -127,3 +127,41 @@ test('a late web write cannot erase or overwrite a different snapshot',()=>{
   for (const next of [null,previous]) assert.throws(()=>store.write(snapshot,next),/Another window/);
   assert.equal(store.read(),newer);
 });
+
+test('only an established native journal supports background edits',async()=>{
+  const {native,store}=profile(null);
+  native.beginReplace=()=>{throw Error('must not dispatch');};
+  native.writeStatus=()=> 'ok';
+  assert.equal(store.read(),null);
+  assert.equal(store.canWriteEdit(),false);
+  await assert.rejects(store.writeEdit(null,newer),{name:'NotReadableError'});
+  native.current=previous;
+  assert.equal(store.read(),previous);
+  assert.equal(store.canWriteEdit(),true);
+  await assert.rejects(store.writeEdit(previous,null),{name:'NotReadableError'});
+  assert.equal(journalStore(null).canWriteEdit(),false);
+});
+
+test('background edits require a receipt and explicit verification, including after a delay',async()=>{
+  const {native,store}=profile(null);
+  native.current=previous;
+  store.read();
+  native.writeStatus=()=> 'ok';
+  native.beginReplace=()=>null;
+  await assert.rejects(store.writeEdit(previous,newer),{name:'NotReadableError'});
+  native.beginReplace=(expected,next)=>{
+    assert.deepEqual([expected,next],[previous,newer]);
+    return '42';
+  };
+  for(const [status,expected] of [['changed',false],['ok',true],['unexpected',null],['error',null]]){
+    let queries=0;
+    native.writeStatus=id=>{
+      assert.equal(id,'42');
+      return ++queries===1 ? 'pending' : status;
+    };
+    const result=store.writeEdit(previous,newer);
+    if(expected===null)await assert.rejects(result,{name:'NotReadableError'});
+    else assert.equal(await result,expected);
+    assert.equal(queries,2);
+  }
+});

@@ -1,4 +1,4 @@
-# Mahora 0.69.0 release checklist
+# Mahora 0.70.0 release checklist
 
 **Decision for this build** — Ready for evaluation with synthetic data. Public release remains on hold.
 
@@ -20,9 +20,9 @@ The [four original tasks](research.md#what-this-release-should-help-someone-do) 
 | Area | Evidence from this build | Evidence still needed |
 |---|---|---|
 | Period and symptom logging | Encrypted offline workflows, correction review, cancellation, date boundaries and undo in English and Persian | First-time participants and a native-speaker review |
-| Accessibility | Keyboard and forced colors in both languages, Settings focus at high zoom, startup retry and automated layouts. Earlier Android font, password and Windows zoom checks | Manual Narrator and TalkBack sessions including launch failures, failed saves and retry, magnification and physical touch targets |
-| Performance | Browser launches from two releases, Android activity and document timings, previous 1,825-day journal, browser and WebView2 endurance checks | Resolve Android latency outliers on entry-level devices, test lower-end Windows hardware, collect field measurements, battery and sustained-use results |
-| Reliability | Web, WebView2 and Android upgrades from 0.68.0, damaged offline assets, missing launch document, multi-tab update protection. Earlier quota, interrupted write and cross-platform transfer checks | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
+| Accessibility | Keyboard and forced colors in both languages, 658 layouts, Windows zoom and the Android accessibility tree during a blocked save | Manual Narrator and TalkBack sessions including launch failures, failed saves and retry, magnification and physical touch targets |
+| Performance | [Five-year comparisons](verification.md#mobile-logging--0700) on Android, encrypted WebView2 edits and 100 offline Chrome edits. Occasional long pauses remain | Resolve latency outliers, test entry-level phones and lower-end Windows hardware, collect field measurements, battery and sustained-use results |
+| Reliability | Upgrades from 0.69.0, competing Android writes, verified retries, screen locking during a delayed save, quota recovery, damaged offline assets and multi-tab update protection | Physical power loss, real disk exhaustion, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
 | Estimate quality | Deterministic time-ordered scorer and synthetic holdouts | Independent clinical review and a consented, de-identified longitudinal evaluation |
 | Privacy and distribution | Approved web assets, blocked embedding, local package comparison, APK metadata and permission verification, synthetic passphrase inspection | Review the deployed HTTP headers, independent security and privacy assessment, regional and age review, production signing identities and a trusted update channel |
 
@@ -33,6 +33,8 @@ Use a separate test profile and leave personal records out of the test environme
 ```powershell
 npm test
 npm run test:browser
+npm run test:android-writer
+npm run test:entry
 npm run test:startup
 npm run test:launch
 npm run test:recovery
@@ -69,8 +71,8 @@ For [cross-platform transfer](../tests/portability.ps1), run `.\tests\portabilit
 Keep the previous version’s tested archives. The [web check](../tests/archive-upgrade.js) uses two extracted builds on a temporary loopback origin. It creates a synthetic encrypted record, exports the previous version’s backup, switches versions, applies the update offline and checks journal and reminder preservation.
 
 ```powershell
-Expand-Archive artifacts/Mahora-web-0.68.0.zip artifacts/previous-web
-Expand-Archive artifacts/Mahora-web-0.69.0.zip artifacts/current-web
+Expand-Archive artifacts/Mahora-web-0.69.0.zip artifacts/previous-web
+Expand-Archive artifacts/Mahora-web-0.70.0.zip artifacts/current-web
 node tests/archive-upgrade.js artifacts/previous-web artifacts/current-web
 node tests/launch-performance.js artifacts/previous-web artifacts/current-web
 node tests/edit-performance.js artifacts/previous-web artifacts/current-web
@@ -84,7 +86,7 @@ The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of th
 The [Android check](../tests/android/upgrade.ps1) needs a fresh disposable English Android 16 emulator with an empty Downloads folder, a working system picker and two debug builds signed with the same local test key. The command grants notification permission, installs both builds in order, reboots the emulator, checks the reminder before relaunch, exercises the native file picker and waits for a real scheduled notification. It leaves synthetic data on the emulator. Substitute its serial below.
 
 ```powershell
-.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.68.0-debug.apk -CurrentApk artifacts/android/Mahora-0.69.0-debug.apk
+.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.69.0-debug.apk -CurrentApk artifacts/android/Mahora-0.70.0-debug.apk
 .\tests\android\timezone.ps1 -Serial emulator-5578
 ```
 
@@ -109,6 +111,10 @@ With the current APK installed on a disposable emulator, run `.\tests\android\pr
 The [Windows history test](../tests/windows/History.cs) uses a separate temporary profile for each language. It seeds an encrypted journal, waits for WebView2 to exit, starts a new WebView2 process and measures the time to the unlock form. It records calendar, editor and save timings through two animation frames, then relocks and verifies every saved day. This is a test host, so measure startup of the packaged executable separately with `--smoke-test`.
 
 For the [same long-history exercise](../tests/android/assets/history.js) on Android, install the current debug build on a separate empty disposable emulator and run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite History` with its serial. The test refuses a nonempty profile. The script ships only with the test harnesses and leaves synthetic records in their disposable profiles. Record the device, host load and screen dimensions when comparing results.
+
+Both history tests report the initial number of month buttons, elapsed time inside the editor click handler and the longest gap between animation callbacks during each save. Inspect the maximum and p95 alongside total save time. A slow disk may delay confirmation while the interface remains usable.
+
+On a dedicated empty Android test profile with notification permission, run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite Journal`. The [installed journal test](../tests/android/JournalTest.java) holds the file lock until the WebView responds to a screen lock and the Android accessibility tree shows the cover without either synthetic note. Repeat with `-Suite Recovery` for the [writer test](../tests/android/RecoveryTest.java). It checks an overlapping request, a different writer winning the race, a stale receipt and a verified retry.
 
 The [vault benchmark](../tests/vault-performance.js) uses a larger synthetic journal with English and Persian text. It checks compatibility between Node, the browser’s byte conversion functions and the portable implementation. The medians exclude key derivation, persistent storage, interface rendering and the first two iterations.
 

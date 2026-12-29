@@ -53,6 +53,7 @@ try {
     await page.fill('#unlock input',pass);
     await tap('#unlock .primary');
     await tap('[data-do=log]');
+    assert.equal(await $('#entryMonth .entryDay').count(),0);
     await tap('.entryModes [value=steps]');
     await tap('.entryNav [value=pain]');
     await tap('#pain [value="6"]');
@@ -67,6 +68,7 @@ try {
     await tap('.entryWeekNav [value="-1"]');
     await week(-20);
     const middle = await $('.entryStrip [tabindex="0"]').getAttribute('value');
+    assert.equal(await $('#entryMonth .entryDay').count(),0);
     await tap('.expandDates');
     assert.equal(await $('#entryMonth [tabindex="0"]').getAttribute('value'),middle);
     assert.ok(await $('.entryPrecise').isVisible());
@@ -117,6 +119,14 @@ try {
     assert.equal(await $('#entry [name=date]').inputValue(),date(-8));
     await tap('.weekReturn');
     assert.equal(await $('.entryStrip .editingDay').getAttribute('value'),date(-8));
+    assert.equal(await $('#entryMonth .entryDay').count(),0);
+    await page.setViewportSize({width:1024,height:768});
+    await page.waitForSelector('#entryMonth .entryGrid');
+    assert.equal(await $('#entryMonth .editingDay').getAttribute('value'),date(-8));
+    assert.equal(await $('#entryMonth [tabindex="0"]').getAttribute('value'),
+      await $('.entryStrip [tabindex="0"]').getAttribute('value'));
+    assert.equal(await $('#entryMonth .editingDay .reading').getAttribute('data-kind'),'zero');
+    await page.setViewportSize({width:390,height:844});
     if (!fa) {
       await tap('.expandDates');
       await page.fill('#entry [name=date]','1900-01-08');

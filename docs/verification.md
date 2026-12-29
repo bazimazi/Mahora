@@ -1,6 +1,41 @@
-# Mahora 0.69.0 verification
+# Mahora 0.70.0 verification
 
-Tested 28 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+Tested 29 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Mobile logging · 0.70.0
+
+The phone editor starts with seven nearby dates. It creates the month on expansion or when a wider layout needs it. The [week](../tests/entry-week-browser.js) and [reading](../tests/entry-readings-browser.js) tests checked browsing without allocating hidden dates, keyboard and swipe navigation, expansion, a wider viewport, draft continuity and a saved pain score of zero in English and Persian.
+
+On Android, established daily and weekly edits can now wait for disk verification without blocking the WebView on the file lock. The [native writer](../android/JournalStore.java) compares the full previous file, writes through AtomicFile and reads back the result. The editor requires confirmation for that specific request. First saves, migration, restore, protection changes and erasure retain their previous storage path.
+
+### Five years of encrypted records
+
+Each row covers 20 edits to 1,825 days on the same Android 16 emulator with a 1080 × 2280 display at 440 dpi. The [test](../tests/android/assets/history.js) reopened the journal after locking and compared all records. These are the last two baseline runs and both runs on the final APK. All durations are in milliseconds.
+
+| APK and run | Initial month buttons | Click handler p95 | Editor p95 | Editor max | Frame gap p95 | Save p95 | Save max |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0.69.0 A | 35 | 49 | 131 | 959 | 197 | 292 | 330 |
+| 0.69.0 B | 35 | 61 | 147 | 994 | 225 | 309 | 1,272 |
+| 0.70.0 A | 0 | 42 | 121 | 1,018 | 173 | 315 | 345 |
+| 0.70.0 B | 0 | 58 | 129 | 1,418 | 124 | 263 | 472 |
+
+Editor and save times include two animation frames after the interface changed. Frame gap is the longest pause between animation callbacks in each save. The two new runs showed smaller p95 gaps. Total save time overlapped and the slowest editor opening was longer. Host load varied, particularly after boot. Earlier baseline runs reached 1,555 ms for save p95. These small samples cannot establish a typical speedup. Test cold starts and sustained use on entry-level hardware before setting a performance rating.
+
+- In separate WebView2 profiles, the final packaged client passed all 20 edits per language and a full comparison. English and Persian editor p95 were 31 and 44 ms. Save p95 was 51 and 56 ms. Under concurrent test load an earlier English run reached 2,950 ms for one save.
+- Chrome completed 50 offline edits per language and verified the reopened history. Automated save-to-close p95 was 98 ms in English and 87 ms in Persian. Opening the daily editor and expanding the month each took about 33–34 ms at p95 in the separate five-year editor benchmark.
+- Eight local Chrome visits per language gave p75 LCP of 144 and 168 ms and p75 CLS of 0.00048 and 0.00380 in English and Persian respectively. The p75 slowest recorded event was 48 ms in each. Field INP, LCP and CLS remain unmeasured.
+
+### Save safety, upgrades and accessibility
+
+- The [installed journal test](../tests/android/JournalTest.java) held the native file lock while an encrypted edit was pending. Progress appeared, the screen responded to a cover and lock request and the accessibility tree showed the locking message without either synthetic note. After releasing the writer, unlocking showed the saved edit. Separate processes exercised an interrupted write and recovery. Overlapping requests, a competing replacement, stale receipt and retry passed.
+- [Controlled Android writes](../tests/android-writer-browser.js) in Chrome and Edge covered a failed save, retained answers, retry, weekly zero, disjoint edits and review of conflicting answers. When another writer won during a screen lock, the app reloaded without sending a second write. The competing journal remained intact.
+- Upgrade checks from 0.69.0 passed on web, WebView2 and Android. The Android emulator preserved its journal through process exit and reboot, verified an export through the system picker and delivered a reminder. The schedule stayed at 19:37 local time in Tokyo and Tehran. The first launch after reboot took 5,946 ms to reach usable controls.
+- The initial password check captured no edit events with TalkBack off. With TalkBack enabled, instrumentation observed eight masked password edits and verified field labels and focus in both languages. Manual listening, magnification and physical target checks remain open.
+- 257 Node tests and 54 Edge browser scripts passed. Chrome checked 658 layouts across both languages. Keyboard and forced color journeys passed at 320 × 256 and 390 × 700. Windows picker cancellation, overwrite checks, quota recovery, zoom and simulated session changes passed. The hosting test checked the root and 80 assets on loopback.
+- Android successfully exported and restored the unsaved period after a simulated staging-file failure. A separate [transfer check](../tests/portability.ps1) took an encrypted backup from Windows through an offline browser, the Android system picker and another offline browser. The final journal and settings matched the Windows originals.
+- The bilingual study kit passed practice-file, observation, scoring and export checks for 11 tasks. The time-ordered estimate scorer ran on synthetic examples. Neither test measures real participant outcomes. See the [remaining release criteria](release-readiness.md).
+
+The following 0.69.0 results are from 28 December 2026.
 
 ## Startup and offline repair · 0.69.0
 

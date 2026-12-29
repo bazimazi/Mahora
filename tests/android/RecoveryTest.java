@@ -29,6 +29,16 @@ public final class RecoveryTest extends Instrumentation {
         if (!passed) throw new AssertionError(message);
     }
 
+    private static String completed(Object store, java.lang.reflect.Method status, String ticket) throws Exception {
+        require(ticket != null, "writer refused edit");
+        for (int attempt=0; attempt<200; attempt++) {
+            String value = (String)status.invoke(store,ticket);
+            if (!"pending".equals(value)) return value;
+            android.os.SystemClock.sleep(50);
+        }
+        throw new AssertionError("writer did not finish");
+    }
+
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
@@ -59,7 +69,25 @@ public final class RecoveryTest extends Instrumentation {
                 require(ORIGINAL.equals(read.invoke(store)), "lost committed journal");
                 require("changed".equals(replace.invoke(store,EDIT,"0")), "stale erase accepted");
                 require(ORIGINAL.equals(read.invoke(store)), "stale erase changed journal");
-                require("ok".equals(replace.invoke(store,ORIGINAL,EDIT)), "retry failed");
+                var begin = type.getMethod("beginReplace", String.class, String.class);
+                var status = type.getMethod("writeStatus", String.class);
+                String ticket;
+                String other = "{\"synthetic\":\"other\"}";
+                synchronized (type) {
+                    // Hold the real file lock. The bridge must still return, and
+                    // a second writer winning the race must keep its own edit.
+                    ticket = (String)begin.invoke(store,ORIGINAL,EDIT);
+                    require("pending".equals(status.invoke(store,ticket)), "did not wait for writer");
+                    require(begin.invoke(store,ORIGINAL,EDIT) == null, "overlapping edit accepted");
+                    require("error".equals(status.invoke(store,"unknown")), "wrong ticket accepted");
+                    require("ok".equals(replace.invoke(store,ORIGINAL,other)), "concurrent edit failed");
+                }
+                require("changed".equals(completed(store,status,ticket)), "concurrent edit lost");
+                require(other.equals(read.invoke(store)), "stale edit overwrote file");
+                String retry = (String)begin.invoke(store,other,EDIT);
+                require("error".equals(status.invoke(store,ticket)), "old result reused");
+                require("ok".equals(completed(store,status,retry)), "retry failed");
+                result.putString("writer","PASS pending, overlapping edit, concurrent replacement, stale ticket and retry");
                 require(EDIT.equals(read.invoke(store)), "retry did not persist");
                 require("ok".equals(replace.invoke(store,EDIT,"0")), "marker failed");
                 require("0".equals(read.invoke(store)), "missing erasure marker");

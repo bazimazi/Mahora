@@ -65,5 +65,25 @@ export function journalStore(native, storage = () => localStorage) {
     nativeReady = next !== null;
     forgetLegacy();
   }
-  return {read,write,get issue() { return issue; }};
+  function canWriteEdit() {
+    return nativeReady && !issue && typeof native?.beginReplace === 'function' &&
+      typeof native.writeStatus === 'function';
+  }
+  async function writeEdit(expected, next) {
+    if (!canWriteEdit() || !expected || !next) throw unavailable();
+    const ticket = native.beginReplace(expected, next);
+    if (!ticket) throw unavailable();
+    // Do not infer success or failure from elapsed time. The native writer
+    // might still be syncing, even after the screen has been covered.
+    let delay = 12;
+    for (;;) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      const status = native.writeStatus(ticket);
+      if (status === 'ok') return true;
+      if (status === 'changed') return false;
+      if (status !== 'pending') throw unavailable();
+      delay = Math.min(120, delay * 2);
+    }
+  }
+  return {read,write,canWriteEdit,writeEdit,get issue() { return issue; }};
 }

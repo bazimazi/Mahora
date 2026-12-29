@@ -50,14 +50,19 @@
       click('#unlock .primary');
     }
     const result={unlockMs:await time(unlock,'header [data-do=lock]')};
-    const metrics={calendar:[],editor:[],save:[]};
+    const metrics={calendar:[],editor:[],editorWork:[],save:[],saveGap:[]};
     for(let i=0;i<20;i++){
       step='opening calendar';
       metrics.calendar.push(await time(()=>click('nav [value=Calendar]'),'.monthGrid .selected'));
       click('nav [value=Today]');
       await until('.hero');
       step='opening log entry';
-      metrics.editor.push(await time(()=>click('[data-do=log]'),'#entry textarea'));
+      metrics.editor.push(await time(()=>{
+        const start=performance.now();
+        click('[data-do=log]');
+        metrics.editorWork.push(Math.round(performance.now()-start));
+      },'#entry textarea'));
+      if(i===0)result.initialMonthDays=document.querySelectorAll('#entryMonth .entryDay').length;
       step='editing note';
       click('.entryModes [value=all]');
       const field=q('#entry textarea');
@@ -67,7 +72,20 @@
       await frame();
       data.days[today].note=note;
       step='saving encrypted journal';
-      metrics.save.push(await time(()=>click('#entry .end .primary'),'body > dialog:not([open])'));
+      // Include the longest delay between animation callbacks during each
+      // save. Storage can finish slowly while the screen remains responsive.
+      let last=performance.now(), gap=0, pending;
+      function sample(){
+        const now=performance.now();
+        gap=Math.max(gap,now-last);
+        last=now;
+        pending=requestAnimationFrame(sample);
+      }
+      pending=requestAnimationFrame(sample);
+      try {
+        metrics.save.push(await time(()=>click('#entry .end .primary'),'body > dialog:not([open])'));
+      } finally { cancelAnimationFrame(pending); }
+      metrics.saveGap.push(Math.round(gap));
       if(q('#entry')||read().includes(note))throw Error();
     }
     step='locking and checking persisted data';

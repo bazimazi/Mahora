@@ -45,7 +45,7 @@ function dateKey(d, state, selected, cursor, strip, other = false) {
   const { data, today } = state;
   const day = data.days[d];
   const mark = bleeding(day) ? 'flowDay' : day?.flow ? 'spotDay' : day ? 'loggedDay' : '';
-  const weekday = persian() ? ['ی','د','س','چ','پ','ج','ش'][dateOf(d).getUTCDay()] : fmt(d,'weekday');
+  const weekday = !strip ? '' : persian() ? ['ی','د','س','چ','پ','ج','ش'][dateOf(d).getUTCDay()] : fmt(d,'weekday');
   const label = [strip ? weekday + ' ' + fmt(d,'number') + ' · ' + fmt(d,'month') : fmt(d,'full'),d === today && t('Today'),d === selected && t('Editing'),
     day?.flow ? t(day.flow) : day && t('Entry')].filter(Boolean).join(' · ');
   const style = ['entryDay', mark, d === selected && 'editingDay', other && 'outside'].filter(Boolean).join(' ');
@@ -93,7 +93,7 @@ function when(state, d, field) {
     <div class="entryStrip grid" id="entryWeek" role="group" aria-label="${t('Nearby days')}" dir="${persian() ? 'rtl' : 'ltr'}">
       ${days.map(day=>dateKey(day,state,d,d,true)).join('')}
     </div>
-    <div id="entryMonth">${dateGrid(state,d,d)}</div>
+    <div id="entryMonth">${globalThis.matchMedia?.('(max-width:780px)').matches ? '' : dateGrid(state,d,d)}</div>
     <div class="entryPrecise">${field('date','Jump to date',d)}</div>
     <div class="entryShortcuts">
       ${btn('openWeek',icon('Calendar')+'<span>'+t('Log several days')+'</span>','weekOpen',
@@ -127,12 +127,8 @@ export function updateEntryDay(form,state) {
   const anchor = strip.querySelector('.editingDay') ? active : strip.children[3].value;
   const days = nearbyDays(anchor,today);
   renderWeek(form,state,days,days.includes(cursor) ? cursor : days[3]);
-  calendar.innerHTML = dateGrid(state,date,cursor);
-  localize(calendar);
-  if (form.guideStep || form.simpleSection) {
-    paintReadings(form,calendar);
-    updateAdvance(form,readEntry(form));
-  }
+  if (calendar.firstElementChild) renderMonth(form,state,cursor);
+  if (form.guideStep || form.simpleSection) updateAdvance(form,readEntry(form));
   if (oldPanel) {
     const same = [...oldPanel.querySelectorAll('button:not(:disabled)')].find(b=>
       b.dataset.do===focused.dataset.do && b.value===focused.value);
@@ -523,6 +519,8 @@ function renderWeek(form,state,days,cursor) {
 
 function renderMonth(form,state,cursor) {
   form.cursor = cursor;
+  form.monthObserver?.disconnect();
+  delete form.monthObserver;
   const calendar = form.querySelector('#entryMonth');
   calendar.innerHTML = dateGrid(state,form.entryDate,cursor);
   localize(calendar);
@@ -552,6 +550,10 @@ function browseWeek(form,state,dir,focusDate) {
 
 function syncMonth(form,state,cursor) {
   // Keep the wider layout in sync if the device rotates.
+  if (!form.querySelector('#entryMonth').firstElementChild) {
+    form.cursor = cursor;
+    return;
+  }
   if (firstOfMonth(cursor) !== firstOfMonth(form.cursor)) renderMonth(form,state,cursor);
   else {
     form.cursor = cursor;
@@ -661,6 +663,8 @@ export function entryAction(button, state) {
   }
   if (action === 'expandDates') {
     const expanded = form.classList.toggle('monthOpen');
+    if (expanded && !form.querySelector('#entryMonth').firstElementChild)
+      renderMonth(form,form.calendarState,form.cursor);
     button.setAttribute('aria-expanded',String(expanded));
     button.querySelector('span').textContent = t(expanded ? 'Week' : 'Month');
     return;
@@ -684,6 +688,16 @@ export function mountEntry(form, state, focus, blocked, step) {
   form.openedOn = state.today;
   form.calendarState = state;
   form.cursor = form.entryDate;
+  // The phone layout starts with seven dates. Build the month only on
+  // expansion or when a wider layout exposes it, even after a draft review.
+  const month = form.querySelector('#entryMonth');
+  if (!month.firstElementChild) {
+    form.monthObserver = new ResizeObserver(() => {
+      if (month.isConnected && !month.firstElementChild && month.getClientRects().length)
+        renderMonth(form,form.calendarState,form.cursor);
+    });
+    form.monthObserver.observe(month);
+  }
   listenDateSwipes(form,'.entryStrip,.entryGrid',blocked,(grid,dir)=>{
     const week = grid.classList.contains('entryStrip');
     const control = form.querySelector(`[data-do=${week?'entryWeek':'entryStep'}][value="${dir}"]`);
@@ -739,7 +753,8 @@ export function mountEntry(form, state, focus, blocked, step) {
     event.preventDefault();
     if (strip) {
       if (event.key === 'PageUp' || event.key === 'PageDown') {
-        browse(form,state,next,false);
+        renderWeek(form,state,nearbyDays(next,state.today),next);
+        syncMonth(form,state,next);
         return strip.querySelector('[tabindex="0"]').focus();
       }
       const direction = next < strip.firstElementChild.value ? -1 : next > strip.lastElementChild.value ? 1 : 0;

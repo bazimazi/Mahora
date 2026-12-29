@@ -1,4 +1,4 @@
-# Mahora 0.69.0
+# Mahora 0.70.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -10,7 +10,7 @@ See the [release checklist](docs/release-readiness.md) for what has been verifie
 
 **If Mahora won’t open** — On a slow start, give it a moment. After six seconds you can keep waiting or choose **Try again**. On the web, reconnect and choose **Repair app files** if offered. If a newer version is needed, save any changes in other Mahora tabs and close them before choosing **Apply update**. On Android or Windows, try restarting the device. Clearing site data or uninstalling the app can erase your journal.
 
-**Saving an entry** — If a daily or weekly entry takes longer to save, the button shows **Saving…** while Mahora waits for storage. Wait for the editor to close before leaving. If the write fails, the form keeps your answers available for review and retry. A screen lock can still discard an unfinished draft under your privacy settings.
+**Saving an entry** — If a daily or weekly entry takes longer to save, the button shows **Saving…** while Mahora waits for storage. Wait for the editor to close before leaving. On Android, you can still cover the screen while an existing journal saves. If you ask to lock it, the cover stays in place until the save finishes. After unlocking, check the day before entering the same answers again. If a write fails while you’re in the editor, you can review your answers and retry. A screen lock can discard an unfinished draft under your privacy settings.
 
 **ذخیرهٔ ثبت روزانه یا هفتگی** — اگر ذخیره کمی طول بکشد، روی دکمه «در حال ذخیره…» می‌بینید. پیش از خروج صبر کنید تا ویرایشگر بسته شود. اگر ذخیره انجام نشد، پاسخ‌ها در فرم می‌مانند تا آن‌ها را بررسی کنید و دوباره تلاش کنید. بسته به تنظیمات حریم خصوصی، قفل شدن صفحه ممکن است پیش‌نویس ذخیره‌نشده را پاک کند.
 
@@ -328,7 +328,7 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.69.0 Recover interrupted launches`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.70.0 Streamline mobile logging`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 
@@ -349,6 +349,8 @@ Run `npm run test:visit` for local timing and UTF-8 output sizes across all thre
 With the local server running, `npm run test:visit-ui` checks the 365-day preset, opens the note choices and previews the file with all 365 notes selected. It measures each interaction through two animation frames in an offline browser and checks that the journal remains unchanged.
 
 With the local server running, run `npm run test:cycle` to time opening Insights, selecting a cycle length, opening a full 35-day grid, selecting days and switching measures in an offline browser. This test uses the same Playwright setup as the browser workflows below.
+
+Run `npm run test:android-writer` with the server running for the English and Persian daily and weekly editor checks. A simulated Android writer delays or refuses writes and introduces competing edits. The [release checklist](docs/release-readiness.md) covers verification on the installed APK.
 
 Run `npm run test:entry` to measure the daily editor with five years of synthetic records. The benchmark opens the weekly view, enters pain scores, opens the symptom grid, marks a symptom, reviews two days and discards the group. It also measures opening single-question history, reusing one score, filling multiple blank sections, moving a draft, undoing the move, switching dates, expanding the month, searching symptoms, reviewing answers, reversing a selection and changing views. Each run checks that browsing leaves the stored journal unchanged.
 

@@ -97,6 +97,31 @@ public final class JournalTest extends Instrumentation {
         return value[0];
     }
 
+    // Inspect the native accessibility surface without logging its contents.
+    // Bit 0 identifies the expected cover, bit 1 a leaked synthetic note.
+    private int coverContent(AccessibilityNodeInfo node) {
+        if (node == null || !APP.equals(String.valueOf(node.getPackageName()))) return 0;
+        int flags = 0;
+        for (CharSequence field : new CharSequence[]{node.getText(), node.getContentDescription(), node.getHintText()}) {
+            if (field == null) continue;
+            if (field.toString().contains("Locking")) flags |= 1;
+            if (field.toString().contains("More recent entry") || field.toString().contains("Synthetic test entry"))
+                flags |= 2;
+        }
+        for (int i=0; i<node.getChildCount(); i++) flags |= coverContent(node.getChild(i));
+        return flags;
+    }
+
+    private void checkAccessibleCover() {
+        for (int attempt=0; attempt<25; attempt++) {
+            int flags = coverContent(getUiAutomation().getRootInActiveWindow());
+            if (flags == 1) return;
+            if (flags == 3) throw new AssertionError("note exposed beside locking message");
+            SystemClock.sleep(120);
+        }
+        throw new AssertionError("locking message missing from the accessibility tree");
+    }
+
     // The test emulator uses the English system file picker and an empty Downloads folder.
     private AccessibilityNodeInfo documentControl(String label) {
         for (int attempt=0; attempt<160; attempt++) {
@@ -400,7 +425,8 @@ public final class JournalTest extends Instrumentation {
                 runOnMainSync(()->web.evaluateJavascript("window.historyAfterSeed=true;"+source,null));
                 continue;
             }
-            for(String key:new String[]{"unlockMs","calendarP95Ms","editorP95Ms","saveP95Ms","calendarMaxMs","editorMaxMs","saveMaxMs"})
+            for(String key:new String[]{"unlockMs","calendarP95Ms","editorP95Ms","saveP95Ms","calendarMaxMs","editorMaxMs","saveMaxMs",
+                    "editorWorkP95Ms","editorWorkMaxMs","saveGapP95Ms","saveGapMaxMs","initialMonthDays"})
                 result.putInt(key,value.getInt(key));
             result.putString("history","PASS 1825 encrypted days, 20 calendar and editor saves, relock and full comparison");
             finish(Activity.RESULT_OK,result);
@@ -710,8 +736,26 @@ public final class JournalTest extends Instrumentation {
             click(".entryrow");
             click("#entry [name=pain][aria-pressed=true]");
             js("$('#entry textarea').value='More recent entry';return true");
-            click("#entry .primary");
-            expect("!$('dialog').open && $('.excerpt')?.textContent==='More recent entry'", "update entry");
+            // Hold the installed writer's monitor until the real WebView has
+            // painted its progress message and responded to a privacy action.
+            Class<?> writer = getTargetContext().getClassLoader().loadClass(APP + ".JournalStore");
+            synchronized (writer) {
+                click("#entry .end .primary");
+                SystemClock.sleep(600);
+                if (!js("return !!$('#entry[inert]') && !!$('dialog > .spoken')?.textContent"))
+                    throw new AssertionError("WebView stalled during a blocked save");
+                if (!js("window.dispatchEvent(new Event('mahora-background'));" +
+                        "$('#coverLock')?.click();return !!$('#screenCover')?.open && !$('#uncover')"))
+                    throw new AssertionError("could not cover and lock during a save");
+                checkAccessibleCover();
+            }
+            expect("$('#unlock') && !$('#entry') && !document.body.innerText.includes('More recent entry')",
+                    "lock after pending edit");
+            js("$('#unlock input').value='synthetic-journal-test';return true");
+            click("#unlock .primary");
+            click("nav [value=Journal]");
+            expect("!$('dialog').open && $('.excerpt')?.textContent==='More recent entry'", "update entry after lock");
+            result.putString("blockedSave","PASS progress, cover, lock, unlock and persisted edit while writer was held");
             click("header [data-do=settings]");
             expect("$('.protection.secure') && $('#settings .end').hidden && !$('.cyclePrefs').open", "compact encrypted settings");
             click(".shortcutRow");
