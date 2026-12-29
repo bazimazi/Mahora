@@ -1,6 +1,49 @@
-# Mahora 0.70.0 verification
+# Mahora 0.71.0 verification
 
 Tested 29 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Date selection and storage · 0.71.0
+
+On phones, closing the month used to leave an unfinished Solar Hijri selection hidden. A subsequent review or save could be blocked. Closing the picker now releases its options and preserves the applied date and answers. [Browser coverage](../tests/draft-browser.js) checks Escape, Android Back, switching to Week, rotation with the selector open, keyboard focus, draft review, cancel and save. No date changes until the user applies a selection or chooses a calendar day.
+
+### Editor measurements
+
+The [offline comparison](../tests/editor-open.js) alternated the two packaged clients on separate loopback origins in Chrome with a 390 × 844 viewport. Each language used an encrypted 1,825-day journal. The test verified that the note and zero pain appeared on each opening and that closing the editor left the encrypted bytes unchanged. The first opening is separate from the next 20. Times are milliseconds.
+
+| Language and release | Hidden date options | Layouts per open | First click handler | Repeat median handler | Repeat p95 handler | Repeat p95 through two frames |
+|---|---:|---:|---:|---:|---:|---:|
+| English 0.70.0 | 0 | 2 | 32.3 | 7.2 | 9.2 | 30.7 |
+| English 0.71.0 | 0 | 1 | 21.6 | 4.6 | 6.0 | 30.4 |
+| Persian 0.70.0 | 171 | 2 | 25.8 | 9.2 | 15.6 | 30.0 |
+| Persian 0.71.0 | 0 | 1 | 14.4 | 5.2 | 6.7 | 29.8 |
+
+The editor now arranges the initial view before displaying the dialog. Edge independently reported two layouts per opening on 0.70.0 and one on 0.71.0 in both languages. Chrome performed less synchronous work. Elapsed time through two animation frames was similar at p95. These synthetic clicks and layout counts do not measure field interaction latency.
+
+The [native history test](../tests/android/assets/history.js) now allows Today two animation frames to appear before opening the editor. It reports Today separately. Earlier results with the old timing boundary are not directly comparable. Each run below performed 20 encrypted edits, locked, reopened and compared all 1,825 records on one Android 16 emulator at 1080 × 2280 and 440 dpi.
+
+| Release and run | First open | Slowest repeat | Editor p95 | Handler p95 | Save p95 | Slowest Today |
+|---|---:|---:|---:|---:|---:|---:|
+| 0.70.0 A | 1,800 | 1,032 | 1,032 | 324 | 1,845 | 1,537 |
+| 0.70.0 B | 403 | 1,192 | 702 | 348 | 2,984 | 976 |
+| 0.70.0 C | 180 | 442 | 426 | 196 | 1,053 | 1,415 |
+| 0.71.0 A | 225 | 358 | 316 | 160 | 842 | 2,755 |
+| 0.71.0 B | 79 | 332 | 220 | 65 | 451 | 2,703 |
+| 0.71.0 C | 1,505 | 273 | 273 | 162 | 689 | 1,445 |
+
+The older APK ran first. Emulator warmup and concurrent test load varied substantially. These timings do not isolate the effect of this change. In the 1,505 ms opening, the click handler accounted for 90 ms. One save took 3,139 ms. Physical-device testing of startup, rendering and storage remains a priority.
+
+WebView2 verified all 20 edits per language and the decrypted records. On 0.71.0 the first opening took 50 ms in English and 274 ms in Persian. The slowest repeats took 34 and 41 ms. Chrome completed 100 offline edits with save-to-close p95 of 94 and 86 ms. Eight Chrome visits per language gave p75 LCP of 168 and 184 ms, CLS of 0.00048 and 0.00380 and a slowest recorded event of 64 ms at p75 in both. These local runs cannot establish field INP, LCP or CLS.
+
+### Low storage and release checks
+
+The [capacity test](../tests/android/RecoveryTest.java) constrained free space on a disposable Android emulator to 3,072,000 bytes for a 12,582,928-byte replacement. The installed writer reported failure and preserved the original scratch journal byte for byte. After the temporary reservation closed, the retry succeeded and the complete replacement matched. This exercised the native storage layer with synthetic bytes. It did not test sudden power loss or a real phone.
+
+- Upgrades from 0.70.0 passed on web, WebView2 and Android. The Android emulator preserved its journal through process exit and reboot, verified a backup via the native picker and delivered a reminder. Its first launch after reboot took 9,376 ms to reach usable controls.
+- The first Android picker check used a scripted click. The year field was the active element, but the WebView lacked focus. An emulator system service also restarted during diagnosis. After reboot, the [instrumentation](../tests/android/JournalTest.java) checked the button was unobscured and sent a touchscreen tap. The Persian year field received focus. Hardware Back closed the picker, returned focus to its button and preserved both the date and the original encrypted bytes. The entire journal suite passed, including locking during a blocked save. The reminder followed 19:37 local time in Tokyo and Tehran.
+- With TalkBack enabled, Android exposed eight masked password edits. Field labels and focus passed in both languages. The [encrypted transfer test](../tests/portability.ps1) went from Windows through an offline web profile, the Android system picker and another offline web profile. All records and settings matched. Separate Android processes also passed interrupted-write recovery, concurrent replacement, stale receipt rejection and retry.
+- 257 Node tests and 54 Edge browser scripts passed. Chrome checked 658 layouts. English and Persian forced-color keyboard journeys passed at 320 × 256 and 390 × 700. Opening the daily editor, switching dates and showing the month each took less than 35 ms at p95 in the separate Chrome five-year interaction benchmark.
+- Windows passed zoom, simulated session changes, file selection and cancellation, quota recovery, retry and backup verification. The hosting test checked 80 files plus the root on loopback. Package checks covered all three development builds. A deployed origin, production publisher identity and independent reviews remain open.
+- The bilingual moderator kit passed all 11 synthetic task and scoring checks. The time-ordered estimate scorer ran on synthetic fixtures. The [release checklist](release-readiness.md) distinguishes these exercises from participant research and clinical evaluation.
 
 ## Mobile logging · 0.70.0
 

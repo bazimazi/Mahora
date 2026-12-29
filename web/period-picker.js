@@ -1,6 +1,6 @@
 import { add, diff, valid, bleeding, flows } from './model.js';
 import { listenDateSwipes } from './date-swipe.js';
-import { fmt, persian, nextMonth } from './dates.js';
+import { fmt, persian, nextMonth, closeDatePickers } from './dates.js';
 import { visibleDates } from './month.js';
 import { moveDate } from './periods.js';
 import { flowDates, updateFlowShortcut } from './flow-days.js';
@@ -183,7 +183,7 @@ export function mountPeriodCalendar(form, { today, data }, syncDates, blocked) {
     closeLengths();
     end.min = available(start.value) ? start.value : minimum;
     syncDates();
-    for (const p of form.querySelectorAll('.picker')) p.hidden = true;
+    closeDatePickers(form);
     $('.error').textContent = '';
     form.refreshAmounts();
     draw();

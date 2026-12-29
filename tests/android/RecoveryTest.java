@@ -39,6 +39,46 @@ public final class RecoveryTest extends Instrumentation {
         throw new AssertionError("writer did not finish");
     }
 
+    // Opt in only on the small, disposable emulator checked by privacy.ps1.
+    // Unlink the reservation before allocating any blocks. Even if Android
+    // kills this process the kernel releases the space without a cleanup job.
+    private void checkCapacity(Object store, File dir, Bundle result) throws Exception {
+        require("ranchu".equals(android.os.Build.HARDWARE) && android.os.Build.VERSION.SDK_INT == 36,
+                "requires the disposable Android 16 emulator");
+        long mib = 1024L * 1024L;
+        require(dir.getTotalSpace() <= 7L * 1024L * mib && dir.getUsableSpace() > 512L * mib,
+                "unexpected test volume");
+        var type = store.getClass();
+        var read = type.getMethod("read");
+        var replace = type.getMethod("replace",String.class,String.class);
+        var begin = type.getMethod("beginReplace",String.class,String.class);
+        var status = type.getMethod("writeStatus",String.class);
+        require("ok".equals(replace.invoke(store,"-",ORIGINAL)), "seed failed");
+        char[] chars = new char[12 * 1024 * 1024];
+        java.util.Arrays.fill(chars,'x');
+        String large = "{\"synthetic\":\"" + new String(chars) + "\"}";
+        File reserve = File.createTempFile("reservation-", ".tmp", dir);
+        long free;
+        try (FileOutputStream stream = new FileOutputStream(reserve)) {
+            require(reserve.delete(), "reservation must be anonymous");
+            long bytes = dir.getUsableSpace() - 4L * mib;
+            require(bytes > 0 && bytes < 7L * 1024L * mib, "unexpected free space");
+            android.system.Os.posix_fallocate(stream.getFD(),0,bytes);
+            free = dir.getUsableSpace();
+            require(free > 0 && free < large.length(), "test reservation did not constrain staging");
+            String ticket = (String)begin.invoke(store,ORIGINAL,large);
+            require("error".equals(completed(store,status,ticket)), "expected failed replacement");
+            require(ORIGINAL.equals(read.invoke(store)), "original changed during low storage");
+        }
+        require(dir.getUsableSpace() > 512L * mib, "reservation not released");
+        require(ORIGINAL.equals(read.invoke(store)), "original lost after releasing space");
+        String retry = (String)begin.invoke(store,ORIGINAL,large);
+        require("ok".equals(completed(store,status,retry)) && large.equals(read.invoke(store)),
+                "failed to persist retry");
+        result.putLong("freeAtWriteBytes",free);
+        result.putInt("replacementBytes",large.length());
+    }
+
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
@@ -47,7 +87,8 @@ public final class RecoveryTest extends Instrumentation {
             File dir = new File(target.getCacheDir().getCanonicalFile(), "recovery-" + runId);
             require(dir.getCanonicalFile().equals(dir.getAbsoluteFile()), "unexpected path");
             boolean seed = "interrupt".equals(stage);
-            require(seed ? dir.mkdir() : "recover".equals(stage) && dir.isDirectory(), "scratch directory");
+            boolean capacity = "capacity".equals(stage);
+            require((seed || capacity) ? dir.mkdir() : "recover".equals(stage) && dir.isDirectory(), "scratch directory");
             Context isolated = new ContextWrapper(target) {
                 @Override public File getNoBackupFilesDir() { return dir; }
             };
@@ -56,7 +97,11 @@ public final class RecoveryTest extends Instrumentation {
             var read = type.getMethod("read");
             var replace = type.getMethod("replace", String.class, String.class);
             File base = new File(dir,"journal-v1");
-            if (seed) {
+            if (capacity) {
+                checkCapacity(store,dir,result);
+                new AtomicFile(base).delete();
+                require(dir.delete(), "capacity cleanup");
+            } else if (seed) {
                 require("-".equals(read.invoke(store)), "scratch store occupied");
                 require("ok".equals(replace.invoke(store,"-",ORIGINAL)), "initial write");
                 require(base.isFile(), "expected isolated file");

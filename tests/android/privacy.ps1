@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][ValidatePattern('^emulator-\d+$')][string]$Serial,
-    [ValidateSet('Privacy', 'Journal', 'Upgrade', 'Transfer', 'History', 'Recovery', 'Rescue')][string]$Suite = 'Privacy',
+    [ValidateSet('Privacy', 'Journal', 'Upgrade', 'Transfer', 'History', 'Recovery', 'Rescue', 'Capacity')][string]$Suite = 'Privacy',
     [ValidateSet('seed','baseline','upgrade','restart','reboot','delivery')][string]$Stage
 )
 $ErrorActionPreference='Stop'
@@ -27,6 +27,21 @@ Invoke-PrivacyTool "$jdk\bin\jar.exe" uf "$out\base.apk" -C $out classes.dex
 Invoke-PrivacyTool "$tools\zipalign.exe" -f 4 "$out\base.apk" "$out\aligned.apk"
 Invoke-PrivacyTool "$jdk\bin\java.exe" -jar "$tools\lib\apksigner.jar" sign --ks $store --ks-pass pass:android --out "$out\test.apk" "$out\aligned.apk"
 Invoke-PrivacyTool $adb -s $Serial install -r "$out\test.apk"
+if ($Suite -eq 'Capacity') {
+    # Never run in the default device directory or on an ordinary emulator.
+    $name = Invoke-PrivacyTool $adb -s $Serial shell getprop ro.boot.qemu.avd_name
+    if ($name -notmatch '^Mahora\d+QA$' -or !(Invoke-PrivacyTool $adb -s $Serial emu avd name | Where-Object { $_ -eq $name })) {
+        throw 'Use a disposable Mahora QA emulator'
+    }
+    $expectedHome = Join-Path $root "artifacts\qa$($name.Substring(6,$name.Length-8))\avd"
+    if ($env:ANDROID_AVD_HOME -ne $expectedHome -or !(Test-Path -LiteralPath "$expectedHome\$name.avd\config.ini") -or
+        (Get-Item -LiteralPath $expectedHome).PSDrive.Free -lt 16GB) {throw 'Expected isolated QA volume with 16 GB free on host'}
+    $runId = [guid]::NewGuid().ToString('N')
+    $result = Invoke-PrivacyTool $adb -s $Serial shell am instrument -w -e stage capacity -e run $runId app.mahora.privacytest/.RecoveryTest
+    $result
+    if (!($result -match 'recovery=PASS capacity$') -or !($result -match 'INSTRUMENTATION_CODE: -1')) {throw 'Capacity check failed'}
+    return
+}
 if ($Suite -eq 'Recovery') {
     $runId = [guid]::NewGuid().ToString('N')
     $first = $null

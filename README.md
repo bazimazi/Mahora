@@ -1,4 +1,4 @@
-# Mahora 0.70.0
+# Mahora 0.71.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -100,6 +100,7 @@ Select the current tab again to return to the top without losing the selected da
 - This option is available for new answers, including a new note, zero pain, **No symptoms** and **No disruption**. It leaves unrelated saved answers on their original days. If any section already has a saved answer on the selected date, the prompt names the overlapping sections and keeps the whole draft in place. Edits to saved answers, removals and cycle changes stay on their original date. A change from another window also prevents a move.
 - اگر پاسخ‌ها را برای روز اشتباهی وارد کردید، تاریخ درست را انتخاب کنید و **انتقال پیش‌نویس به این روز** را بزنید. پاسخ‌های جدید تا زمانی که ذخیره را نزنید، پیش‌نویس می‌مانند. پیش از ویرایش دوباره، با **واگرد** می‌توانید آن‌ها را به روز اول برگردانید. اگر در روز مقصد برای یکی از همین بخش‌ها پاسخی ثبت شده باشد، پیش‌نویس منتقل نمی‌شود. ویرایش پاسخ‌های ذخیره‌شده، حذف پاسخ و تغییرات چرخه قابل انتقال نیستند.
 - **Month** opens the calendar and **Jump to date**. Swipe across the dates or use the month arrows. Select **Week** to see the days around the date you browsed to. On larger screens the month sits beside your answers. Select the date in the heading to return to the day you’re editing from any section.
+- With a Solar Hijri calendar, open **Jump to date** and select the year, month and day. **Use date** applies that choice. Escape, Android Back or switching to **Week** closes an unfinished selection and keeps your original day and answers.
 - در **ثبت روزانه** برای دیدن هفته‌های دیگر، روی ردیف روزها به چپ یا راست بکشید یا از پیکان‌ها استفاده کنید. تاریخ بالای صفحه همان روزی است که ویرایش می‌کنید. با **بازگشت به ثبت روزانه** هفتهٔ همان روز را دوباره می‌بینید. برای انتخاب یک تاریخ مشخص، **ماه** و سپس **رفتن به تاریخ** را بزنید.
 - A short pink bar marks period flow, a pink ring marks spotting and a purple dot marks another saved check-in. The selected day is filled in. Use the calendar arrows, Home, End, Page Up or Page Down to browse dates. Enter or Space opens a focused day. Browsing alone leaves the edit date unchanged.
 - Choose **Step by step** to answer one section at a time. **Skip** leaves an unanswered question blank. **Next** and **Back** keep your choices in the draft. Tap any section to jump ahead or return to **All sections** whenever you like. Notes and cycle changes share the last step. Use **Review** to check and save early, or **Save entry** on the final step. Changing days keeps the selected view and starts that date with its own answers. Reopening the guided editor starts at the first question.
@@ -328,7 +329,7 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.70.0 Streamline mobile logging`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.71.0 Simplify date selection`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 
@@ -351,6 +352,8 @@ With the local server running, `npm run test:visit-ui` checks the 365-day preset
 With the local server running, run `npm run test:cycle` to time opening Insights, selecting a cycle length, opening a full 35-day grid, selecting days and switching measures in an offline browser. This test uses the same Playwright setup as the browser workflows below.
 
 Run `npm run test:android-writer` with the server running for the English and Persian daily and weekly editor checks. A simulated Android writer delays or refuses writes and introduces competing edits. The [release checklist](docs/release-readiness.md) covers verification on the installed APK.
+
+Run `npm run test:editor-open` to measure opening a five-year encrypted journal’s daily editor offline in English and Persian. Pass two trusted extracted client folders after `--` to compare releases. The [test](tests/editor-open.js) alternates builds and reports layout counts and timing for the first and next 20 openings in each language.
 
 Run `npm run test:entry` to measure the daily editor with five years of synthetic records. The benchmark opens the weekly view, enters pain scores, opens the symptom grid, marks a symptom, reviews two days and discards the group. It also measures opening single-question history, reusing one score, filling multiple blank sections, moving a draft, undoing the move, switching dates, expanding the month, searching symptoms, reviewing answers, reversing a selection and changing views. Each run checks that browsing leaves the stored journal unchanged.
 

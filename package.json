@@ -1,6 +1,6 @@
 {
   "name": "mahora",
-  "version": "0.70.0",
+  "version": "0.71.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -31,6 +31,7 @@
     "test:visit-ui": "node tests/visit-ui-performance.js",
     "test:cycle": "node tests/cycle-performance.js",
     "test:entry": "node tests/entry-performance.js",
+    "test:editor-open": "node tests/editor-open.js",
     "test:edit": "node tests/edit-performance.js",
     "test:recovery": "node tests/recovery-copy-browser.js",
     "test:android-writer": "node tests/android-writer-browser.js",

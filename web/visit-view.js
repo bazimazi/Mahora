@@ -1,5 +1,5 @@
 import { add, diff, valid } from './model.js';
-import { datedRange, fmt, solar } from './dates.js';
+import { datedRange, fmt, solar, closeDatePickers } from './dates.js';
 import { icon } from './icons.js';
 import { btn, esc } from './controls.js';
 import { isFa, number, t } from './language.js';
@@ -119,7 +119,7 @@ export function mountVisit(form, data, today, previous) {
   form.visitNotes = selected;
   form.refreshVisit = refresh;
   dates.ontoggle = () => {
-    if (!dates.open) for (const picker of dates.querySelectorAll('.picker')) picker.hidden = true;
+    if (!dates.open) closeDatePickers(dates);
   };
   dates.addEventListener('invalid', () => { dates.open = true; },true);
   form.oninput = e => { if (e.target === from || e.target === to) refresh(); };

@@ -214,6 +214,35 @@ try {
   await click('footer .language');
   await open();
   await note('PRIVATE فارسی');
+  const beforePicker = await raw();
+  assert.equal(await $('#entry .dateParts option').count(),0);
+  for (const dismiss of ['escape','back','collapse']) {
+    await openMonth();
+    await click('#entry .dateButton');
+    assert.equal(await $('#entry .dateButton').getAttribute('aria-expanded'),'true');
+    assert.ok(await $('#entry [data-part=year]:focus').count());
+    await page.selectOption('#entry [data-part=year]','1403');
+    if (dismiss==='escape') await escape();
+    else if (dismiss==='back') await page.evaluate(()=>window.dispatchEvent(new Event('mahora-back')));
+    else await click('#entry .expandDates');
+    if (dismiss!=='collapse') assert.ok(await $('#entry .dateButton:focus').count());
+    assert.equal(await $('#entry .dateParts option').count(),0);
+    assert.equal(await $('#entry .dateButton').getAttribute('aria-expanded'),'false');
+    assert.equal(await date(),today);
+    assert.equal(await $('#entry textarea').inputValue(),'PRIVATE فارسی');
+    assert.equal(await raw(),beforePicker);
+  }
+  await page.setViewportSize({width:1024,height:740});
+  await click('#entry .dateButton');
+  await page.selectOption('#entry [data-part=year]','1404');
+  await page.setViewportSize({width:390,height:790});
+  assert.ok(await $('#entry .picker').isVisible());
+  assert.equal(await $('#entry [data-part=year]').inputValue(),'1404');
+  await click('#entry .expandDates');
+  await click('#entry [data-do=checkEntry]');
+  await $('#checkEntry').waitFor();
+  await escape();
+  await opened(today);
   const pickDate = async () => {
     await openMonth();
     await click('#entry .dateButton');

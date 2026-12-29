@@ -24,6 +24,7 @@ import {
   firstOfMonth,
   nextMonth,
   dateOptions,
+  closeDatePickers,
   readParts,
 } from './dates.js';
 import { makeKey, openVault, readSession, seal } from './vault.js';
@@ -242,7 +243,7 @@ const render = (reuseStats = false) => {
   storageNotice();
   syncUpdate();
 };
-function show(title, contents, save = '', id = '') {
+function show(title, contents, save = '', id = '', prepare) {
   const editor = $('#entry');
   if (editor) {
     editor.returnTop = editor.querySelector('.body').scrollTop;
@@ -258,6 +259,9 @@ function show(title, contents, save = '', id = '') {
   if (id === 'entry' || id === 'weekCheckin')
     dialog.querySelector('.body').after(dialog.querySelector('.error'));
   localize(dialog);
+  // Finish arranging the initial view before showModal measures and
+  // focuses the dialog. Only move focus within a visible editor.
+  prepare?.(dialog.querySelector('form'));
   if (incoming) showUpdateNotice();
   if (!dialog.open) {
     dialog.showModal();
@@ -265,13 +269,13 @@ function show(title, contents, save = '', id = '') {
     if (cover.active) cover.raise();
   } else dialog.querySelector('.modalhead button').focus();
   dialog.scrollTop = 0;
-  for (const group of dialog.querySelectorAll('.dateParts')) readParts(group);
+  if (id === 'jump') readParts(dialog.querySelector('.dateParts'));
 }
 const field = (name, label, value) =>
   solar()
     ? `<div class="solarDate"><input type="hidden" name="${name}" value="${value}">
-  ${btn('pickDate', `<span>${label}<bdi>${value ? fmt(value, 'day') : t('Choose date')}</bdi></span>${icon('pen')}`, 'dateButton')}
-  <div class="picker" hidden>${value ? dateOptions(value, today) : '<div class="dateParts"></div>'}<div class="row"><small>${value} · ${t('Gregorian')}</small>${btn('applyDate', 'Use date', 'secondary')}</div></div></div>`
+  ${btn('pickDate', `<span>${label}<bdi>${value ? fmt(value, 'day') : t('Choose date')}</bdi></span>${icon('pen')}`, 'dateButton', 'aria-expanded="false"')}
+  <div class="picker" hidden><div class="dateParts"></div><div class="row"><small>${value} · ${t('Gregorian')}</small>${btn('applyDate', 'Use date', 'secondary')}</div></div></div>`
     : `<label>${label}<input type="date" name="${name}" required min="1900-01-01" max="${today}" value="${value}"></label>`;
 function syncDates() {
   for (const group of dialog.querySelectorAll('.solarDate')) {
@@ -317,17 +321,20 @@ const pass = (newPass = false, label = 'Passphrase') =>
 
 function entry(d, focus, step, recovered) {
   if (d > today && !recovered) throw Error('Choose a date through today.');
-  show(data.days[d] ? 'Edit entry' : 'Log entry', entryView(state(),d,field,changeField),'Save entry','entry');
+  const current = state();
+  show(data.days[d] ? 'Edit entry' : 'Log entry', entryView(current,d,field,changeField),'Save entry','entry',form => {
+    form.entryDate = d;
+    form.initialEntry = readEntry(form);
+    offerPastAnswers(form, data.days);
+    mountEntry(form, current, () => busy || cover.active, step);
+  });
   const form = $('#entry');
-  form.entryDate = d;
-  form.initialEntry = readEntry(form);
   form.oninput = updateDraftWarning;
   form.addEventListener('focusin', event => {
     if (event.target.closest('.body') && !event.target.closest('.picker'))
       form.lastInput = event.target;
   });
-  offerPastAnswers(form, data.days);
-  mountEntry(form, state(), focus, () => busy || cover.active, step);
+  if (focus) jumpEntry(form,focus);
   const input = form.elements.date;
   input.onchange = () => {
     if (!input.validity.valid) return;
@@ -1097,6 +1104,12 @@ function returnFromWeek(editor) {
 }
 
 function closeDialog(explicit=false) {
+  const picker = dialog.querySelector('.picker:not([hidden])');
+  if (picker && !explicit) {
+    closeDatePickers(dialog);
+    picker.previousElementSibling.focus();
+    return;
+  }
   const recovery = $('#backup')?.recovery;
   if (recovery) {
     const form = recovery.previous;
@@ -1391,7 +1404,7 @@ function configureJournal() {
   const update = () => {
     const custom = form.elements.period.value === 'custom';
     range.hidden = range.disabled = !custom;
-    if (!custom) for (const picker of range.querySelectorAll('.picker')) picker.hidden = true;
+    if (!custom) closeDatePickers(range);
     form.querySelector('.error').textContent = '';
     const apply = form.querySelector('.primary');
     try {
@@ -1616,8 +1629,11 @@ async function act(button, keyboard = false) {
     case 'pickDate': {
       const panel = button.nextElementSibling;
       const open = panel.hidden;
-      for (const p of dialog.querySelectorAll('.picker')) p.hidden = true;
+      closeDatePickers(dialog);
       if (open) {
+        // Keep the open picker visible if a wide editor rotates to a phone layout.
+        if (button.form.id === 'entry' && !button.form.classList.contains('monthOpen'))
+          entryAction(button.form.querySelector('.expandDates'),state());
         const d = button.previousElementSibling.value ||
           button.closest('.historyRange')?.querySelector('.rangeStart input').value || today;
         panel.querySelector('.dateParts').outerHTML = dateOptions(d, today);
@@ -1625,6 +1641,7 @@ async function act(button, keyboard = false) {
         localize(panel);
         panel.querySelector('small').textContent = d + ' · ' + t('Gregorian');
         panel.hidden = false;
+        button.setAttribute('aria-expanded','true');
         panel.querySelector('select').focus();
       }
       return;
@@ -1637,7 +1654,8 @@ async function act(button, keyboard = false) {
       if (input.name === 'end' && d < input.form.elements.start.value)
         throw Error('Choose a last day on or after the first day.');
       input.value = d;
-      group.querySelector('.picker').hidden = true;
+      closeDatePickers(group);
+      group.querySelector('.dateButton').focus({preventScroll:true});
       dialog.querySelector('.error').textContent = '';
       input.dispatchEvent(new Event('change', { bubbles: true }));
       syncDates();
@@ -2093,7 +2111,7 @@ async function act(button, keyboard = false) {
       const { from, to } = $('#summary').elements;
       from.value = add(today, 1 - Number(value));
       to.value = today;
-      for (const picker of button.form.querySelectorAll('.picker')) picker.hidden = true;
+      closeDatePickers(button.form);
       syncDates();
       return button.form.refreshVisit();
     }

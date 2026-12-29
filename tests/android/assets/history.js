@@ -50,12 +50,13 @@
       click('#unlock .primary');
     }
     const result={unlockMs:await time(unlock,'header [data-do=lock]')};
-    const metrics={calendar:[],editor:[],editorWork:[],save:[],saveGap:[]};
+    const metrics={calendar:[],today:[],editor:[],editorWork:[],save:[],saveGap:[]};
     for(let i=0;i<20;i++){
       step='opening calendar';
       metrics.calendar.push(await time(()=>click('nav [value=Calendar]'),'.monthGrid .selected'));
-      click('nav [value=Today]');
-      await until('.hero');
+      // Measure the preceding navigation separately so its paint cannot
+      // be charged to opening the editor.
+      metrics.today.push(await time(()=>click('nav [value=Today]'),'.hero'));
       step='opening log entry';
       metrics.editor.push(await time(()=>{
         const start=performance.now();
@@ -101,6 +102,9 @@
       if(!actual || Object.keys(actual).length!==Object.keys(day).length ||
         Object.keys(day).some(name=>actual[name]!==day[name]))throw Error();
     }
+    result.firstEditorMs=metrics.editor[0];
+    result.firstEditorWorkMs=metrics.editorWork[0];
+    result.repeatEditorMaxMs=Math.max(...metrics.editor.slice(1));
     for(const [key,values] of Object.entries(metrics)){
       values.sort((a,b)=>a-b);
       result[key+'P95Ms']=values[Math.ceil(values.length*.95)-1];

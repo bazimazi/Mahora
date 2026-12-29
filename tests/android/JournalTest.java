@@ -168,12 +168,19 @@ public final class JournalTest extends Instrumentation {
 
     // Chromium requires a user gesture for input[type=file]. Tap the visible label.
     private void chooseFile() throws Exception {
-        expect("$('#restore .filePicker')", "file input");
+        tapVisible("#restore .filePicker");
+    }
+
+    private void tapVisible(String selector) throws Exception {
+        expect("$('" + selector + "')", "missing " + selector);
+        js("$('" + selector + "').scrollIntoView({block:'center',behavior:'instant'});return true");
+        expect("(()=>{const el=$('" + selector + "'),r=el.getBoundingClientRect();" +
+                "return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()", "obscured " + selector);
         int[] origin = new int[2];
         ArrayBlockingQueue<String> reply = new ArrayBlockingQueue<>(1);
         runOnMainSync(() -> {
             web.getLocationOnScreen(origin);
-            web.evaluateJavascript("(()=>{const r=document.querySelector('#restore .filePicker').getBoundingClientRect();" +
+            web.evaluateJavascript("(()=>{const r=document.querySelector('" + selector + "').getBoundingClientRect();" +
                     "return [(r.x+r.width/2)*devicePixelRatio,(r.y+r.height/2)*devicePixelRatio]})()", reply::offer);
         });
         org.json.JSONArray point = new org.json.JSONArray(reply.poll(5, TimeUnit.SECONDS));
@@ -426,7 +433,8 @@ public final class JournalTest extends Instrumentation {
                 continue;
             }
             for(String key:new String[]{"unlockMs","calendarP95Ms","editorP95Ms","saveP95Ms","calendarMaxMs","editorMaxMs","saveMaxMs",
-                    "editorWorkP95Ms","editorWorkMaxMs","saveGapP95Ms","saveGapMaxMs","initialMonthDays"})
+                    "editorWorkP95Ms","editorWorkMaxMs","saveGapP95Ms","saveGapMaxMs","initialMonthDays",
+                    "firstEditorMs","firstEditorWorkMs","repeatEditorMaxMs","todayP95Ms","todayMaxMs"})
                 result.putInt(key,value.getInt(key));
             result.putString("history","PASS 1825 encrypted days, 20 calendar and editor saves, relock and full comparison");
             finish(Activity.RESULT_OK,result);
@@ -865,6 +873,31 @@ public final class JournalTest extends Instrumentation {
             click("nav [value=Calendar]");
             expect("$('.calendarCycle').textContent.includes('Cycle day 16')", "reselect Calendar keeps date");
             checkTextZoom(".monthGrid, .calendarCycle, nav", "Calendar");
+            click("nav [value=Today]");
+            click("header [data-do=settings]");
+            click(".cyclePrefs summary");
+            js("const s=$('#settings [name=calendar]');s.value='fa';s.dispatchEvent(new Event('change',{bubbles:true}));return true");
+            click("#settings .end .primary");
+            expect("!$('dialog').open", "use Solar Hijri dates");
+            click("footer .language");
+            expect("document.documentElement.lang==='fa'", "Persian entry language");
+            click("[data-do=log]");
+            expect("$('#entry .dateButton') && !$('#entry .dateParts option')", "deferred Solar Hijri options");
+            js("window.pickerDay=$('#entry').entryDate;window.pickerJournal=MahoraJournal.read();return true");
+            click("#entry .expandDates");
+            tapVisible("#entry .dateButton");
+            expect("document.hasFocus() && $('#entry .picker:not([hidden]) [data-part=year]:focus') && $('#entry .dateButton[aria-expanded=true]')",
+                    "Solar Hijri selector focused");
+            js("const y=$('#entry [data-part=year]');y.selectedIndex=1;y.dispatchEvent(new Event('change',{bubbles:true}));return true");
+            sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            expect("$('#entry .dateButton[aria-expanded=false]:focus') && !$('#entry .dateParts option') && " +
+                    "$('#entry').entryDate===pickerDay && $('#entry').elements.date.value===pickerDay && MahoraJournal.read()===pickerJournal",
+                    "native Back discards only the pending date");
+            click("#entry .modalhead button");
+            expect("!$('dialog').open", "dismiss unchanged editor");
+            click("footer .language");
+            expect("document.documentElement.lang==='en'", "restore display language");
+            result.putString("picker","PASS Persian date picker, native Back, focus, unchanged day and journal");
             click("header [data-do=lock]");
             click("[data-do=erase]");
             expect("$('#erase .primary:disabled')", "confirmation required before erasing");

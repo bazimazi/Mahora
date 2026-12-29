@@ -94,6 +94,15 @@ export function monthStart(year, month) {
   const start = firstOfMonth(`${year + 621}-03-25`);
   return add(start, Math.min(6, month - 1) * 31 + Math.max(0, month - 7) * 30);
 }
+// A collapsed date picker has no uncommitted selection. Rebuild its
+// options from the applied date the next time it is opened.
+export function closeDatePickers(root) {
+  for (const panel of root.querySelectorAll('.picker:not([hidden])')) {
+    panel.hidden = true;
+    panel.previousElementSibling.setAttribute('aria-expanded','false');
+    panel.querySelector('.dateParts').replaceChildren();
+  }
+}
 export function dateOptions(key, limit) {
   const { year, month, day } = parts(key);
   const min = parts('1900-01-01').year;

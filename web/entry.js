@@ -1,6 +1,6 @@
 import { symbol } from './observation-icons.js';
 import { add, bleeding, dateOf, flows, moods, symptoms, activities } from './model.js';
-import { fmt, datedRange, firstOfMonth, nextMonth, persian } from './dates.js';
+import { fmt, datedRange, firstOfMonth, nextMonth, persian, closeDatePickers } from './dates.js';
 import { listenDateSwipes } from './date-swipe.js';
 import { visibleDates } from './month.js';
 import { firstWeekday } from './year.js';
@@ -663,6 +663,7 @@ export function entryAction(button, state) {
   }
   if (action === 'expandDates') {
     const expanded = form.classList.toggle('monthOpen');
+    if (!expanded) closeDatePickers(form);
     if (expanded && !form.querySelector('#entryMonth').firstElementChild)
       renderMonth(form,form.calendarState,form.cursor);
     button.setAttribute('aria-expanded',String(expanded));
@@ -673,6 +674,7 @@ export function entryAction(button, state) {
   if (action === 'entryStep') return pageMonth(form,state,Number(button.value));
   if (action === 'entryWeek') return browseWeek(form,state,Number(button.value));
   if (action === 'weekReturn') return browseWeek(form,state,0);
+  closeDatePickers(form);
   const input = form.elements.date;
   if (form.entryDate === button.value) {
     input.value = form.entryDate;
@@ -683,7 +685,7 @@ export function entryAction(button, state) {
   input.dispatchEvent(new Event('change',{bubbles:true}));
 }
 
-export function mountEntry(form, state, focus, blocked, step) {
+export function mountEntry(form, state, blocked, step) {
   form.choiceHistory=new Map();
   form.openedOn = state.today;
   form.calendarState = state;
@@ -793,5 +795,4 @@ export function mountEntry(form, state, focus, blocked, step) {
   const mode=preferredView();
   if (step || mode==='steps') showStep(form,step || 'flow',false);
   else if (mode==='simple') simpleSection(form,null,false);
-  if (focus) jumpEntry(form,focus);
 }
