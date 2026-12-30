@@ -3,6 +3,44 @@ import assert from 'node:assert/strict';
 import { blank, add, analyze } from '../web/model.js';
 import { chooseRange, visibleDates, monthView } from '../web/month.js';
 import { useDates } from '../web/dates.js';
+import { homeMonth } from '../web/views.js';
+
+test('Today has one reachable date at both calendar limits and disables overflow', () => {
+  const data = blank();
+  try {
+    for (const mode of ['us','gb','solar','fa']) {
+      useDates(mode);
+      for (const month of ['1900-01-01','9998-12-31']) {
+        const html = homeMonth({data,month,today:month,stats:{}});
+        const buttons = [...html.matchAll(/<button\b[^>]*>/g)].map(m=>m[0]);
+        const stops = buttons.filter(s=>s.includes('tabindex="0"'));
+        assert.equal(stops.length,1);
+        assert.ok(stops[0].includes('value="'+month+'"') && !stops[0].includes('disabled'));
+        assert.ok(stops[0].includes('aria-current="date"'));
+        for (const name of ['prev','next']) {
+          const button = buttons.find(s=>s.includes('data-do="'+name+'"'));
+          assert.equal(button.includes('disabled'),(month==='1900-01-01')===(name==='prev'));
+        }
+        for (const button of buttons.filter(b=>b.includes('data-do="date"'))) {
+          const date = button.match(/value="([^"]+)"/)[1];
+          assert.equal(button.includes('disabled'),date<'1900-01-01' || date>'9998-12-31');
+        }
+      }
+    }
+  } finally { useDates('us'); }
+});
+
+test('Today distinguishes spotting alone from spotting with another answer', () => {
+  const data = blank(), today = '2026-03-16';
+  data.days[today] = {flow:'Spotting'};
+  data.days['2026-03-15'] = {flow:'Spotting', pain:0, note:'PRIVATE-CALENDAR'};
+  const html = homeMonth({data,today,month:today,stats:{}});
+  assert.match(html,/class="date spotting today"/);
+  assert.match(html,/class="date spotting marked"/);
+  assert.match(html,/class="spotDay"/);
+  assert.doesNotMatch(html,/PRIVATE-CALENDAR/);
+  assert.doesNotMatch(homeMonth({data,today,month:'2026-01-01',stats:{}}),/class="spotDay"/);
+});
 
 test('range selection accepts either endpoint first, repeats, resets and bounds', () => {
   const today = '2024-03-02';

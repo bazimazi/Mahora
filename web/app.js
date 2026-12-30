@@ -1466,6 +1466,15 @@ function chooseYear(year, focus) {
   drawYear(start < '1900-01-01' ? '1900-01-01' : start, focus);
   if (document.activeElement === document.body) $('#calendarYear').focus({ preventScroll: true });
 }
+function drawHomeMonth(target) {
+  const panel = $('.homeDates details[open] .calendar');
+  if (!panel) return;
+  panel.innerHTML = homeMonth(state());
+  localize(panel);
+  const control = target && panel.querySelector(target);
+  (control && !control.disabled ? control : panel.querySelector('.date[tabindex="0"]'))?.focus({preventScroll:true});
+}
+
 function drawCalendar(target = '.monthGrid .selected') {
   render(true);
   const control = $(target);
@@ -1878,7 +1887,15 @@ async function act(button, keyboard = false) {
           $(target)?.scrollIntoView({ block: 'nearest' });
         return;
       }
-      // The small Today calendar opens this date in the full calendar.
+      // Keep the destination in sight when the larger grid replaces Today.
+      if (button.closest('.homeGrid')) {
+        page = 'Calendar';
+        go(value);
+        drawCalendar();
+        $('.monthGrid .selected').scrollIntoView({block:'nearest'});
+        return;
+      }
+      // Other links open the full calendar.
     case 'pastPeriod':
       delete filters.year;
       page = 'Calendar';
@@ -2269,14 +2286,7 @@ async function act(button, keyboard = false) {
       return reviewBackup(pendingRestore,true);
   }
   if (page === 'Today' && ['prev','next','now'].includes(action)) {
-    const calendar = $('.homeDates details[open] .calendar');
-    if (calendar) {
-      calendar.innerHTML = homeMonth(state());
-      localize(calendar);
-      const target = action === 'now' ? '.monthTitle' : `[data-do=${action}]`;
-      calendar.querySelector(target)?.focus({preventScroll:true});
-      return;
-    }
+    return drawHomeMonth(action === 'now' ? '.monthTitle' : `[data-do=${action}]`);
   }
   render();
 }
@@ -2623,8 +2633,9 @@ async function run(fn) {
     updateDraftWarning();
   }
 }
-listenDateSwipes(root,'.monthGrid',()=>cover.active || busy || dialog.open,(_,direction)=>{
-  $(direction > 0 ? '.monthCard [data-do=next]' : '.monthCard [data-do=prev]').click();
+listenDateSwipes(root,'.monthGrid,.homeGrid',()=>cover.active || busy || dialog.open,(grid,direction)=>{
+  const panel = grid.closest('.monthCard,.homeDates');
+  panel.querySelector(direction > 0 ? '[data-do=next]' : '[data-do=prev]').click();
 });
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-do]');
@@ -2658,6 +2669,21 @@ document.addEventListener('keydown', (e) => {
       $('.revisionAction')?.click();
       return;
     }
+  }
+  if (e.target.matches('.homeGrid .date') && !e.ctrlKey && !e.metaKey && !e.altKey && !cover.active && !busy) {
+    const next = moveDate(e.target.value, e.key, '9998-12-31', firstWeekday(data), persian());
+    if (!next) return;
+    e.preventDefault();
+    const sameMonth = firstOfMonth(next) === firstOfMonth(month);
+    go(next);
+    if (sameMonth) {
+      $('.homeGrid [tabindex="0"]').tabIndex = -1;
+      const cell = $(`.homeGrid .date[value="${next}"]`);
+      cell.tabIndex = 0;
+      cell.focus({preventScroll:true});
+    } else drawHomeMonth();
+    $('.homeGrid [tabindex="0"]').scrollIntoView({block:'nearest'});
+    return;
   }
   if (e.target.matches('.monthGrid .date') && !e.ctrlKey && !e.metaKey && !e.altKey && !cover.active && !busy) {
     const next = moveDate(e.target.value, e.key, filters.marking ? today : '9998-12-31', firstWeekday(data), persian());

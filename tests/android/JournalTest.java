@@ -667,6 +667,9 @@ public final class JournalTest extends Instrumentation {
             expect("!$('dialog').open && !$('.homeDates .date')", "return to Today without hidden dates");
             click(".homeDates summary");
             expect("$('.homeDates .date.today.period')", "open current period day");
+            expect("Array.from(document.querySelectorAll('.homeGrid .date')).filter(d=>d.tabIndex===0).length===1 && " +
+                    "$('.homeGrid .today').tabIndex===0 && $('.homeGrid .today').getAttribute('aria-current')==='date'",
+                    "one keyboard stop on the current day");
             click(".revisionAction");
             expect("$('#revision') && !$('#revision').textContent.includes('Synthetic test entry')", "private undo preview");
             click("#revision .primary");

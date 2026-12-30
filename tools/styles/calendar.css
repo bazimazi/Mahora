@@ -316,10 +316,12 @@ main:has(.monthLayout) .heading { margin-bottom: 16px; }
 }
 @media (forced-colors: active) {
   .monthGrid .period::before { border: 2px solid ButtonText; }
+  .monthGrid .period:not(.begins)::before { border-inline-start: 0; }
+  .monthGrid .period:not(.ends)::before { border-inline-end: 0; }
   .monthGrid .selected::after { border: 3px double Highlight; }
   .monthGrid .previewBand::before { border: 3px solid Highlight; }
   .monthGrid .today b, .periodKey { border: 1px solid ButtonText; }
-  .monthGrid .amount i, .monthGrid .logMark, .rangeBar .flowDaysOpen > i i {
+  :is(.monthGrid,.monthKey) .amount i, :is(.monthGrid,.monthKey) .logMark, .rangeBar .flowDaysOpen > i i {
     forced-color-adjust: none;
     background: ButtonText;
   }

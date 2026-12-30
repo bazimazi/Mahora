@@ -201,7 +201,11 @@ dialog:has(> #period) {
 @media (forced-colors: active) {
   .periodGrid .periodAmount i { background:ButtonText; }
   #periodLengths button[aria-pressed=true] { outline:3px solid Highlight; outline-offset:-3px; }
-  .periodGrid .saved span::after { background:ButtonText; }
+  .periodGrid .saved span::after, .periodLegend .saved::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .periodGrid [aria-current] span { text-decoration: underline; }
   .periodGrid button[aria-pressed=true] { outline: 1px solid Highlight; outline-offset: -2px; }
   .periodGrid :is(.first,.last) span, .bounds button[aria-pressed=true] { border: 3px solid Highlight; }
   .periodGrid button:focus-visible { outline: 3px dashed ButtonText; }

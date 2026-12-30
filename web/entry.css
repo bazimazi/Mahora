@@ -318,10 +318,12 @@ main:has(.monthLayout) .heading { margin-bottom: 16px; }
 }
 @media (forced-colors: active) {
   .monthGrid .period::before { border: 2px solid ButtonText; }
+  .monthGrid .period:not(.begins)::before { border-inline-start: 0; }
+  .monthGrid .period:not(.ends)::before { border-inline-end: 0; }
   .monthGrid .selected::after { border: 3px double Highlight; }
   .monthGrid .previewBand::before { border: 3px solid Highlight; }
   .monthGrid .today b, .periodKey { border: 1px solid ButtonText; }
-  .monthGrid .amount i, .monthGrid .logMark, .rangeBar .flowDaysOpen > i i {
+  :is(.monthGrid,.monthKey) .amount i, :is(.monthGrid,.monthKey) .logMark, .rangeBar .flowDaysOpen > i i {
     forced-color-adjust: none;
     background: ButtonText;
   }
@@ -533,7 +535,11 @@ dialog:has(> #period) {
 @media (forced-colors: active) {
   .periodGrid .periodAmount i { background:ButtonText; }
   #periodLengths button[aria-pressed=true] { outline:3px solid Highlight; outline-offset:-3px; }
-  .periodGrid .saved span::after { background:ButtonText; }
+  .periodGrid .saved span::after, .periodLegend .saved::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .periodGrid [aria-current] span { text-decoration: underline; }
   .periodGrid button[aria-pressed=true] { outline: 1px solid Highlight; outline-offset: -2px; }
   .periodGrid :is(.first,.last) span, .bounds button[aria-pressed=true] { border: 3px solid Highlight; }
   .periodGrid button:focus-visible { outline: 3px dashed ButtonText; }
@@ -1431,7 +1437,11 @@ dialog:has(> #entry) {
   .guideProgress .reached { background: Highlight; }
   #entry [aria-pressed=true], #entry .editingDay, #entry .entryNav [aria-current] { outline: 2px solid Highlight; outline-offset: -3px; }
   #entry .entryChoice, #entry .mood { border: 1px solid ButtonText; }
-  #entry .filled i, #entry .loggedDay i, #entry .flowDay i { background: ButtonText; }
+  #entry .filled i, #entry .loggedDay i, #entry .flowDay i,
+  #entry .entryKey :is(.flowDay,.loggedDay) { forced-color-adjust: none; background: ButtonText; }
+  #entry .entryDay[aria-current] b { text-decoration: underline; }
+  #entry .entryDay:focus-visible { outline: 2px dashed ButtonText; outline-offset: -2px; }
+  #entry .editingDay { border: 2px solid Highlight; }
 }
 .reviewEntryButton {
   display: grid;

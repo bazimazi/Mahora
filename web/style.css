@@ -1245,45 +1245,43 @@ small {
   color: #796b72;
   font-weight: 400;
 }
-.forecast span,
-.legend span:nth-child(2) i {
-  border: 1.5px dashed #d54d77;
+.homeGrid { touch-action: pan-y pinch-zoom; }
+.homeGrid .date { scroll-margin-block: 84px; border-radius: 12px; }
+.homeGrid .date:focus-visible { outline-offset: -2px; }
+.homeGrid .date span { max-width: 100%; padding-bottom: 4px; }
+.homeGrid .forecast span, .legend .estimateKey {
+  border: 1.5px dashed #b02c56;
   color: var(--wine);
   background: #fff8fa;
 }
-.period span,
-.legend i {
-  background: #fac3d0;
-  color: #771739;
-}
-.today span {
-  background: #ac2b50;
-  color: #fff;
-  font-weight: 650;
-}
-.today.period span {
-  box-shadow: 0 0 0 3px #fac3d0;
-}
-.today.forecast span {
-  outline: 1.5px dashed var(--berry);
-  outline-offset: 2px;
-}
-.marked span:after,
-.legend span:last-child i {
+.homeGrid .period span { background: #fac3d0; color: #771739; }
+.homeGrid .today span { background: #ac2b50; color: white; font-weight: 700; }
+.homeGrid .today.forecast span { border-color: white; outline: 1px dashed var(--berry); }
+.homeGrid :is(.period,.spotting) span::before, .homeGrid .marked span::after {
   content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 100%;
-  background: #8061b1;
-  border: 0;
-}
-.marked span:after {
   position: absolute;
   bottom: 3px;
+  border-radius: 6px;
 }
-.today.marked span:after {
-  background: #fff;
+.homeGrid .period span::before, .legend .flowDay {
+  background: #a5214b;
+  width: 12px;
+  height: 4px;
 }
+.homeGrid .spotting span::before, .legend .spotDay {
+  border: 1.5px solid #a5214b;
+  width: 7px;
+  height: 7px;
+}
+.homeGrid .marked span::after, .legend .loggedDay {
+  background: #674497;
+  width: 5px;
+  height: 5px;
+}
+.homeGrid .marked:is(.period,.spotting) span::before { transform: translateX(-4px); }
+.homeGrid .marked:is(.period,.spotting) span::after { transform: translateX(7px); }
+.homeGrid .today.period span::before, .homeGrid .today.marked span::after { background: white; }
+.homeGrid .today.spotting span::before { border-color: white; }
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -1304,9 +1302,20 @@ small {
   height: 12px;
   border-radius: 50%;
 }
-.legend span:last-child i {
-  width: 7px;
-  height: 7px;
+@media (forced-colors: active) {
+  .homeGrid .today span {
+    forced-color-adjust: none;
+    color: Canvas;
+    background: CanvasText;
+  }
+  .homeGrid .period span::before, .homeGrid .marked span::after,
+  .legend :is(.flowDay,.loggedDay) {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .homeGrid .today.period span::before, .homeGrid .today.marked span::after { background: Canvas; }
+  .homeGrid .today.spotting span::before { border-color: Canvas; }
+  .homeGrid .today.forecast span { border-color: Canvas; outline-color: CanvasText; }
 }
 .checkin {
   grid-column: 1;
@@ -2205,7 +2214,7 @@ input[type='checkbox'] {
   .chip:hover,
   .secondary:hover,
   .mood:hover,
-  .date:not(.today):hover span {
+  .date:not(.today,.period,.forecast):hover span {
     background: #fbeef1;
   }
   .mood:hover .face {

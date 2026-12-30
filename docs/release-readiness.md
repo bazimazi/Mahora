@@ -1,4 +1,4 @@
-# Mahora 0.72.0 release checklist
+# Mahora 0.73.0 release checklist
 
 **Decision for this build** — Ready for evaluation with synthetic data. Public release remains on hold.
 
@@ -20,9 +20,9 @@ The [four original tasks](research.md#what-this-release-should-help-someone-do) 
 | Area | Evidence from this build | Evidence still needed |
 |---|---|---|
 | Period and symptom logging | Encrypted offline workflows, correction review, cancellation, date boundaries and undo in English and Persian | First-time participants and a native-speaker review |
-| Accessibility | Keyboard and forced colors in both languages, 658 layouts, Windows zoom and the Android accessibility tree during a blocked save | Manual Narrator and TalkBack sessions including launch failures, failed saves and retry, magnification and physical touch targets |
-| Performance | [Startup and Today](verification.md#startup-and-today--0720) on Android, Chrome and WebView2 with five years of entries, plus [editor measurements](verification.md#date-selection-and-storage--0710) from 0.71.0. Occasional long pauses remain | Resolve latency outliers, test entry-level phones and lower-end Windows hardware, collect field measurements, battery and sustained-use results |
-| Reliability | Upgrades from 0.71.0, an Android replacement larger than free space, verified retry, quota recovery, damaged offline assets and multi-tab update protection | Physical power loss, full-device tests on real hardware, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
+| Accessibility | [Calendar navigation and markers](verification.md#calendar-accessibility--0730), keyboard and forced colors in both languages, 658 layouts, Windows zoom and the Android accessibility tree during a blocked save | Manual Narrator and TalkBack sessions including launch failures, failed saves and retry, magnification and physical touch targets |
+| Performance | Five-year navigation and save tests, plus [startup measurements from 0.72.0](verification.md#startup-and-today--0720). Occasional long pauses remain | Resolve latency outliers, test entry-level phones and lower-end Windows hardware, collect field measurements, battery and sustained-use results |
+| Reliability | Upgrades from 0.72.0, an Android replacement larger than free space, verified retry, quota recovery, damaged offline assets and multi-tab update protection | Physical power loss, full-device tests on real hardware, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
 | Estimate quality | Deterministic time-ordered scorer and synthetic holdouts | Independent clinical review and a consented, de-identified longitudinal evaluation |
 | Privacy and distribution | Approved web assets, blocked embedding, local package comparison, APK metadata and permission verification, synthetic passphrase inspection | Review the deployed HTTP headers, independent security and privacy assessment, regional and age review, production signing identities and a trusted update channel |
 
@@ -72,8 +72,8 @@ For [cross-platform transfer](../tests/portability.ps1), run `.\tests\portabilit
 Keep the previous version’s tested archives. The [web check](../tests/archive-upgrade.js) uses two extracted builds on a temporary loopback origin. It creates a synthetic encrypted record, exports the previous version’s backup, switches versions, applies the update offline and checks journal and reminder preservation.
 
 ```powershell
-Expand-Archive artifacts/Mahora-web-0.71.0.zip artifacts/previous-web
-Expand-Archive artifacts/Mahora-web-0.72.0.zip artifacts/current-web
+Expand-Archive artifacts/Mahora-web-0.72.0.zip artifacts/previous-web
+Expand-Archive artifacts/Mahora-web-0.73.0.zip artifacts/current-web
 node tests/archive-upgrade.js artifacts/previous-web artifacts/current-web
 node tests/launch-performance.js artifacts/previous-web artifacts/current-web
 node tests/editor-open.js artifacts/previous-web artifacts/current-web
@@ -88,11 +88,20 @@ The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of th
 The [Android check](../tests/android/upgrade.ps1) needs a fresh disposable English Android 16 emulator with an empty Downloads folder, a working system picker and two debug builds signed with the same local test key. The command grants notification permission, installs both builds in order, reboots the emulator, checks the reminder before relaunch, exercises the native file picker and waits for a real scheduled notification. It leaves synthetic data on the emulator. Substitute its serial below.
 
 ```powershell
-.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.71.0-debug.apk -CurrentApk artifacts/android/Mahora-0.72.0-debug.apk
+.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.72.0-debug.apk -CurrentApk artifacts/android/Mahora-0.73.0-debug.apk
 .\tests\android\timezone.ps1 -Serial emulator-5578
 ```
 
 The time-zone check changes only the disposable emulator’s time zone, checks that the 19:37 reminder follows local time and restores the original zone. Use an emulator with automatic time zone disabled for this test.
+
+### Check calendar navigation and contrast
+
+Run `node tests/calendar-access-browser.js` in Chrome and again with `BROWSER` set to `msedge`. The test uses an offline, encrypted practice journal and synthetic dates. For the manual checks below, use separate test profiles in English and Persian.
+
+1. With the system contrast theme on, record a period with pain zero on one date, spotting on another and just a symptom on a third. Open **Today → View month**. Check the short bar, ring and dot against the legend. The first date should show both the bar and the dot. Confirm the same answers by opening each date.
+2. With Narrator or TalkBack, check that each date has one understandable name. Listen for today, the saved flow, spotting, an estimate when present and any additional entry. Check that the calendar never reads private note text. Confirm that selection and focus are distinguishable when moving away from today.
+3. On a keyboard, Tab from the next-month button into the dates and again to **Edit period days**. Return with Shift+Tab. Move across a year boundary with the arrows and switch months with Page Up and Page Down. Enter should open the focused date in Calendar. On a touch device, try swipes in both directions, vertical scrolling and pinch zoom.
+4. Repeat on the log editor’s week and month layouts and in the period picker. Verify saved marks, date labels, the selected day and keyboard focus at large text sizes, including when a screen keyboard opens. Record the device, display settings and any obscured controls.
 
 ### Recover a failed launch
 

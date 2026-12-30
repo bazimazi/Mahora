@@ -1,11 +1,11 @@
 import { add, bleeding, symptoms, resume } from './model.js';
 import { impactView } from './impact.js';
-import { fmt, range, firstOfMonth, monthInfo, persian, calendarNames } from './dates.js';
+import { fmt, range, firstOfMonth, nextMonth, persian, calendarNames } from './dates.js';
 export { fmt, range };
 import { symptomHistory } from './patterns.js';
 import { compareCycles } from './comparison.js';
 import { chartHint, lengthChart, recentCaption } from './insights.js';
-import { monthView, markPrompt } from './month.js';
+import { monthView, markPrompt, visibleDates } from './month.js';
 import { dayLabel } from './cycle.js';
 import { yearView } from './year.js';
 import { icon } from './icons.js';
@@ -26,41 +26,42 @@ export const pages = ['Today', 'Calendar', 'Insights', 'Journal'];
 const count = (n) => (isFa() ? number(n) + ' روز' : n + ' day' + (n === 1 ? '' : 's'));
 
 export function homeMonth({ month, today, data, stats }) {
-  const { first, days, offset, labels } = monthInfo(month, data.saturday ? 6 : data.monday ? 1 : 0);
-  const cells = [];
-  for (let i = -offset; i < Math.ceil((days + offset) / 7) * 7 - offset; i++) {
-    const d = add(first, i);
+  const { first, dates, labels, other } = visibleDates(month, data, false);
+  let spotting = false;
+  const cells = dates.map(d => {
     const day = data.days[d];
     const period = bleeding(day);
     const predicted = stats.window && d >= stats.window.from && d <= stats.window.to && !period;
-    const other = i < 0 || i >= days;
-    const marked = day && (!period || Object.keys(day).length > 1);
+    const spot = day?.flow === 'Spotting';
+    if (spot) spotting = true;
+    const marked = day && (!day.flow || Object.keys(day).length > 1);
     const label = [
       fmt(d, 'full'),
       d === today ? 'Today' : '',
       period ? 'Period' : '',
+      day?.flow && day.flow !== 'Period' ? day.flow : '',
       predicted ? 'Estimated start' : '',
       marked ? 'Entry' : '',
     ]
       .filter(Boolean)
       .map(t)
       .join(isFa() ? '، ' : ', ');
-    cells.push(
-      btn(
-        'date',
-        `<span>${fmt(d, 'number')}</span>`,
-        `date ${other ? 'other' : ''} ${period ? 'period' : ''} ${predicted ? 'forecast' : ''} ${d === today ? 'today' : ''} ${marked ? 'marked' : ''}`,
-        `value="${d}" aria-label="${label}" ${d < '1900-01-01' ? 'disabled' : ''}`,
-      ),
-    );
-  }
+    const classes = ['date', other(d) && 'other', period && 'period', spot && 'spotting',
+      predicted && 'forecast', d === today && 'today', marked && 'marked'].filter(Boolean).join(' ');
+    return btn('date', `<span>${fmt(d, 'number')}</span>`, classes,
+      `value="${d}" aria-label="${esc(label)}" tabindex="${d === month ? 0 : -1}"
+      ${d === today ? 'aria-current="date"' : ''} ${d < '1900-01-01' || d > '9998-12-31' ? 'disabled' : ''}`);
+  });
+  const step = (action, name, label, disabled) => btn(action, icon(name), 'tool',
+    `aria-label="${t(label)}" title="${t(label)}" ${disabled ? 'disabled' : ''}`);
   return `<div class="row"><h2>${btn('jump', `<bdi>${fmt(first, 'month')}</bdi>${icon('right')}`, 'monthTitle', 'aria-label="' + t('Jump to date') + ', ' + fmt(first, 'month') + '"')}</h2><div class="arrows">
     ${first !== firstOfMonth(today) ? btn('now', 'Today', 'link') : ''}
-    ${tool('prev', 'left', 'Previous month')}${tool('next', 'right', 'Next month')}</div></div>
-    <div class="grid" ${persian() ? 'lang="fa" dir="rtl"' : ''}>${labels
+    ${step('prev','left','Previous month',first <= '1900-01-01')}${step('next','right','Next month',nextMonth(first) > '9998-12-31')}</div></div>
+    <div class="grid homeGrid" role="group" aria-label="${t('Calendar')}" aria-describedby="homeDateHelp" dir="${persian() ? 'rtl' : 'ltr'}">${labels
       .map((s) => `<span class="weekday">${s}</span>`)
       .join('')}${cells.join('')}</div>
-    <div class="legend"><span><i></i>Period</span>${stats.window ? '<span><i></i>Estimated start</span>' : ''}<span><i></i>Entry</span></div>`;
+    <span hidden id="homeDateHelp">Use arrow keys to change dates. Press Enter for day details.</span>
+    <div class="legend"><span><i class="flowDay"></i>Period</span>${stats.window ? '<span><i class="estimateKey"></i>Estimated start</span>' : ''}${spotting ? '<span><i class="spotDay"></i>Spotting</span>' : ''}<span><i class="loggedDay"></i>Entry</span></div>`;
 }
 
 function calendar() {

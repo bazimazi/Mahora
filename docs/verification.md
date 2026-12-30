@@ -1,6 +1,32 @@
-# Mahora 0.72.0 verification
+# Mahora 0.73.0 verification
 
-Tested 29 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+Tested 30 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Calendar accessibility · 0.73.0
+
+A Chrome comparison with forced colors at 390 × 844 reproduced two problems in **Today → View month**. All 35 dates in December 2026 were Tab stops and the recorded days looked blank. The period and entry keys also disappeared from the log editor’s legend.
+
+The expanded month now has one date in the Tab order. Arrows move by day or week, Home and End reach week boundaries, Page Up and Page Down change months, and Enter or Space opens the focused day in Calendar. Swiping across the grid follows the displayed calendar direction. Closing the panel removes the dates.
+
+A short bar shows a saved period, a ring shows spotting and a dot shows other information. An estimated start keeps its dashed outline. The spotting key only appears when the visible dates include spotting. The date’s accessible name includes the saved flow and omits notes.
+
+### Checks with synthetic records
+
+- The [offline browser exercise](../tests/calendar-access-browser.js) passed in Chrome and Edge at 320 × 700 with forced colors in English and Persian. It crossed New Year and Nowruz with the keyboard and touch, checked focus after opening a date, verified that browsing preserved the encrypted bytes, and exercised spotting inside an estimate. It checked the keys in Today, Calendar, Log entry and the period picker. Screenshots at 320 and 390 CSS pixels were also inspected.
+- [Month tests](../tests/month.test.js) checked the earliest and latest supported dates in all four calendar formats, including unavailable days outside the allowed range. They also distinguished spotting alone from spotting with pain zero and checked that a private note stayed out of the grid.
+- All 261 Node tests, 55 Edge scripts including startup and recovery, and 658 Chrome layout checks passed. The keyboard journeys covered both languages, forced colors and reduced motion. The bilingual moderator kit passed all 11 synthetic task and scoring checks. Manual screen reader and first-time participant sessions remain open.
+- Web and Windows WebView2 upgraded from 0.72.0 with encrypted data. The hosting test covered the root and 60 files, offline navigation and blocked embedding. Distribution checks verified 60 web files, 334 Windows files, Android version code 74, permissions and development signatures. All three builds contain the same client.
+- Android 16 upgraded from 0.72.0, kept the encrypted journal across a reboot, scheduled a native wakeup before relaunch and delivered the Persian reminder. The reminder followed 19:37 local time in Tokyo and Tehran. The Android journal run verified a single Tab stop on the current date, undo and redo with the month open, Persian picker focus after Back, a blocked save and erasure. Separate processes exercised interrupted writes and recovery. With TalkBack enabled, eight passphrase edits were masked and the English and Persian label and focus checks passed.
+
+- [Transfer](../tests/portability.ps1) passed from Windows through an offline web profile and the Android picker to a second offline web profile. All records and settings matched. A 12,582,928-byte replacement failed with 4,182,016 bytes free in the disposable emulator. The original survived and retry passed once space was released.
+
+### Performance with five years of entries
+
+Each [history run](../tests/android/assets/history.js) switched from Calendar to Today, opened the editor and saved 20 times, expanded Today’s month, locked, reopened and compared all 1,825 encrypted days. Each expansion checked today’s saved marker and its single keyboard stop. Times below are milliseconds through two animation frames.
+
+The Android 16 emulator took 19,073 ms to reach the controls immediately after the upgrade, while other checks were running. The older APK took 16,717 ms on the baseline step. The separate history run reached controls in 3,917 ms. Calendar, Today, editor and save p95 were 148, 219, 549 and 1,008 ms respectively. The first editor opening took 1,747 ms and the slowest save took 3,420 ms. These are isolated samples on a virtual device. They cannot establish a change in real phone performance.
+
+On Windows WebView2, individual Calendar openings took up to 2,527 ms in the first run and 1,183 ms in the second while the emulator was active. After shutting down the emulator, Calendar p95 was 34 ms in English and 33 ms in Persian. Today and the editor were both 34 ms at p95 in both languages. Save p95 was 50 and 51 ms respectively. Today’s month expanded in 58 and 50 ms. The longest Calendar opening in that final run took 217 ms. The earlier outliers still warrant investigation under load.
 
 ## Startup and Today · 0.72.0
 

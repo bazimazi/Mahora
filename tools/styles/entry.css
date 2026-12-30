@@ -745,7 +745,11 @@ dialog:has(> #entry) {
   .guideProgress .reached { background: Highlight; }
   #entry [aria-pressed=true], #entry .editingDay, #entry .entryNav [aria-current] { outline: 2px solid Highlight; outline-offset: -3px; }
   #entry .entryChoice, #entry .mood { border: 1px solid ButtonText; }
-  #entry .filled i, #entry .loggedDay i, #entry .flowDay i { background: ButtonText; }
+  #entry .filled i, #entry .loggedDay i, #entry .flowDay i,
+  #entry .entryKey :is(.flowDay,.loggedDay) { forced-color-adjust: none; background: ButtonText; }
+  #entry .entryDay[aria-current] b { text-decoration: underline; }
+  #entry .entryDay:focus-visible { outline: 2px dashed ButtonText; outline-offset: -2px; }
+  #entry .editingDay { border: 2px solid Highlight; }
 }
 .reviewEntryButton {
   display: grid;

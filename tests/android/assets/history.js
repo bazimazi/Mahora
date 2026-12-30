@@ -97,6 +97,9 @@
     step='expanding the Today calendar';
     result.expandTodayMs=await time(()=>click('.homeDates summary'),'.homeDates details[open] .date.today');
     if(q('.homeDates .date.today').value!==today || !q('.homeDates .date.today.marked'))throw Error();
+    const stops = document.querySelectorAll('.homeGrid .date[tabindex="0"]');
+    if(stops.length !== 1 || stops[0].value !== today || stops[0].getAttribute('aria-current') !== 'date')
+      throw Error();
     step='locking and checking persisted data';
     click('header [data-do=lock]');
     await until('#unlock');
