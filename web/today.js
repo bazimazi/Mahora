@@ -86,10 +86,31 @@ export function quickLog(day, starting, topics) {
   </details>`;
 }
 
+// Existing-day edits that preserve cycle analysis can affect two cards.
+// Compare the actual previews, so a change to private note text, for example,
+// can leave both the cards and their focus and expansion state untouched.
+export function refreshAnswers(root, previous, current, topics) {
+  if (previous === current) return;
+  for (const [selector, render] of [['.checkin',todayCheckin],['.quick',quickLog]]) {
+    const markup = render(current,false,topics);
+    if (markup === render(previous,false,topics)) continue;
+    const old = root.querySelector('.dashboard ' + selector);
+    const template = document.createElement('template');
+    template.innerHTML = markup;
+    const card = template.content.firstElementChild;
+    localize(card);
+    if (selector === '.quick' && old.open) card.open = true;
+    if (selector === '.checkin' && previous.mood === current.mood && old.querySelector('.savedMood[open]'))
+      card.querySelector('.savedMood').open = true;
+    old.replaceWith(card);
+  }
+}
+
 // On phones the fixed navigation can hide the first actions in an expanded
 // panel. Only scroll in response to opening one, never on a restored render.
 export function mountToday(root, monthHTML) {
   for (const section of root.querySelectorAll('.dashboard details')) {
+    if (section.ontoggle) continue;
     let restored = section.open;
     const calendar = section.querySelector('.calendar');
     // A rerender during month navigation restores the panel synchronously.

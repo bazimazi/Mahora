@@ -1,4 +1,4 @@
-# Mahora 0.77.0 release checklist
+# Mahora 0.78.0 release checklist
 
 **Decision for this build** — Ready for evaluation with synthetic data. Public release remains on hold.
 
@@ -20,9 +20,9 @@ The [four original tasks](research.md#what-this-release-should-help-someone-do) 
 | Area | Evidence from this and earlier builds | Evidence still needed |
 |---|---|---|
 | Period and symptom logging | Encrypted offline workflows, correction review, cancellation, date boundaries and undo in English and Persian | First-time participants and a native-speaker review |
-| Accessibility | [Calendar navigation and markers](verification.md#calendar-accessibility--0730), keyboard and forced colors in both languages, 672 layouts in 0.77.0, Windows zoom and the Android accessibility tree during a blocked save | Manual Narrator and TalkBack sessions including launch failures, failed saves and retry, magnification and physical touch targets |
-| Performance | [First save and screen refresh timings](verification.md#full-screen-editors--0760) with five years of data. Occasional long pauses remain | Resolve latency outliers, test entry-level phones and lower-end Windows hardware, collect field measurements, battery and sustained-use results |
-| Reliability | Upgrades from 0.76.0, an Android replacement larger than free space, verified retry, quota recovery, damaged offline assets and multi-tab update protection | Physical power loss, full-device tests on real hardware, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
+| Accessibility | [Calendar navigation and markers](verification.md#calendar-accessibility--0730), keyboard and forced colors in both languages, 672 layouts in 0.78.0, Windows zoom and the Android accessibility tree during a blocked save | Manual Narrator and TalkBack sessions including launch failures, failed saves and retry, magnification and physical touch targets |
+| Performance | [Today refresh and save timings](verification.md#today-refresh--0780) with five years of data. Occasional long pauses remain | Resolve latency outliers, test entry-level phones and lower-end Windows hardware, collect field measurements, battery and sustained-use results |
+| Reliability | Upgrades from 0.77.0, an Android replacement larger than free space, verified retry, quota recovery, damaged offline assets and multi-tab update protection | Physical power loss, full-device tests on real hardware, cloud file providers, Windows sleep and switching accounts, device recovery and battery restrictions |
 | Estimate quality | Deterministic time-ordered scorer and synthetic holdouts | Independent clinical review and a consented, de-identified longitudinal evaluation |
 | Privacy and distribution | Approved web assets, blocked embedding, local package comparison, APK metadata and permission verification, synthetic passphrase inspection | Review the deployed HTTP headers, independent security and privacy assessment, regional and age review, production signing identities and a trusted update channel |
 
@@ -72,8 +72,8 @@ For [cross-platform transfer](../tests/portability.ps1), run `.\tests\portabilit
 Keep the previous version’s tested archives. When recovering a previous client from Git, use `git archive --format=zip -o previous.zip <commit> web` and open the extracted `web` directory. Exporting `<commit>:web` can omit the root line-ending rules and invalidate the offline manifest. The [web check](../tests/archive-upgrade.js) uses two extracted builds on a temporary loopback origin. It creates a synthetic encrypted record, exports the previous version’s backup, switches versions, applies the update offline and checks journal and reminder preservation.
 
 ```powershell
-Expand-Archive artifacts/Mahora-web-0.76.0.zip artifacts/previous-web
-Expand-Archive artifacts/Mahora-web-0.77.0.zip artifacts/current-web
+Expand-Archive artifacts/Mahora-web-0.77.0.zip artifacts/previous-web
+Expand-Archive artifacts/Mahora-web-0.78.0.zip artifacts/current-web
 node tests/archive-upgrade.js artifacts/previous-web artifacts/current-web
 node tests/launch-performance.js artifacts/previous-web artifacts/current-web
 node tests/editor-open.js artifacts/previous-web artifacts/current-web
@@ -88,7 +88,7 @@ The [Windows upgrade check](../tests/windows/Upgrade.cs) uses two versions of th
 The [Android check](../tests/android/upgrade.ps1) needs a fresh disposable English Android 16 emulator with an empty Downloads folder, a working system picker and two debug builds signed with the same local test key. The command grants notification permission, installs both builds in order, reboots the emulator, checks the reminder before relaunch, exercises the native file picker and waits for a real scheduled notification. It leaves synthetic data on the emulator. Substitute its serial below.
 
 ```powershell
-.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.76.0-debug.apk -CurrentApk artifacts/android/Mahora-0.77.0-debug.apk
+.\tests\android\upgrade.ps1 -Serial emulator-5578 -PreviousApk artifacts/android/Mahora-0.77.0-debug.apk -CurrentApk artifacts/android/Mahora-0.78.0-debug.apk
 .\tests\android\timezone.ps1 -Serial emulator-5578
 ```
 
@@ -119,7 +119,7 @@ The [launch benchmark](../tests/launch-performance.js) uses 12 isolated profiles
 
 With the current APK installed on a disposable emulator, run `.\tests\android\privacy.ps1 -Serial emulator-5578 -Suite Recovery`. The [interruption test](../tests/android/RecoveryTest.java) redirects the installed journal store to a unique cache folder. The first process stages a partial replacement. A second process checks the last committed version, rejects a stale deletion, saves a retry and verifies the erasure marker. The runner verifies that the two process IDs differ. Physical power loss remains a separate check.
 
-**Only on a disposable Android 16 emulator**, `-Suite Capacity` temporarily reserves nearly all available guest data space. Keep this isolated from all personal data. The runner requires a dedicated AVD named `Mahora77QA` with `ANDROID_AVD_HOME` pointing to the absolute path of `artifacts\qa77\avd`, or matching names for another version number. It requires at least 16 GB free on the host. The test allows a guest data partition up to 7 GiB. Never run this test on a shared device. With the development APK installed, use `.\tests\android\privacy.ps1 -Serial emulator-5584 -Suite Capacity` with the actual test serial.
+**Only on a disposable Android 16 emulator**, `-Suite Capacity` temporarily reserves nearly all available guest data space. Keep this isolated from all personal data. The runner requires a dedicated AVD named `Mahora78QA` with `ANDROID_AVD_HOME` pointing to the absolute path of `artifacts\qa78\avd`, or matching names for another version number. It requires at least 16 GB free on the host. The test allows a guest data partition up to 7 GiB. Never run this test on a shared device. With the development APK installed, use `.\tests\android\privacy.ps1 -Serial emulator-5584 -Suite Capacity` with the actual test serial.
 
 The [capacity test](../tests/android/RecoveryTest.java) uses a private scratch journal. It unlinks a temporary file before allocating blocks so closing its descriptor or ending the process releases the space. The native writer must report failure for a 12 MiB replacement, retain the original and persist a verified retry after space is released. The test fails if the reservation does not leave less room than the replacement requires.
 

@@ -77,6 +77,10 @@ try {
       const before=await bounds();
       assert.ok(before.every(([, ,w,h])=>w>=44 && h>=44));
       await tap('.entryPain [value="10"]');
+      // The press effect briefly scales the tapped button. Compare layout
+      // after release, including on machines that present frames slowly.
+      await page.waitForFunction(()=>[...document.querySelectorAll('.entryPain button')]
+        .every(button=>!button.matches(':active') && getComputedStyle(button).transform==='none'));
       assert.deepEqual(await bounds(),before);
       await reverse();
       assert.ok(await $('#entry .end .primary').isDisabled());

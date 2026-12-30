@@ -1,6 +1,37 @@
-# Mahora 0.77.0 verification
+# Mahora 0.78.0 verification
 
 Tested 30 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Today refresh · 0.78.0
+
+After an edit to an existing day, Today can retain the page heading, navigation, cycle summary and collapsed calendar. Only cards with changed previews need replacement. Editing the text of an existing note leaves its private contents out of the preview and keeps the Quick log panel open. A change to flow or cycle context, a new or removed day, an expanded month, a merge, or a date rollover still gets a full refresh.
+
+The [Today checks](../tests/today-browser.js) compare a changed dashboard with a fresh render in English and Persian. They also check focus, expanded panels, marker refresh, Undo, lock and midnight. The [save checks](../tests/save-confirmation-browser.js) verify that editing today's or yesterday's note keeps all dashboard cards attached.
+
+### Five years of synthetic records
+
+A Chrome comparison opened the two packaged web clients offline in separate profiles at 390 × 844. It changed an existing note 20 times with 1,825 encrypted days loaded, dismissing the confirmation between saves. For a repeat edit, 0.77.0 replaced all 217 elements under `#root`. In 0.78.0 only the four elements of the previous Undo control were removed. The final screenshots were byte-identical between versions in each language. The 95th percentile of synchronous refresh time fell from 4.2 to 1.8 ms in English and from 5.5 to 2.5 ms in Persian.
+
+The [native history exercise](../tests/android/assets/history.js) also made 20 edits per run and compared all 1,825 days after relocking. Refresh measures work between dialog close returning and the next microtask. Save includes the write and verification, dialog close, refresh and two further animation callbacks after observing the closed dialog. It cannot establish when pixels reached the display. Times are milliseconds.
+
+| Host and version | Refresh p95 | Verified p95 | Save p95 | Longest save |
+|---|---:|---:|---:|---:|
+| Android 16 emulator, 0.77.0 | 71 | 580 | 1,271 | 1,743 |
+| Android 16 emulator, 0.78.0 | 27 | 492 | 1,080 | 1,786 |
+| Windows WebView2, English, 0.77.0 | 6 | 20 | 67 | 76 |
+| Windows WebView2, English, 0.78.0 | 2 | 18 | 50 | 63 |
+| Windows WebView2, Persian, 0.77.0 | 6 | 18 | 50 | 94 |
+| Windows WebView2, Persian, 0.78.0 | 2 | 20 | 50 | 101 |
+
+The Windows figures come from the repeat after shutting down the emulator. During the first run, which overlapped the emulator reboot and layout checks, the longest observed saves reached 4,838 ms on 0.77.0 and 1,166 ms on 0.78.0.
+
+The Android comparison ran sequentially without the browser suites, on the same software-rendered emulator at 1080 × 2340 and 440 dpi. Earlier setup attempts failed the empty-profile check, so the test now distinguishes a missing screen, unavailable bridge and storage state without logging journal contents. The longest save in 0.78.0 was edit 11. Verification took 1,656 ms and the remaining work took 130 ms. One run per version cannot isolate scheduling variation. Physical-device testing and further analysis of slow writes remain necessary.
+
+### Release checks
+
+All 263 unit tests, 672 Chrome layout checks and 20 targeted Edge workflows passed. Two initial Edge runs timed out under load. A third caught the press animation partway through its transition. The [pain-button layout comparison](../tests/simple-browser.js) now waits for the transform to clear before comparing bounds. The three workflows passed on repeat.
+
+All three packages matched the same 60 web files. Windows WebView2 and offline web retained the encrypted journal and reminders across the upgrade from 0.77.0. Android passed journal edits, a blocked write, privacy cover, lock and erasure. The Android emulator showed a System UI timeout during reboot. After choosing Wait, the reminder alarm returned before app launch. Backup verification and private Persian notification delivery passed.
 
 ## Save confirmations · 0.77.0
 

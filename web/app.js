@@ -1,7 +1,7 @@
 import { journalStore, journalKey as key } from './journal-store.js';
 import { listenDateSwipes } from './date-swipe.js';
 import { firstUse, firstSaveView, mountFirstSave } from './first-use.js';
-import { mountToday } from './today.js';
+import { mountToday, refreshAnswers } from './today.js';
 import { shortcutsView, mountShortcuts } from './shortcuts.js';
 import { mountWeek, weekAction, weekBack, reviewWeek, applyWeek } from './week-checkin.js';
 import {
@@ -81,6 +81,7 @@ import {
   method,
   tool,
   view,
+  revisionButton,
   chartPanel,
   homeMonth,
   periodHistory,
@@ -235,6 +236,20 @@ function storageNotice() {
       <p role="alert">${t(message)}</p><div>
       ${snapshot ? btn('backup', t('Create encrypted backup'), 'secondary') : ''}
       ${btn('retryStorage', t('Try again'), 'primary')}</div></section>`);
+}
+// Only called after a verified edit against the displayed snapshot. The
+// full render handles date changes, merges, open calendars and first use.
+function refreshToday(previous) {
+  if ($('#toast [data-do=revision]')) $('#toast').replaceChildren();
+  $('.saveConfirmation')?.remove();
+  $('.entryActions .revisionAction')?.remove();
+  const actions = $('.entryActions');
+  actions.insertAdjacentHTML('afterbegin',revisionButton(state().revisionAction));
+  localize(actions);
+  refreshAnswers(root,previous,data.days[today] || {},data.todayTopics);
+  mountToday(root,()=>homeMonth(state()));
+  storageNotice();
+  syncUpdate();
 }
 const render = (reuseStats = false) => {
   if ($('#toast [data-do=revision]')) $('#toast').replaceChildren();
@@ -1072,6 +1087,10 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
       try { localStorage.removeItem(screenKey); } catch { /* Apply safe defaults in memory. */ }
     }
   }
+  const priorAnswers = reuseAnalysis && today === displayedDay && page === 'Today' &&
+    nextSecret === secret && next.todayTopics === data.todayTopics &&
+    !cover.active && !lockPending && $('.dashboard.returning') &&
+    !$('.homeDates details[open]') && (data.days[today] || {});
   data = next || blank();
   const savedEditor = draft.previous?.entryDate ? draft.previous : pendingSave?.previous;
   const savedDate = savedEditor?.entryDate;
@@ -1090,7 +1109,8 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   dialog.innerHTML = '';
   const updatedHome = draft.previous?.id==='todaySetup' && page==='Today';
   if (updatedHome && $('details.quick')) $('details.quick').open=false;
-  render(reuseAnalysis && today === displayedDay);
+  if (priorAnswers) refreshToday(priorAnswers);
+  else render(reuseAnalysis && today === displayedDay);
   if (!next) {
     try { await reminders.save('',false); } catch { incompleteErase = true; }
     syncReminderBell(true);

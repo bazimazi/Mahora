@@ -65,7 +65,12 @@ try {
       await panel.waitFor();
     };
     for(const earlier of [false,true]) {
+      const dashboard=await page.locator('.dashboard').elementHandle();
+      const cards=await dashboard.$$(':scope > *');
       await edit(earlier);
+      assert.ok(cards.length>=3);
+      assert.ok(await dashboard.evaluate((el,cards)=>el.isConnected &&
+        cards.every((card,i)=>el.children[i]===card),cards));
       const saved=await raw();
       const record=(await openVault(JSON.parse(saved),pass)).data;
       assert.equal(record.days[earlier?yesterday:today].note,earlier?'PRIVATE earlier':'PRIVATE updated');

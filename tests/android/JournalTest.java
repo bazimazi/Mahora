@@ -411,7 +411,14 @@ public final class JournalTest extends Instrumentation {
 
     // The test script is bundled only in the instrumentation APK.
     private void measureHistory(Bundle result) throws Exception {
-        if (!js("return emptyStore() && !!$('.hero')")) throw new AssertionError("Expected empty test profile");
+        // Distinguish a missing start screen or a stalled WebView from a
+        // non-empty store. Never report journal or local storage contents.
+        String ready = evaluate("if(!$('.hero'))return 'screen';" +
+                "if(!window.MahoraJournal)return 'bridge';" +
+                "if(localStorage.getItem('mahora-v1'))return 'browser data';" +
+                "return ['-','0'].includes(MahoraJournal.read())?'ready':'native data'");
+        if (!"\"ready\"".equals(ready))
+            throw new AssertionError("History setup failed: " + ready);
         String source;
         try (java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(
                 getContext().getAssets().open("history.js"),java.nio.charset.StandardCharsets.UTF_8))) {

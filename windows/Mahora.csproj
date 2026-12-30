@@ -7,7 +7,7 @@
     <ApplicationIcon>Mahora.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.77.0</Version>
+    <Version>0.78.0</Version>
   </PropertyGroup>
   <Import Project="WebView2.props" />
   <ItemGroup>

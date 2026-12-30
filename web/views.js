@@ -401,13 +401,16 @@ function insights(state) {
     <section class="card visit"><h2>${icon('Journal')} Visit summary</h2><p>Review selected entries together or save a copy for your appointment.</p>${btn('report', 'Create summary ' + icon('arrow'), 'secondary')}</section>
     <section class="card prose">${care}</section></div></div>`;
 }
+export function revisionButton(action) {
+  const label = action === 'redo' ? 'Redo last change' : 'Undo last change';
+  return action ? btn('revision', icon(action) + `<small>${action === 'redo' ? 'Redo' : 'Undo'}</small>`,
+    'revisionAction', `aria-label="${label}" title="${label}" aria-haspopup="dialog"`) : '';
+}
+
 export function view(state) {
   const { page, secret, today } = state;
   const starting = page === 'Today' && firstUse(state);
-  const action = state.revisionAction;
-  const label = action === 'redo' ? 'Redo last change' : 'Undo last change';
-  const recovery = action ? btn('revision', icon(action) + `<small>${action === 'redo' ? 'Redo' : 'Undo'}</small>`,
-    'revisionAction', `aria-label="${label}" title="${label}" aria-haspopup="dialog"`) : '';
+  const recovery = revisionButton(state.revisionAction);
   const mainAction = page === 'Calendar' && !state.filters.year
     ? state.filters.marking ? btn('resetMark', icon('refresh') + t('Reset'), 'secondary', state.filters.marking.start ? '' : 'disabled')
       : btn('markPeriod',icon('drop') + t('Mark period'),'primary')
