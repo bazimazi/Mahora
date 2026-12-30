@@ -13,11 +13,15 @@ export function journalChange(source, saved) {
   function record(date, field, before, after) {
     if (!equal(before, after)) changes.push({date, field, before, after});
   }
-  for (const date of new Set([...Object.keys(source.days), ...Object.keys(saved.days)])) {
-    const old = source.days[date], next = saved.days[date];
+  function compare(date, old, next) {
     if (old !== next)
       for (const field of fields) record(date, field, old?.[field], next?.[field]);
   }
+  // Existing dates (including removals) first, then additions. This keeps
+  // the review order stable without constructing a union of every date.
+  for (const date of Object.keys(source.days)) compare(date,source.days[date],saved.days[date]);
+  for (const date of Object.keys(saved.days))
+    if (!Object.hasOwn(source.days,date)) compare(date,undefined,saved.days[date]);
   // The period editor also has an optional usual-length input.
   record(null, 'usual', source.usual, saved.usual);
   if (changes.length) return {changes:structuredClone(changes), redo:false};

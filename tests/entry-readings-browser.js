@@ -58,10 +58,14 @@ try {
     await tap('[data-do=log]');
     const original = await raw();
     const ordinary = await $(day(-3)).getAttribute('aria-label');
+    assert.equal(await $('#entry .entryChoice > svg,#entry .mood > svg,#entry .entryTick').count(),0);
     if (!simple) await tap('.entryModes [value=steps]');
     for (const [step,mark] of [['flow','.entryDrop'],['mood','.face'],['symptoms','[data-kind=symptoms]'],
                                ['impact','[data-kind=zero]'],['notes','[data-kind=noted]'],['pain','[data-kind=high]']]) {
       await jump(step);
+      const choices = $('#'+step+' :is(.entryChoice,.mood)');
+      assert.equal(await choices.locator('.entryTick').count(),await choices.count());
+      assert.equal(await choices.locator(':scope > svg').count(),step==='pain'?0:await choices.count());
       assert.equal(await $(day(-3)+' '+mark).count(),1);
       assert.doesNotMatch(await $('.entryWhen').innerHTML(),/PRIVATE|Cramps|Other change|Sleep/);
       assert.equal(await $(day(-2)+' .reading').getAttribute('data-kind'),'missing');

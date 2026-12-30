@@ -142,10 +142,29 @@ export function updateEntryDay(form,state) {
 }
 
 const tick = `<i class="entryTick">${icon('check')}</i>`;
-function choice(day, name, value, art = '') {
+// Keep the real inputs, labels and pressed states in the draft. Only the
+// artwork waits until its section is shown, once per editor instance.
+function illustrate(form, topic) {
+  const section = form.querySelector('#' + topic);
+  if (!section || section.illustrated) return;
+  for (const button of section.querySelectorAll('.entryChoice,.mood')) {
+    const value = button.value;
+    const art = topic === 'flow' ? drop(value) : topic === 'mood' ? face(moods.indexOf(value),'editor') :
+      topic === 'pain' ? '' : symbol(value);
+    if (art) button.insertAdjacentHTML('afterbegin',art);
+    button.insertAdjacentHTML('beforeend',tick);
+  }
+  section.illustrated = true;
+}
+
+function illustrateAll(form) {
+  for (const [topic] of groups) illustrate(form,topic);
+}
+
+function choice(day, name, value) {
   const checked = Array.isArray(day[name]) ? day[name].includes(value) : day[name] === value;
   const noPain=name==='pain' && value===0 ? `<span class="noPainLabel">${t('No pain')}</span>` : '';
-  return btn('choose',art+`<span>${name === 'pain' ? number(value) : t(value)}</span>`+noPain+tick,'entryChoice',
+  return btn('choose',`<span>${name === 'pain' ? number(value) : t(value)}</span>`+noPain,'entryChoice',
     `name="${name}" value="${value}" aria-pressed="${checked}"`);
 }
 function heading(name, title, extra = '') {
@@ -155,7 +174,7 @@ function multi(day, name, title, values, none, action, intro) {
   return `<section id="${name}" aria-labelledby="heading-${name}">
     ${heading(name,title,btn(action,icon('check')+t(none),'negativeChoice',`aria-pressed="${day[name]?.length === 0}"`))}
     ${intro}
-    <div class="chips entryMulti">${values.map(v=>choice(day,name,v,symbol(v))).join('')}</div>
+    <div class="chips entryMulti">${values.map(v=>choice(day,name,v)).join('')}</div>
     ${name==='symptoms' ? '<div class="filteredAnswers" hidden></div>' : ''}
   </section>`;
 }
@@ -186,12 +205,12 @@ export function entryView(state, date, field, changeField) {
       ${btn('advanceDay','<span></span>'+icon('arrow'),'advanceDay','hidden')}
       <section id="flow" aria-labelledby="heading-flow">
         ${heading('flow','Flow')}
-        <div class="chips entryFlow">${flows.map(v=>choice(day,'flow',v,drop(v))).join('')}</div>
+        <div class="chips entryFlow">${flows.map(v=>choice(day,'flow',v)).join('')}</div>
         <small>Choose Period for unspecified flow. Spotting won’t start a cycle.</small>
       </section>
       <section id="mood" aria-labelledby="heading-mood">
         ${heading('mood','Mood')}
-        <div class="moods">${moods.map((v,i)=>btn('mood',face(i,'editor')+t(v)+tick,'mood',
+        <div class="moods">${moods.map(v=>btn('mood',t(v),'mood',
           `value="${v}" aria-pressed="${day.mood === v}"`)).join('')}</div>
       </section>
       <section id="pain" aria-labelledby="heading-pain">
@@ -358,6 +377,7 @@ function setHeadings(form,questions) {
 }
 
 function showTopicHistory(form,step) {
+  if (step) illustrate(form,step);
   paintReadings(form);
   const advance = form.querySelector('.advanceDay');
   if (step) form.querySelector('#'+step).append(advance);
@@ -601,6 +621,7 @@ export function entryAction(button, state) {
     if (button.value === 'steps') return showStep(form,step);
     showStep(form,null);
     if (button.value==='simple') return simpleSection(form);
+    illustrateAll(form);
     if (step === 'flow') {
       form.querySelector('.entryContent').scrollTop = 0;
       return;
@@ -795,4 +816,5 @@ export function mountEntry(form, state, blocked, step) {
   const mode=preferredView();
   if (step || mode==='steps') showStep(form,step || 'flow',false);
   else if (mode==='simple') simpleSection(form,null,false);
+  else illustrateAll(form);
 }

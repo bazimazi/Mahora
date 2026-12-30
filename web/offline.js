@@ -1,4 +1,4 @@
-export const version = '0.73.0';
+export const version = '0.74.0';
 const platform =
   location.hostname === 'mahora.local'
     ? 'Windows'

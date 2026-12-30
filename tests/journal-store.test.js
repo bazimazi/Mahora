@@ -142,6 +142,31 @@ test('only an established native journal supports background edits',async()=>{
   assert.equal(journalStore(null).canWriteEdit(),false);
 });
 
+test('a write notification wakes verification but never acknowledges the save',async()=>{
+  const {native,storage}=profile(null);
+  const events=new EventTarget();
+  const store=journalStore(native,()=>storage,events);
+  native.current=previous;
+  assert.equal(store.read(),previous);
+  let queries=0;
+  native.beginReplace=()=>'17';
+  native.writeStatus=id=>{
+    assert.equal(id,'17');
+    return ++queries===1 ? 'pending' : 'changed';
+  };
+  const wake=()=>events.dispatchEvent(new Event('mahora-write-ready'));
+  const result=store.writeEdit(previous,newer);
+  wake();
+  wake();
+  await Promise.resolve();
+  assert.equal(queries,1);
+  wake();
+  assert.equal(await result,false);
+  wake();
+  assert.equal(queries,2);
+  assert.equal(native.current,previous);
+});
+
 test('background edits require a receipt and explicit verification, including after a delay',async()=>{
   const {native,store}=profile(null);
   native.current=previous;

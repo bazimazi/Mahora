@@ -1,4 +1,4 @@
-# Mahora 0.73.0
+# Mahora 0.74.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -331,7 +331,7 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.73.0 Make calendars easier to navigate`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.74.0 Streamline journal edits`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 
@@ -353,7 +353,7 @@ With the local server running, `npm run test:visit-ui` checks the 365-day preset
 
 With the local server running, run `npm run test:cycle` to time opening Insights, selecting a cycle length, opening a full 35-day grid, selecting days and switching measures in an offline browser. This test uses the same Playwright setup as the browser workflows below.
 
-Run `npm run test:android-writer` with the server running for the English and Persian daily and weekly editor checks. A simulated Android writer delays or refuses writes and introduces competing edits. The [release checklist](docs/release-readiness.md) covers verification on the installed APK.
+Run `npm run test:android-writer` with the server running for the English and Persian daily and weekly editor checks. A simulated Android writer delays or refuses writes and introduces competing edits. On Android, a completed background write prompts the app to check its receipt immediately. If that signal is missed, a timer keeps checking. The editor only confirms success after the native writer has read back the file and verified it against the requested contents. The [release checklist](docs/release-readiness.md) covers verification on the installed APK.
 
 Run `npm run test:editor-open` to measure opening a five-year encrypted journal’s daily editor offline in English and Persian. Pass two trusted extracted client folders after `--` to compare releases. The [test](tests/editor-open.js) alternates builds and reports layout counts and timing for the first and next 20 openings in each language.
 

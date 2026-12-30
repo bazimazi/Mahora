@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { blank, add, analyze, setPeriod, validate } from '../web/model.js';
+import { blank, add, analyze, setPeriod, validate, preservesAnalysis } from '../web/model.js';
 import { journalChange, applyRevision, revisionView } from '../web/undo.js';
 import { mergeEdits } from '../web/merge.js';
 import { setLocale } from '../web/language.js';
@@ -19,6 +19,30 @@ const check = (before,after) => {
   assert.deepEqual([before,after],originals);
   return revision;
 };
+
+test('only changes that preserve the date index and cycle inputs can reuse analysis',()=>{
+  const before=journal({flow:'Medium',pain:0});
+  before.days[day(-28)]={flow:'Light'};
+  before.days[day(-7)]={mood:'Low'};
+  for (const [expected,edit] of [
+    [true,j=>{j.days[date].note='Changed';j.days[day(-7)].symptoms=[];}],
+    [true,j=>{j.days[date].pain=5;j.days[day(-7)].mood='Good';}],
+    [false,j=>{delete j.days[day(-7)];}],
+    [false,j=>{j.days[day(-3)]={impact:[]};}],
+    [false,j=>{j.days[date].flow='Spotting';}],
+    [false,j=>{j.days[day(-7)].context='Other change';}],
+    [false,j=>{j.days[date].note='Changed';j.estimates=false;}],
+    [false,j=>{j.usual=31;}],
+    [false,j=>{delete j.days[day(-7)];j.days[day(-6)]={mood:'Low'};}],
+  ]) {
+    const after=structuredClone(before);
+    edit(after);
+    validate(after);
+    assert.equal(preservesAnalysis(before,after,journalChange(before,after)),expected);
+    if (expected) assert.deepEqual(analyze(after,date),analyze(before,date));
+  }
+  assert.equal(preservesAnalysis(before,before,undefined),false);
+});
 
 test('a removed period restores each measured intensity and leaves daily details in place',()=>{
   const before = blank();

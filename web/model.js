@@ -101,10 +101,15 @@ export function validate(data) {
     data.days.constructor !== Object
   )
     fail();
-  for (const [key, day] of Object.entries(data.days)) {
-    if (!valid(key) || !day || day.constructor !== Object || !Object.keys(day).length) fail();
-    for (const [field, value] of Object.entries(day)) {
-      if (!Object.hasOwn(fieldChecks, field) || !fieldChecks[field](value)) fail();
+  // Validate every date and field without allocating a pair for each
+  // observation in a multi-year journal.
+  for (const key of Object.keys(data.days)) {
+    const day = data.days[key];
+    if (!valid(key) || !day || day.constructor !== Object) fail();
+    const names = Object.keys(day);
+    if (!names.length) fail();
+    for (const field of names) {
+      if (!Object.hasOwn(fieldChecks, field) || !fieldChecks[field](day[field])) fail();
     }
   }
   return data;
@@ -153,6 +158,15 @@ export function estimateAtStart(start, lengths, usual = 0) {
   const low = Math.min(center - 3, recent[0] ?? center);
   const high = Math.max(center + 3, recent.at(-1) ?? center);
   return { median, window: { from: add(start, low), to: add(start, high), center, count } };
+}
+
+// The analysis contains dates, cycle boundaries and estimates, never
+// answers from a day. Only reuse it for a diff against the displayed
+// journal on the same local date. A new or removed entry changes its index.
+export function preservesAnalysis(before, after, revision) {
+  return !!revision && before.usual === after.usual && before.estimates === after.estimates &&
+    revision.changes.every(({date,field}) => date && field !== 'flow' && field !== 'context' &&
+      Object.hasOwn(before.days,date) && Object.hasOwn(after.days,date));
 }
 
 export function analyze(data, today) {

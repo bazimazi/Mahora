@@ -15,7 +15,12 @@ public final class JournalStore {
     private long sequence;
     private String ticket;
     private String outcome;
-    public JournalStore(Context context) {
+    private final Runnable completed;
+
+    public JournalStore(Context context) { this(context, null); }
+
+    JournalStore(Context context, Runnable completed) {
+        this.completed = completed;
         journal = new AtomicFile(new File(context.getNoBackupFilesDir(), "journal-v1"));
     }
 
@@ -70,6 +75,9 @@ public final class JournalStore {
                     result = replace(expected, next);
                 } finally {
                     synchronized (JournalStore.this) { outcome = result; }
+                    // Wake the UI only after publishing the verified receipt.
+                    // Never call the host while holding the file or result lock.
+                    if (completed != null) completed.run();
                 }
             }, "Mahora journal writer").start();
         } catch (RuntimeException e) {

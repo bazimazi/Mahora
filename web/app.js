@@ -7,6 +7,7 @@ import { mountWeek, weekAction, weekBack, reviewWeek, applyWeek } from './week-c
 import {
   add,
   analyze,
+  preservesAnalysis,
   blank,
   contexts,
   editJournal,
@@ -923,6 +924,8 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   const previous = dialog.open ? dialog.querySelector('form') : null;
   const draft = resolution?.draft || { next, message, nextSecret, previous, operation, openDate };
   const stale = 'Another window has made changes. Reload before editing.';
+  const displayedDay = today;
+  let reuseAnalysis = false;
   const backgroundEdit = draft.operation === 'edit' && previous?.inert &&
     ['entry','weekCheckin'].includes(previous.id) && next && snapshot &&
     !incoming && !resolution && recordsStore.canWriteEdit();
@@ -988,6 +991,8 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     // Saving an unchanged form should not lose a real, recoverable edit.
     if (draft.operation === 'reverse' && revision) revision = {...revision, redo:!revision.redo};
     else if (change || draft.operation !== 'edit' || raw !== snapshot) revision = change;
+    reuseAnalysis = source === data && raw === snapshot && !resolution && !incoming &&
+      preservesAnalysis(source,next,change);
     snapshot = value;
     incoming = false;
     return true;
@@ -1048,7 +1053,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   dialog.innerHTML = '';
   const updatedHome = draft.previous?.id==='todaySetup' && page==='Today';
   if (updatedHome && $('details.quick')) $('details.quick').open=false;
-  render();
+  render(reuseAnalysis && today === displayedDay);
   if (!next) {
     try { await reminders.save('',false); } catch { incompleteErase = true; }
     syncReminderBell(true);

@@ -1,6 +1,48 @@
-# Mahora 0.73.0 verification
+# Mahora 0.74.0 verification
 
 Tested 30 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Journal edits · 0.74.0
+
+The Simple editor starts with all the actual answers and controls. It adds the artwork for a topic the first time that topic appears. All sections adds any remaining icons. At 390 × 844, the initial editor contained 370 elements in English and 380 in Persian, down from 634 and 644 respectively. The [browser comparison](../tests/editor-open.js) checked saved pain zero, the synthetic note, duplicate checkmarks and missing choices after switching modes.
+
+A separate visual comparison used a synthetic encrypted journal with a period, mood, zero pain, a symptom, an activity and a note. The first English screenshot captured a transient touch highlight over the month control. After allowing that highlight to fade, all 18 screenshots were byte-identical across the two releases. The comparison covered Simple, the six individual topics, All sections and Step by step in both languages.
+
+### Save behavior
+
+Edits still validate every date and field. Validation and undo now allocate fewer temporary arrays. For an edit to existing days with unchanged flow, cycle context, usual length and estimate settings, the app can reuse the current date index and cycle calculation. Creating or removing a day, changing a cycle input, merging another window’s data or rolling over the date requires a fresh calculation. The [model checks](../tests/undo.test.js) compare eligible results with a complete recalculation.
+
+After Android verifies a background write, it signals the WebView without including any data or receipt. The editor then checks the result for its own ticket. A timer covers missed notifications and older hosts. The [writer tests](../tests/journal-store.test.js) check that duplicated or premature notifications cannot confirm a pending or conflicting write. The matching [browser exercise](../tests/android-writer-browser.js) covered delayed and failed writes, locking, retries, disjoint edits and conflict review in both languages.
+
+The Node 24.18.0 [edit benchmark](../tests/edit-performance.js) measured 60 edits to a 1,825-day journal after ten warm-ups. Median CPU time for copying, editing, validation, serialization and computing undo changed from 2.08 to 1.86 ms. The p95 changed from 2.87 to 2.46 ms. This excludes encryption, storage and UI work.
+
+### Device measurements
+
+Each [native run](../tests/android/assets/history.js) opened Calendar, returned to Today, opened the editor and saved a note 20 times. It expanded the month, locked and reopened the journal, then compared all 1,825 days. The harness measured preparation up to the encryption call, encryption itself, the remaining work through storage verification, and the interval from closing the editor through two animation frames. The intervals include scheduling delays. Percentiles are independent and cannot be summed.
+
+The Android 16 emulator used a 1080 × 2280 display at 440 dpi. The first four runs used the earlier APK first. After reboot, upgrade and recovery tests, the last pair reversed that order. Host load, boot activity and scheduling varied. Times below are milliseconds, listed in run order. The gap column is the p95 of each save’s longest interval between animation callbacks.
+
+| Android build | Editor p95 | Preparation p95 | Encryption p95 | Persistence p95 | Finish p95 | Whole save p95 | Longest save | Gap p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.73.0 | 582 | 608 | 89 | 408 | 680 | 1,400 | 1,967 | 552 |
+| 0.73.0 | 341 | 561 | 68 | 251 | 624 | 1,019 | 2,411 | 441 |
+| 0.74.0 | 242 | 297 | 50 | 162 | 291 | 1,158 | 2,011 | 612 |
+| 0.74.0 | 303 | 307 | 40 | 167 | 480 | 742 | 2,268 | 559 |
+| 0.74.0 | 127 | 175 | 23 | 119 | 215 | 365 | 2,124 | 221 |
+| 0.73.0 | 157 | 198 | 37 | 113 | 185 | 461 | 2,145 | 245 |
+
+All 60 saves in the three 0.74.0 runs produced a completion event and passed readback. The last pair had similar launch times of 3,781 and 3,884 ms. In that pair 0.74.0 had lower editor and save p95, although its persistence and finish p95 were slightly higher. The longest preparation intervals were 1,999 and 2,055 ms. Both builds still had individual saves above two seconds. The first four runs also showed substantial variation in pauses between frames. Isolating time waiting for the writer lock from main-thread delays on real devices remains a priority. The samples cannot establish a typical speedup on phones.
+
+After the emulator shut down, Windows WebView2 opened the editor in 34 ms at p95 in both languages. Whole-save p95 was 52 ms in English and 50 ms in Persian. All 20 edits per language matched after locking and reopening. In Chrome, [50 offline edit cycles](../tests/endurance.js) per language passed with save-to-close p95 of 88 and 86 ms respectively.
+
+In a separate Chrome comparison, the editor opened 21 times per language and version. The first opening was measured separately. For repeat openings, the p95 time spent in the opening handler fell from 4.0 to 3.8 ms in English and from 6.4 to 4.2 ms in Persian. The time through two animation frames stayed close to 30–31 ms at p95. Deferring the artwork moved some work to opening All sections. Its p95 rose from 3.7 to 4.8 ms in English and from 4.6 to 5.0 ms in Persian. Opening Symptoms took at most 2.5 ms at p95 in the new build.
+
+### Regression and recovery checks
+
+- All 263 Node tests, 55 Edge workflows and 658 Chrome layout checks passed. The keyboard and forced-color journeys covered English and Persian. The bilingual moderator kit passed the 11 synthetic task and scoring checks. These exercises do not measure first-time participant success.
+- Windows WebView2, web and Android upgraded from 0.73.0. Android retained the encrypted journal across a reboot, scheduled a wakeup before launch and delivered the reminder. Tokyo and Tehran both kept the reminder at 19:37 local time. With TalkBack enabled, eight passphrase edits were masked. Both languages passed label and focus checks.
+- Android persisted an edit through a blocked write, screen cover and lock. Separate processes checked interrupted writes, overlapping requests, stale tickets and retry. A 12,582,928-byte replacement failed with 4,173,824 bytes available on the disposable emulator. The original survived and the retry was verified after space was released.
+- WebView2 passed file selection, cancellation, quota exhaustion, encrypted recovery and retry. A backup went from Windows through offline web, the Android system picker and another offline web profile. All records and settings matched. The local host check covered the root and 60 assets. Distribution checks verified all 60 client files across the three builds, 334 Windows files, Android version code 75, permissions and development signatures. The [release checklist](release-readiness.md) describes the remaining physical-device and independent reviews.
 
 ## Calendar accessibility · 0.73.0
 

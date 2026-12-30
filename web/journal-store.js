@@ -2,7 +2,7 @@ export const journalKey = 'mahora-v1';
 const stale = 'Another window has made changes. Reload before editing.';
 const unavailable = () => new DOMException('Journal storage unavailable', 'NotReadableError');
 
-export function journalStore(native, storage = () => localStorage) {
+export function journalStore(native, storage = () => localStorage, events = globalThis.window) {
   let issue = null;
   let nativeReady = false;
   function nativeValue() {
@@ -77,7 +77,17 @@ export function journalStore(native, storage = () => localStorage) {
     // might still be syncing, even after the screen has been covered.
     let delay = 12;
     for (;;) {
-      await new Promise(resolve => setTimeout(resolve, delay));
+      // A completion event is only a wake-up hint. Lost, stale or duplicate
+      // notifications cannot replace verification of this exact ticket.
+      await new Promise(resolve => {
+        const wake = () => {
+          clearTimeout(timer);
+          events?.removeEventListener('mahora-write-ready',wake);
+          resolve();
+        };
+        const timer = setTimeout(wake,delay);
+        events?.addEventListener('mahora-write-ready',wake);
+      });
       const status = native.writeStatus(ticket);
       if (status === 'ok') return true;
       if (status === 'changed') return false;

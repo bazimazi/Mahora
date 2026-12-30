@@ -50,7 +50,9 @@
       click('#unlock .primary');
     }
     const result={unlockMs:await time(unlock,'header [data-do=lock]')};
-    const metrics={calendar:[],today:[],todayWork:[],editor:[],editorWork:[],save:[],saveGap:[]};
+    let writeNotices=0;
+    window.addEventListener('mahora-write-ready',()=>writeNotices++);
+    const metrics={calendar:[],today:[],todayWork:[],editor:[],editorWork:[],save:[],saveGap:[],prepare:[],encrypt:[],persist:[],finish:[]};
     for(let i=0;i<20;i++){
       step='opening calendar';
       metrics.calendar.push(await time(()=>click('nav [value=Calendar]'),'.monthGrid .selected'));
@@ -80,6 +82,21 @@
       step='saving encrypted journal';
       // Include the longest delay between animation callbacks during each
       // save. Storage can finish slowly while the screen remains responsive.
+      // Test profile only. Record boundaries without capturing the key,
+      // plaintext or ciphertext, and leave the packaged app untouched.
+      const subtle=crypto.subtle, dialog=q('body > dialog');
+      const encrypt=subtle.encrypt, close=dialog.close;
+      let started, encrypting, encrypted, closing;
+      subtle.encrypt=async function(...args){
+        encrypting=performance.now();
+        const value=await encrypt.apply(this,args);
+        encrypted=performance.now();
+        return value;
+      };
+      dialog.close=function(...args){
+        closing=performance.now();
+        return close.apply(this,args);
+      };
       let last=performance.now(), gap=0, pending;
       function sample(){
         const now=performance.now();
@@ -89,8 +106,18 @@
       }
       pending=requestAnimationFrame(sample);
       try {
+        started=performance.now();
         metrics.save.push(await time(()=>click('#entry .end .primary'),'body > dialog:not([open])'));
-      } finally { cancelAnimationFrame(pending); }
+        if(!(started<=encrypting && encrypting<=encrypted && encrypted<=closing))throw Error();
+        metrics.prepare.push(Math.round(encrypting-started));
+        metrics.encrypt.push(Math.round(encrypted-encrypting));
+        metrics.persist.push(Math.round(closing-encrypted));
+        metrics.finish.push(Math.round(performance.now()-closing));
+      } finally {
+        cancelAnimationFrame(pending);
+        delete subtle.encrypt;
+        delete dialog.close;
+      }
       metrics.saveGap.push(Math.round(gap));
       if(q('#entry')||read().includes(note))throw Error();
     }
@@ -113,6 +140,7 @@
       if(!actual || Object.keys(actual).length!==Object.keys(day).length ||
         Object.keys(day).some(name=>actual[name]!==day[name]))throw Error();
     }
+    result.writeNotices=writeNotices;
     result.firstEditorMs=metrics.editor[0];
     result.firstEditorWorkMs=metrics.editorWork[0];
     result.repeatEditorMaxMs=Math.max(...metrics.editor.slice(1));

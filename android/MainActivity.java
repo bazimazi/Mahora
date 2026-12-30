@@ -163,6 +163,13 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void journalReady() {
+        runOnUiThread(() -> {
+            if (!isDestroyed() && !isFinishing() && HOME.equals(web.getUrl()))
+                web.evaluateJavascript("window.dispatchEvent(new Event('mahora-write-ready'))", null);
+        });
+    }
+
     private void permissionResult() {
         if(HOME.equals(web.getUrl())) web.evaluateJavascript("window.dispatchEvent(new Event('mahora-permission'))",null);
     }
@@ -203,7 +210,7 @@ public final class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Files(), "MahoraFiles");
-        web.addJavascriptInterface(new JournalStore(this), "MahoraJournal");
+        web.addJavascriptInterface(new JournalStore(this, this::journalReady), "MahoraJournal");
         web.addJavascriptInterface(new Navigation(), "MahoraNavigation");
         web.addJavascriptInterface(new ReminderBridge(), "MahoraReminders");
         if (Build.VERSION.SDK_INT >= 30) {

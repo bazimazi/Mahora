@@ -60,9 +60,35 @@ try {
           if (!form.matches('.simpleEntry.picking') || form.elements.note.value!=='Synthetic 0' ||
               form.querySelector('[name=pain][aria-pressed=true]')?.value!=='0') throw Error('Wrong initial view or day');
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-          return {work,elapsed:performance.now()-start,options:form.querySelectorAll('.dateParts option').length};
+          return {work,elapsed:performance.now()-start,nodes:form.querySelectorAll('*').length,options:form.querySelectorAll('.dateParts option').length};
         });
-        samples.push({...sample,layouts:(await layouts())-before});
+        const layoutCount = (await layouts())-before;
+        const topics = await page.evaluate(async ()=>{
+          const form = document.querySelector('#entry');
+          const frame = ()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          // Measure where the deferred work moved. Keep this separate
+          // from the initial layout count and time to the topic list.
+          const start = performance.now();
+          form.querySelector('.entryNav [value=symptoms]').click();
+          const symptoms = performance.now()-start;
+          await frame();
+          if (!form.querySelector('#symptoms').getClientRects().length ||
+              form.querySelectorAll('#symptoms .entryChoice > svg').length!==16)
+            throw Error('Missing symptom options');
+          form.querySelector('.pickAgain').click();
+          await frame();
+          const allStart = performance.now();
+          form.querySelector('.entryModes [value=all]').click();
+          const all = performance.now()-allStart;
+          await frame();
+          if (form.querySelectorAll('.entryTick').length!==form.querySelectorAll('.entryChoice,.mood').length ||
+              form.querySelectorAll('.entryFlow .entryDrop').length!==6 ||
+              form.querySelectorAll('#mood .face').length!==5 || form.elements.note.value!=='Synthetic 0')
+            throw Error('Missing or duplicated controls after switching views');
+          localStorage.removeItem('mahora-entry-view');
+          return {symptoms,all};
+        });
+        samples.push({...sample,...topics,layouts:layoutCount});
         await page.evaluate(async ()=>{
           document.querySelector('#entry .modalhead button').click();
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -79,8 +105,8 @@ try {
         return {first:+first[key].toFixed(1),median:+((values[9]+values[10])/2).toFixed(1),
           p95:+values[18].toFixed(1),max:+values[19].toFixed(1)};
       };
-      console.log(JSON.stringify({path,language,options:first.options,layouts:summary('layouts'),
-        handlerMs:summary('work'),throughTwoFramesMs:summary('elapsed')}));
+      console.log(JSON.stringify({path,language,nodes:first.nodes,options:first.options,layouts:summary('layouts'),
+        handlerMs:summary('work'),throughTwoFramesMs:summary('elapsed'),symptomsMs:summary('symptoms'),allMs:summary('all')}));
       await page.close();
     }
   }
