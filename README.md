@@ -1,4 +1,4 @@
-# Mahora 0.75.0
+# Mahora 0.76.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -331,11 +331,11 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.75.0 Avoid duplicate Android locking`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.76.0 Simplify full-screen rendering`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 ### Cleaning local builds
 
-The preview reads `web/` directly. The Windows test host and the app share a pinned WebView2 dependency and can build without an old publish directory. For example, `dotnet run --project tests/windows -c Release -- --history web` runs the isolated history check on the current client.
+The preview reads `web/` directly. The Windows history, upgrade, picker and smoke checks remove their own temporary WebView2 profiles during normal shutdown. The transfer check keeps a separate encrypted test export for the next platform. The Windows test host and the app share a pinned WebView2 dependency and can build without an old publish directory. For example, `dotnet run --project tests/windows -c Release -- --history web` runs the isolated history check on the current client.
 
 Keep `artifacts/android/debug.jks` private. Deleting it would produce a different signing identity on the next Android build and block upgrades of existing test installs. Keep any published packages or exact previous builds needed for comparisons. After stopping test processes and retiring disposable emulators, old generated screenshots, logs, extracted archives and intermediate builds can be removed.
 

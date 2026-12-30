@@ -515,7 +515,8 @@ dialog:has(> #period) {
   #period .end .primary { flex: 1; }
 }
 @media (max-width: 500px) {
-  dialog:has(> #period) { max-height: 100dvh; border-radius: 0; }
+  dialog:has(> #period) { max-height: 100dvh; border-radius: 0; box-shadow: none; }
+  dialog:has(> #period)::backdrop { background: var(--paper); backdrop-filter: none; }
   #period { height: 100dvh; }
   #period .body { flex: 1; align-content: start; }
   #period .end { padding-bottom: max(10px,env(safe-area-inset-bottom)); }
@@ -664,7 +665,8 @@ dialog:has(> #flowDays) { width: min(96%,560px); max-height: 96dvh; }
   .amountDay button:hover, .flowDaysOpen:hover { border-color: var(--wine); }
 }
 @media (max-width:520px) {
-  dialog:has(> #flowDays) { width: 100%; max-height: 100dvh; border-radius: 0; }
+  dialog:has(> #flowDays) { width: 100%; max-height: 100dvh; border-radius: 0; box-shadow: none; }
+  dialog:has(> #flowDays)::backdrop { background: var(--paper); backdrop-filter: none; }
   #flowDays { height: 100dvh; }
   #flowDays .body { flex: 1; padding-inline: 16px; }
   #flowDays :is(.modalhead,.end) { padding: 10px 16px; }
@@ -1228,7 +1230,9 @@ dialog:has(> #entry) {
     width: 100%;
     margin: 0;
     padding: 0;
+    box-shadow: none;
   }
+  dialog:has(> #entry)::backdrop { background: var(--paper); backdrop-filter: none; }
   #entry { height: 100%; max-height: 100%; }
   #entry .body { display: block; overflow-y: auto; scroll-padding-top: 67px; }
   #entry .modalhead { padding: max(4px,env(safe-area-inset-top)) 14px 4px 17px; gap: 10px; }
@@ -1669,7 +1673,8 @@ dialog:has(> #checkEntry) { width: min(96%, 548px); max-height: 94dvh; }
   .reviewEntryButton:hover span { text-decoration: underline; }
 }
 @media (max-width:590px) {
-  dialog:has(> #checkEntry) { margin: 0; width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  dialog:has(> #checkEntry) { margin: 0; width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; box-shadow: none; }
+  dialog:has(> #checkEntry)::backdrop { background: var(--paper); backdrop-filter: none; }
   #checkEntry { height: 100%; max-height: 100%; }
   #checkEntry .body { flex: 1; padding: 10px 16px 14px; }
   #checkEntry .modalhead { padding-block: 7px; }
@@ -1811,7 +1816,8 @@ dialog:has(> #pastAnswers) { width: min(96%,540px); max-height: 96dvh; }
   .pastOpen { margin-top: 4px; }
 }
 @media (max-width:520px) {
-  dialog:has(> #pastAnswers) { width: 100%; max-height: 100dvh; border-radius: 0; }
+  dialog:has(> #pastAnswers) { width: 100%; max-height: 100dvh; border-radius: 0; box-shadow: none; }
+  dialog:has(> #pastAnswers)::backdrop { background: var(--paper); backdrop-filter: none; }
   #pastAnswers { height: 100dvh; }
   #pastAnswers .body { flex: 1; align-content: start; padding: 14px 16px; }
   #pastAnswers :is(.modalhead,.end) { padding: 10px 16px; }
@@ -3441,7 +3447,8 @@ dialog:has(> #todaySetup) { width:min(96%,510px); }
   .dashboard .checkin:not(:has(.moods)) .todayLink { min-height:62px; }
 }
 @media(max-width:520px) {
-  dialog:has(> #todaySetup) { width:100%; max-height:100dvh; border-radius:0; }
+  dialog:has(> #todaySetup) { width:100%; max-height:100dvh; border-radius:0; box-shadow: none; }
+  dialog:has(> #todaySetup)::backdrop { background: var(--paper); backdrop-filter: none; }
   #todaySetup { height:100dvh; }
   #todaySetup .body { flex:1; align-content:start; padding:16px; gap:12px; }
   #todaySetup .modalhead,#todaySetup .end { padding:10px 16px; }
@@ -3608,7 +3615,8 @@ dialog:has(> #topicHistory) { width:min(96%,510px); max-height:96dvh; }
 #topicHistory .reuseBack { min-height:46px; }
 @media(hover:hover) { .reuseAnswer:enabled:hover { border-color:#b45673; background:#fff8fa; } }
 @media(max-width:480px) {
-  dialog:has(> #topicHistory) { width:100%; max-height:100dvh; border-radius:0; }
+  dialog:has(> #topicHistory) { width:100%; max-height:100dvh; border-radius:0; box-shadow: none; }
+  dialog:has(> #topicHistory)::backdrop { background: var(--paper); backdrop-filter: none; }
   #topicHistory { height:100dvh; }
   #topicHistory .body { padding:16px; }
   .reuseAnswer { gap:8px; padding:10px; }

@@ -67,7 +67,19 @@ async function inspectLayout() {
     if(r.top<0 || r.bottom>innerHeight+1 || !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
       overflow.push('Hidden recovery action or status');
   }
-  return {issues,overflow,small};
+  // A full-screen editor can hide the page with a solid backdrop. Never
+  // substitute that backdrop behind a smaller sheet or the screen cover.
+  const surfaces=[];
+  if(base.matches('dialog[open]:not(#screenCover)')) {
+    const rect=base.getBoundingClientRect();
+    const sheet=getComputedStyle(base), backdrop=getComputedStyle(base,'::backdrop');
+    const full=rect.width===innerWidth && rect.height===innerHeight && sheet.borderRadius==='0px';
+    if(full && (backdrop.backdropFilter!=='none' || sheet.boxShadow!=='none'))
+      surfaces.push('Full-screen editor still renders effects behind it');
+    if(!full && backdrop.backdropFilter==='none')
+      surfaces.push('Smaller dialog lost its dimmed, blurred backdrop');
+  }
+  return {issues,overflow,small,surfaces};
 }
 
 try {

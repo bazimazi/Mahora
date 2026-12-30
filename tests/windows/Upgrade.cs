@@ -11,7 +11,6 @@ internal static class Upgrade
         using var timeout = new System.Threading.Timer(_ => Environment.Exit(3), null, 180000, Timeout.Infinite);
         ApplicationConfiguration.Initialize();
         using var owner = new Form { ShowInTaskbar = false, Opacity = 0, ClientSize = new Size(960,800) };
-        var profile = Directory.CreateTempSubdirectory("MahoraUpgrade-");
         int code = 1;
         owner.Shown += async (_,_) => {
             try
@@ -24,8 +23,11 @@ internal static class Upgrade
                 var previous = VersionOf(args[1]);
                 var current = VersionOf(args[2]);
                 if (Version.Parse(previous) >= Version.Parse(current)) throw new IOException("Expected newer second archive");
-                var original = await Exercise(owner, profile.FullName, args[1], previous, null);
-                await Exercise(owner, profile.FullName, args[2], current, original);
+                await using (var profile = new TestProfile())
+                {
+                    var original = await Exercise(owner, profile.FullName, args[1], previous, null);
+                    await Exercise(owner, profile.FullName, args[2], current, original);
+                }
                 Console.Error.WriteLine($"PASS WebView2 upgrade {previous} to {current}, encrypted record, unlock, reminder and edit");
                 code = 0;
             }

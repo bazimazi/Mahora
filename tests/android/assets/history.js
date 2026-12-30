@@ -52,7 +52,8 @@
     const result={unlockMs:await time(unlock,'header [data-do=lock]')};
     let writeNotices=0, lockRequests=0;
     window.addEventListener('mahora-write-ready',()=>writeNotices++);
-    const metrics={calendar:[],today:[],todayWork:[],editor:[],editorWork:[],save:[],saveGap:[],dispatch:[],lockWait:[],verified:[],prepare:[],encrypt:[],persist:[],finish:[]};
+    const metrics={calendar:[],today:[],todayWork:[],editor:[],editorWork:[],save:[],saveGap:[],dispatch:[],lockWait:[],verified:[],prepare:[],encrypt:[],persist:[],finish:[],
+      close:[],refresh:[],frameWait:[],frameTwo:[],frameThree:[]};
     for(let i=0;i<20;i++){
       step='opening calendar';
       metrics.calendar.push(await time(()=>click('nav [value=Calendar]'),'.monthGrid .selected'));
@@ -104,13 +105,22 @@
         encrypted=performance.now();
         return value;
       };
+      let closed, refreshed;
+      const afterClose=[];
       dialog.close=function(...args){
         closing=performance.now();
-        return close.apply(this,args);
+        const result=close.apply(this,args);
+        closed=performance.now();
+        // commit() rebuilds the page synchronously after close. Sample its
+        // return to the microtask queue separately from the next three
+        // animation callbacks. None of these timestamps proves a paint.
+        queueMicrotask(()=>{refreshed=performance.now();});
+        return result;
       };
       let last=performance.now(), gap=0, pending;
       function sample(){
         const now=performance.now();
+        if(refreshed!==undefined && afterClose.length<3)afterClose.push(now);
         gap=Math.max(gap,now-last);
         last=now;
         pending=requestAnimationFrame(sample);
@@ -133,6 +143,12 @@
         metrics.encrypt.push(Math.round(encrypted-encrypting));
         metrics.persist.push(Math.round(closing-encrypted));
         metrics.finish.push(Math.round(performance.now()-closing));
+        if(afterClose.length!==3)throw Error('Missing frame sample');
+        metrics.close.push(Math.round(closed-closing));
+        metrics.refresh.push(Math.round(refreshed-closed));
+        metrics.frameWait.push(Math.round(afterClose[0]-refreshed));
+        metrics.frameTwo.push(Math.round(afterClose[1]-afterClose[0]));
+        metrics.frameThree.push(Math.round(afterClose[2]-afterClose[1]));
       } finally {
         cancelAnimationFrame(pending);
         if(locks)delete locks.request;
@@ -165,6 +181,8 @@
     result.lockRequests=lockRequests;
     const slowest=metrics.save.indexOf(Math.max(...metrics.save));
     result.slowestEdit=slowest+1;
+    for(const key of ['close','refresh','frameWait','frameTwo','frameThree'])
+      result['first'+key[0].toUpperCase()+key.slice(1)+'Ms']=metrics[key][0];
     result.firstSaveMs=metrics.save[0];
     result.firstVerifiedMs=metrics.verified[0];
     for(const key of ['dispatch','lockWait','prepare','verified','finish','saveGap'])

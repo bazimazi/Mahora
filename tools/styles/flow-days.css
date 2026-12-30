@@ -116,7 +116,8 @@ dialog:has(> #flowDays) { width: min(96%,560px); max-height: 96dvh; }
   .amountDay button:hover, .flowDaysOpen:hover { border-color: var(--wine); }
 }
 @media (max-width:520px) {
-  dialog:has(> #flowDays) { width: 100%; max-height: 100dvh; border-radius: 0; }
+  dialog:has(> #flowDays) { width: 100%; max-height: 100dvh; border-radius: 0; box-shadow: none; }
+  dialog:has(> #flowDays)::backdrop { background: var(--paper); backdrop-filter: none; }
   #flowDays { height: 100dvh; }
   #flowDays .body { flex: 1; padding-inline: 16px; }
   #flowDays :is(.modalhead,.end) { padding: 10px 16px; }

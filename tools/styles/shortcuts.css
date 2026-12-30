@@ -63,7 +63,8 @@ dialog:has(> #todaySetup) { width:min(96%,510px); }
   .dashboard .checkin:not(:has(.moods)) .todayLink { min-height:62px; }
 }
 @media(max-width:520px) {
-  dialog:has(> #todaySetup) { width:100%; max-height:100dvh; border-radius:0; }
+  dialog:has(> #todaySetup) { width:100%; max-height:100dvh; border-radius:0; box-shadow: none; }
+  dialog:has(> #todaySetup)::backdrop { background: var(--paper); backdrop-filter: none; }
   #todaySetup { height:100dvh; }
   #todaySetup .body { flex:1; align-content:start; padding:16px; gap:12px; }
   #todaySetup .modalhead,#todaySetup .end { padding:10px 16px; }

@@ -1,6 +1,40 @@
-# Mahora 0.75.0 verification
+# Mahora 0.76.0 verification
 
 Tested 30 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Full-screen editors · 0.76.0
+
+At phone widths, the daily editor, entry review, period dates, daily flow, past answers, shortcut settings and topic history can fill the viewport. In those layouts an opaque backdrop replaces the blur and the outer shadow is disabled. Smaller dialogs retain their existing blurred backdrop. The privacy cover retains its separate opaque background.
+
+A separate breakpoint check used all seven form IDs at their full-screen width and one CSS pixel above that width. The 28 English and Persian cases confirmed full viewport coverage without blur or shadow at the boundary, and a 4 px blur above it. The [layout suite](../tests/layout-browser.js) now checks the open dialog’s bounds and computed effects in addition to the existing accessibility, sizing and overflow checks. All 658 Chrome layouts passed across seven viewport sizes and two languages. In a separate 390 × 844 comparison, English and Persian screenshots of Simple, All sections and Today after saving were byte-identical between 0.75.0 and 0.76.0. The first comparison caught a transient tap highlight on the English month button. The repeat allowed 950 ms for the highlight to fade on both builds.
+
+### First save timing
+
+The [native history exercise](../tests/android/assets/history.js) times dialog close, synchronous page refresh through the next microtask, and three intervals between refresh and subsequent animation callbacks. The first callback observes the closed dialog. Two further callbacks finish the original measurement. These intervals include scheduling delays and cannot establish when pixels reached the display. They are collected only by the synthetic test host.
+
+The Android 16 emulator used software graphics at 1080 × 2340 and 440 dpi. Each run saved 20 notes, locked and reopened the journal and compared all 1,825 days. The table shows the five release comparisons in run order. All values are milliseconds. Verify measures time from clicking Save to the start of closing the editor. The next five columns show successive intervals of that first save, rounded independently. The final column is the p95 over all 20 saves.
+
+| Build | Verify | Close | Refresh | Frame 1 | Frame 2 | Frame 3 | First save | Save p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.76.0 | 181 | 7 | 20 | 100 | 250 | 179 | 737 | 623 |
+| 0.75.0 | 409 | 7 | 27 | 508 | 215 | 937 | 2,102 | 475 |
+| 0.76.0 | 103 | 8 | 23 | 348 | 621 | 977 | 2,081 | 1,603 |
+| 0.75.0 | 144 | 5 | 15 | 1,167 | 481 | 750 | 2,562 | 754 |
+| 0.76.0 | 160 | 5 | 13 | 279 | 415 | 1,743 | 2,615 | 898 |
+
+The first save was the slowest in every run. Dialog close and synchronous refresh together took 18–34 ms. Most elapsed time followed that work. Host load varied substantially, with launch-to-controls times from 3,237 to 11,106 ms. Browser checks overlapped some of the first three runs. In the last pair, run without those checks, the newer build took 53 ms longer on the first save. Removing the hidden effects did not reliably reduce total save time. Physical-device frame traces remain necessary before attributing the pause to a specific rendering or scheduling cause.
+
+### Regression checks
+
+The [Chrome editor comparison](../tests/editor-open.js) exercised 21 openings per language per release with 1,825 encrypted days. Repeat opening through two animation frames measured 29.7 and 29.9 ms at p95 for 0.75.0 in English and Persian respectively, and 29.9 and 29.6 ms for 0.76.0. The test verified the saved zero pain value, 16 symptom icons and the note when switching modes. Windows WebView2 finished 20 edits in each language, then locked and compared every day. The two Windows runs measured first refresh at 2–5 ms.
+
+The Windows history, upgrade, picker and packaged smoke tests now use a [temporary profile](../windows/TestProfile.cs) that owns only the directory it created. Cleanup checks used an isolated temporary root. The first transfer rehearsal caught a WebView2 lock still held during teardown. The smoke host now waits for the browser process to exit before closing its message loop. Both the smoke and transfer paths passed on the final executable. The transfer kept its encrypted export separate from the profile. Offline web restored and re-exported that file. No cleanup targets a user's regular profile or searches for old test folders. Forced termination can still leave temporary files.
+
+Edge passed the encrypted offline upgrade, daily entry, saved readings, dates across Nowruz and leap day, period edits, flow corrections, topic history, shortcut settings, privacy cover, keyboard, forced colors and hosting checks. The Windows upgrade retained the encrypted record and reminder. Picker cancellation, file selection, quota exhaustion, recovery and retry passed. Android instrumentation verified the daily and weekly journal, Persian date picker, cover and lock during a blocked save, undo and redo, selective import and erasure.
+
+The Android upgrade preserved the encrypted journal and the reminder schedule across process restart and reboot. The first reboot check stopped at the system file picker when an Android System UI timeout prompt covered it. A retry initially stalled behind the old picker. After cancelling that picker and restarting the test runner on the same upgraded profile, the reboot check passed, including export cancellation, retry, verified readback and opening the backup. Android delivered the Persian reminder with secret visibility.
+
+All 263 Node tests passed. The local host check verified the root plus 60 web files. Distribution checks verified 60 client files across the three builds, 334 files in the Windows ZIP, Android version code 77, permissions and development signatures. See the [release checklist](release-readiness.md) for physical-device testing and independent review requirements.
 
 ## Android journal saves · 0.75.0
 

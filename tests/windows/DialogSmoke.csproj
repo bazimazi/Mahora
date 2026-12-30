@@ -10,5 +10,6 @@
   <ItemGroup>
     <None Include="../android/assets/history.js" Link="history.js" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../windows/FileExport.cs" Link="FileExport.cs" />
+    <Compile Include="../../windows/TestProfile.cs" Link="TestProfile.cs" />
   </ItemGroup>
 </Project>

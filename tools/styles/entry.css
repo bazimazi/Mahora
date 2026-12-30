@@ -536,7 +536,9 @@ dialog:has(> #entry) {
     width: 100%;
     margin: 0;
     padding: 0;
+    box-shadow: none;
   }
+  dialog:has(> #entry)::backdrop { background: var(--paper); backdrop-filter: none; }
   #entry { height: 100%; max-height: 100%; }
   #entry .body { display: block; overflow-y: auto; scroll-padding-top: 67px; }
   #entry .modalhead { padding: max(4px,env(safe-area-inset-top)) 14px 4px 17px; gap: 10px; }
@@ -977,7 +979,8 @@ dialog:has(> #checkEntry) { width: min(96%, 548px); max-height: 94dvh; }
   .reviewEntryButton:hover span { text-decoration: underline; }
 }
 @media (max-width:590px) {
-  dialog:has(> #checkEntry) { margin: 0; width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  dialog:has(> #checkEntry) { margin: 0; width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; box-shadow: none; }
+  dialog:has(> #checkEntry)::backdrop { background: var(--paper); backdrop-filter: none; }
   #checkEntry { height: 100%; max-height: 100%; }
   #checkEntry .body { flex: 1; padding: 10px 16px 14px; }
   #checkEntry .modalhead { padding-block: 7px; }

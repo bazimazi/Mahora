@@ -10,6 +10,7 @@ internal static class Program
         bool smoke = args.Contains("--smoke-test");
         if (smoke) Environment.ExitCode = 1;
         ApplicationConfiguration.Initialize();
+        using var testProfile = smoke ? new TestProfile() : null;
         using var window = new Form
         {
             Text = "Mahora",
@@ -33,8 +34,8 @@ internal static class Program
         {
             try
             {
-                string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mahora", "Profile");
-                if (smoke) profile = Path.Combine(Path.GetTempPath(), "MahoraSmoke", Guid.NewGuid().ToString());
+                string profile = testProfile?.FullName ??
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mahora", "Profile");
                 var env = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
                 await browser.EnsureCoreWebView2Async(env);
                 var web = browser.CoreWebView2;
@@ -146,6 +147,8 @@ internal static class Program
                     Path.Combine(AppContext.BaseDirectory, "web"), CoreWebView2HostResourceAccessKind.Deny);
                 if (smoke)
                 {
+                    var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    env.BrowserProcessExited += (_, _) => exited.TrySetResult();
                     web.NavigationCompleted += async (_, e) =>
                     {
                         try
@@ -154,14 +157,36 @@ internal static class Program
                             await Smoke.CheckAsync(web, export!.Task, env, window.Handle, browser, startup,
                                 mode => PowerChanged(null, new Microsoft.Win32.PowerModeChangedEventArgs(mode)),
                                 reason => SessionChanged(null, new Microsoft.Win32.SessionSwitchEventArgs(reason)));
-                            if (args.Contains("--transfer-test")) Console.Error.WriteLine("Synthetic transfer file: " + await export.Task);
+                            if (args.Contains("--transfer-test"))
+                            {
+                                // The transfer runner needs only the synthetic encrypted export.
+                                string folder = Path.Combine(Path.GetTempPath(), "MahoraSmoke", Guid.NewGuid().ToString());
+                                Directory.CreateDirectory(folder);
+                                string copy = Path.Combine(folder, "Mahora.json");
+                                File.Copy(await export.Task, copy);
+                                Console.Error.WriteLine("Synthetic transfer file: " + copy);
+                            }
                             Environment.ExitCode = 0;
                         }
                         catch (Exception failure)
                         {
                             Console.Error.WriteLine(failure);
                         }
-                        finally { closing = true; window.Close(); }
+                        finally
+                        {
+                            // Pump WebView2 shutdown messages before the temporary profile
+                            // is removed. Returning from Main first can leave its lock held.
+                            closing = true;
+                            clock.Stop();
+                            browser.Dispose();
+                            try { await exited.Task.WaitAsync(TimeSpan.FromSeconds(30)); }
+                            catch (TimeoutException)
+                            {
+                                Console.Error.WriteLine("WebView2 did not exit after the smoke check");
+                                Environment.ExitCode = 1;
+                            }
+                            window.Close();
+                        }
                     };
                 }
                 web.Navigate(home);

@@ -181,7 +181,8 @@ dialog:has(> #period) {
   #period .end .primary { flex: 1; }
 }
 @media (max-width: 500px) {
-  dialog:has(> #period) { max-height: 100dvh; border-radius: 0; }
+  dialog:has(> #period) { max-height: 100dvh; border-radius: 0; box-shadow: none; }
+  dialog:has(> #period)::backdrop { background: var(--paper); backdrop-filter: none; }
   #period { height: 100dvh; }
   #period .body { flex: 1; align-content: start; }
   #period .end { padding-bottom: max(10px,env(safe-area-inset-bottom)); }

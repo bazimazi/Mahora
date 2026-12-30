@@ -75,7 +75,8 @@ dialog:has(> #topicHistory) { width:min(96%,510px); max-height:96dvh; }
 #topicHistory .reuseBack { min-height:46px; }
 @media(hover:hover) { .reuseAnswer:enabled:hover { border-color:#b45673; background:#fff8fa; } }
 @media(max-width:480px) {
-  dialog:has(> #topicHistory) { width:100%; max-height:100dvh; border-radius:0; }
+  dialog:has(> #topicHistory) { width:100%; max-height:100dvh; border-radius:0; box-shadow: none; }
+  dialog:has(> #topicHistory)::backdrop { background: var(--paper); backdrop-filter: none; }
   #topicHistory { height:100dvh; }
   #topicHistory .body { padding:16px; }
   .reuseAnswer { gap:8px; padding:10px; }

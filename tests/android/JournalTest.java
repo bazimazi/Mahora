@@ -440,6 +440,8 @@ public final class JournalTest extends Instrumentation {
                     "writeNotices","prepareP95Ms","encryptP95Ms","persistP95Ms","finishP95Ms",
                     "prepareMaxMs","encryptMaxMs","persistMaxMs","finishMaxMs",
                     "lockRequests","dispatchP95Ms","dispatchMaxMs","lockWaitP95Ms","lockWaitMaxMs",
+                    "firstCloseMs","firstRefreshMs","firstFrameWaitMs","firstFrameTwoMs","firstFrameThreeMs",
+                    "closeP95Ms","refreshP95Ms","frameWaitP95Ms","frameTwoP95Ms","frameThreeP95Ms",
                     "firstSaveMs","firstVerifiedMs","verifiedP95Ms","verifiedMaxMs","verifiedAtSlowestMs","finishAtSlowestMs",
                     "slowestEdit","dispatchAtSlowestMs","lockWaitAtSlowestMs","prepareAtSlowestMs","saveGapAtSlowestMs"})
                 result.putInt(key,value.getInt(key));

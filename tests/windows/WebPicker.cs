@@ -30,13 +30,13 @@ internal static class WebPicker
 
     public static int Run() {
         using var timeout = new System.Threading.Timer(_=>Environment.Exit(3),null,105000,Timeout.Infinite);
-        var profile = Directory.CreateTempSubdirectory("MahoraPicker-");
         ApplicationConfiguration.Initialize();
         using var owner = new Form {ShowInTaskbar=false,Opacity=0,ClientSize=new Size(880,760)};
         int result=1;
         owner.Shown += async (_,_) => {
             try {
-                await Exercise(owner,profile.FullName);
+                await using (var profile = new TestProfile())
+                    await Exercise(owner,profile.FullName);
                 result=0;
             } catch (Exception ex) {Console.Error.WriteLine(ex);}
             finally {owner.Close();}
