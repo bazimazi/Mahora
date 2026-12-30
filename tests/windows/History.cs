@@ -79,7 +79,10 @@ internal static class History
                         "firstEditorMs","firstEditorWorkMs","repeatEditorMaxMs","todayP95Ms","todayMaxMs",
                         "todayWorkP95Ms","todayWorkMaxMs","initialHomeDates","expandTodayMs",
                         "prepareP95Ms","encryptP95Ms","persistP95Ms","finishP95Ms",
-                        "prepareMaxMs","encryptMaxMs","persistMaxMs","finishMaxMs"})
+                        "prepareMaxMs","encryptMaxMs","persistMaxMs","finishMaxMs",
+                        "lockRequests","dispatchP95Ms","dispatchMaxMs","lockWaitP95Ms","lockWaitMaxMs",
+                        "firstSaveMs","firstVerifiedMs","verifiedP95Ms","verifiedMaxMs","verifiedAtSlowestMs","finishAtSlowestMs",
+                        "slowestEdit","dispatchAtSlowestMs","lockWaitAtSlowestMs","prepareAtSlowestMs","saveGapAtSlowestMs"})
                         if (metrics.GetProperty(metric).GetInt32()<0) throw new IOException("Invalid timing");
                     Console.WriteLine($"PASS {language} WebView2 1825 days, 20 edits, relock and comparison. Start to unlock form {launchMs} ms. {json}");
                 }

@@ -7,15 +7,10 @@
     <ApplicationIcon>Mahora.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.74.0</Version>
+    <Version>0.75.0</Version>
   </PropertyGroup>
+  <Import Project="WebView2.props" />
   <ItemGroup>
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <Content Include="../web/*" Link="web/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <Target Name="ExcludeUnusedWpfControl" BeforeTargets="ResolveAssemblyReferences">
-    <ItemGroup>
-      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
-    </ItemGroup>
-  </Target>
 </Project>

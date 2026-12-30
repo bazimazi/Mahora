@@ -81,8 +81,18 @@ try {
       assert.equal(await page.locator('dialog > .spoken').innerText(),language==='en'?'Saving…':'در حال ذخیره…');
     };
     await unlock();
+    // Hold the actual origin lock across ordinary daily and weekly edits.
+    // The Android writer still has to verify its own snapshot and receipt.
+    const holdBrowserWriter = () => page.evaluate(()=>new Promise((held,reject)=>{
+      navigator.locks.request('mahora-v1',()=>new Promise(release=>{
+        qa.releaseBrowserWriter=release;
+        held();
+      })).catch(reject);
+    }));
+    await holdBrowserWriter();
     await edit('PRIVATE new');
     await waiting();
+    await page.evaluate(()=>qa.releaseBrowserWriter());
     assert.equal(await raw(),initial);
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('#entry[inert]').count());
@@ -139,8 +149,10 @@ try {
     await click('#weekCheckin .primary');
     await page.waitForSelector('.weekReview');
     await page.evaluate(()=>{qa.reads=0;qa.mode='pending';});
+    await holdBrowserWriter();
     await click('#weekCheckin .primary');
     await waiting();
+    await page.evaluate(()=>qa.releaseBrowserWriter());
     assert.equal(await raw(),beforeWeek);
     await page.evaluate(()=>{qa.mode='ok';});
     await page.waitForSelector('#weekCheckin',{state:'detached'});
@@ -168,9 +180,24 @@ try {
     await click('[data-do=log]');
     await click('.entryModes [value=all]');
     assert.equal(await page.inputValue('#entry textarea'),'PRIVATE chosen');
+    // Erasure can win the native lock after the editor captures its
+    // snapshot. The losing edit must neither retry nor resurrect the file.
+    await page.fill('#entry textarea','PRIVATE late edit');
+    await page.evaluate(()=>{qa.reads=0;qa.mode='pending';});
+    await click('#entry .end .primary');
+    await waiting();
+    const beforeErase=await page.evaluate(()=>qa.started);
+    await Promise.all([
+      page.waitForEvent('load'),
+      page.evaluate(()=>{qa.raw='0';qa.mode='ok';}),
+    ]);
+    await page.waitForSelector('.startDates');
+    assert.equal(await raw(),'0');
+    assert.equal(await page.evaluate(()=>qa.started),beforeErase);
+    assert.doesNotMatch(await page.innerText('body'),/PRIVATE/);
     assert.equal(await page.evaluate(()=>localStorage.getItem('mahora-v1')),null);
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log(language,'PASS Android daily and weekly saves, recovery, lock, verified retry, disjoint merge and conflict review');
+    console.log(language,'PASS Android daily and weekly saves, recovery, lock, verified retry, disjoint merge, conflict review and concurrent erasure');
   }
 } finally { await browser.close(); }

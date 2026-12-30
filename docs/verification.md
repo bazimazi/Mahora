@@ -1,6 +1,41 @@
-# Mahora 0.74.0 verification
+# Mahora 0.75.0 verification
 
 Tested 30 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Android journal saves · 0.75.0
+
+A daily or weekly edit to an existing native Android journal now goes straight to its background writer. The writer holds a shared native lock while comparing the expected file, replacing it, syncing and verifying the result. The editor must still receive a successful result for its own ticket. A changed file triggers conflict handling. Browser storage, Windows, migration, older Android bridges and other save operations retain their existing locking behavior.
+
+### Timing the first edit
+
+The [history test](../tests/android/assets/history.js) now measures the time spent waiting for the journal Web Lock. It also separates the time through write confirmation from the remaining screen update. The confirmation measurement ends when the editor starts to close. The full measurement waits for the closed editor and two animation frames. These are elapsed times including scheduling. The measurements do not establish when the user saw the result.
+
+The Android 16 emulator used a 1080 × 2340 screen at 440 dpi with software graphics. Each run saved 20 notes to an encrypted 1,825-day journal, locked, reopened and compared every record. The first save was the slowest in all six runs. The first three runs isolated the lock wait. The final three added the confirmation measurement and alternated versions. Times are milliseconds in run order.
+
+| Build | Journal Web Locks | First lock wait | First verified | First full save | Full save p95 |
+|---|---:|---:|---:|---:|---:|
+| 0.74.0 | 20 | 2,012 | — | 2,099 | 413 |
+| 0.74.0 | 20 | 1,058 | — | 2,002 | 398 |
+| 0.75.0 | 0 | 0 | — | 1,717 | 263 |
+| 0.75.0 | 0 | 0 | 92 | 1,598 | 250 |
+| 0.74.0 | 20 | 1,677 | 1,705 | 1,744 | 357 |
+| 0.75.0 | 0 | 0 | 48 | 1,757 | 258 |
+
+All 60 edits on 0.75.0 received completion notifications. In the final three runs the p95 through confirmation was 159, 249 and 66 ms. The two newer runs still spent 1,507 and 1,708 ms between the first confirmed save and the end of the screen measurement. One first save took slightly longer overall than the previous build. Host load, emulator startup and frame scheduling varied. The lock wait disappeared for these writes, but the first screen update still needs profiling on physical devices.
+
+### Storage and upgrade checks
+
+The [Android writer exercise](../tests/android-writer-browser.js) held the browser lock while daily and weekly edits reached the native bridge simulation. In English and Persian it checked delayed and failed writes, lock during save, retry, merging disjoint changes and review of competing answers. A native erasure that won the race remained erased after reload. The stale edit never retried. Separate Edge checks covered Web Lock contention in browser storage and on a legacy bridge.
+
+Android instrumentation verified a blocked save through cover, lock and unlock. Interrupted writes, overlapping requests, competing replacements and stale tickets passed. A 12,582,928-byte replacement failed with 4,186,112 bytes available. The original survived and a retry succeeded after releasing space. The native journal and Persian date picker checks passed.
+
+The 0.74.0 and 0.75.0 development APKs used the same local signing identity. The upgrade preserved the journal and reminder through restart and reboot. A wakeup was scheduled before the first activity launch after reboot. The Persian notification arrived with secret visibility.
+
+Windows WebView2 made 20 journal Web Lock requests in each language. English and Persian both measured 50 ms for full save p95. The p95 through confirmation was 16 and 18 ms respectively. The Windows test host compiled and ran the history exercise before any Windows package existed in the output directory. Both projects use the same [WebView2 dependency](../windows/WebView2.props). The packaged Windows smoke check passed.
+
+Edge completed 50 offline edits in each language with save-to-close p95 of 83 ms in English and 89 ms in Persian. The web and Windows upgrade tests retained the encrypted journal and reminder from 0.74.0. The previous client was extracted from commit `9d01431`. Exporting just the Git subtree without the root attributes file initially changed 53 of the previous release’s 59 cached assets. The [archive test](../tests/archive-upgrade.js) now diagnoses the mismatched file before launching the browser. Exporting `git archive --format=zip -o previous.zip 9d01431 web` preserved all 59 hashes. The corrected archive passed the offline update and backup check.
+
+All 263 Node tests passed. The local host served the root and all 60 client files with the expected headers. The three release packages matched all 60 client files. Distribution checks verified 334 Windows files, Android version code 76, permissions and development signatures. See the [release checklist](release-readiness.md) for outstanding assessment and distribution work.
 
 ## Journal edits · 0.74.0
 

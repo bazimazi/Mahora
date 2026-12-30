@@ -1001,7 +1001,11 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   let saved;
   try {
     const save = () => write(!!backgroundEdit);
-    saved = navigator.locks ? await navigator.locks.request(key, save) : await save();
+    // Android's background writer compares the exact snapshot and replaces
+    // it under one native lock, including on a merge retry. A second lock in
+    // the WebView can stall the first edit. Keep coordinating browser stores,
+    // migration, and other operations through the original Web Lock.
+    saved = !backgroundEdit && navigator.locks ? await navigator.locks.request(key, save) : await save();
   } finally {
     finishFeedback?.();
   }

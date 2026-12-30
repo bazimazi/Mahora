@@ -1,6 +1,7 @@
 // Supply two extracted Mahora web archives. Each run gets a new loopback origin and temporary profile.
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
+import {createHash} from 'node:crypto';
 import {readFile,readdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
@@ -16,6 +17,17 @@ async function loadArchive(root) {
   }
   const version=files.get('offline.js')?.toString().match(/export const version = '(\d+\.\d+\.\d+)'/)?.[1];
   assert.ok(version && files.has('sw.js') && files.has('index.html'),'Incomplete archive');
+  // A checkout with converted line endings cannot install its offline
+  // worker. Explain the bad input before waiting for a browser timeout.
+  const manifest=files.get('sw.js').toString().match(/^const build = (\{[\s\S]*?\});\r?$/m);
+  if(manifest) {
+    const {hashes}=JSON.parse(manifest[1]);
+    for(const [name,expected] of Object.entries(hashes)) {
+      assert.ok(files.has(name),version+' missing '+name);
+      const actual='sha256-'+createHash('sha256').update(files.get(name)).digest('base64');
+      assert.equal(actual,expected,version+' offline asset mismatch in '+name+'. Check archive contents and line endings.');
+    }
+  }
   return {version,files};
 }
 const previous=await loadArchive(process.argv[2]);

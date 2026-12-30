@@ -438,7 +438,10 @@ public final class JournalTest extends Instrumentation {
                     "firstEditorMs","firstEditorWorkMs","repeatEditorMaxMs","todayP95Ms","todayMaxMs",
                     "todayWorkP95Ms","todayWorkMaxMs","initialHomeDates","expandTodayMs",
                     "writeNotices","prepareP95Ms","encryptP95Ms","persistP95Ms","finishP95Ms",
-                    "prepareMaxMs","encryptMaxMs","persistMaxMs","finishMaxMs"})
+                    "prepareMaxMs","encryptMaxMs","persistMaxMs","finishMaxMs",
+                    "lockRequests","dispatchP95Ms","dispatchMaxMs","lockWaitP95Ms","lockWaitMaxMs",
+                    "firstSaveMs","firstVerifiedMs","verifiedP95Ms","verifiedMaxMs","verifiedAtSlowestMs","finishAtSlowestMs",
+                    "slowestEdit","dispatchAtSlowestMs","lockWaitAtSlowestMs","prepareAtSlowestMs","saveGapAtSlowestMs"})
                 result.putInt(key,value.getInt(key));
             result.putString("history","PASS 1825 encrypted days, 20 calendar and editor saves, relock and full comparison");
             finish(Activity.RESULT_OK,result);

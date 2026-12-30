@@ -50,9 +50,9 @@
       click('#unlock .primary');
     }
     const result={unlockMs:await time(unlock,'header [data-do=lock]')};
-    let writeNotices=0;
+    let writeNotices=0, lockRequests=0;
     window.addEventListener('mahora-write-ready',()=>writeNotices++);
-    const metrics={calendar:[],today:[],todayWork:[],editor:[],editorWork:[],save:[],saveGap:[],prepare:[],encrypt:[],persist:[],finish:[]};
+    const metrics={calendar:[],today:[],todayWork:[],editor:[],editorWork:[],save:[],saveGap:[],dispatch:[],lockWait:[],verified:[],prepare:[],encrypt:[],persist:[],finish:[]};
     for(let i=0;i<20;i++){
       step='opening calendar';
       metrics.calendar.push(await time(()=>click('nav [value=Calendar]'),'.monthGrid .selected'));
@@ -86,7 +86,18 @@
       // plaintext or ciphertext, and leave the packaged app untouched.
       const subtle=crypto.subtle, dialog=q('body > dialog');
       const encrypt=subtle.encrypt, close=dialog.close;
-      let started, encrypting, encrypted, closing;
+      let started, dispatched, requested, granted, encrypting, encrypted, closing;
+      const locks=navigator.locks, request=locks?.request;
+      if(locks) locks.request=function(...args){
+        if(args[0]!=='mahora-v1')return request.apply(this,args);
+        requested=performance.now();
+        lockRequests++;
+        const callback=args.pop();
+        return request.call(this,...args,lock=>{
+          granted=performance.now();
+          return callback(lock);
+        });
+      };
       subtle.encrypt=async function(...args){
         encrypting=performance.now();
         const value=await encrypt.apply(this,args);
@@ -107,14 +118,24 @@
       pending=requestAnimationFrame(sample);
       try {
         started=performance.now();
-        metrics.save.push(await time(()=>click('#entry .end .primary'),'body > dialog:not([open])'));
+        metrics.save.push(await time(()=>{
+          click('#entry .end .primary');
+          dispatched=performance.now();
+        },'body > dialog:not([open])'));
+        metrics.dispatch.push(Math.round(dispatched-started));
+        if(requested!==undefined && !(requested<=granted && granted<=encrypting))throw Error();
+        metrics.lockWait.push(requested===undefined ? 0 : Math.round(granted-requested));
         if(!(started<=encrypting && encrypting<=encrypted && encrypted<=closing))throw Error();
+        // Closing starts only after the app has checked the write result.
+        // Keep the remaining render and frame delay out of this interval.
+        metrics.verified.push(Math.round(closing-started));
         metrics.prepare.push(Math.round(encrypting-started));
         metrics.encrypt.push(Math.round(encrypted-encrypting));
         metrics.persist.push(Math.round(closing-encrypted));
         metrics.finish.push(Math.round(performance.now()-closing));
       } finally {
         cancelAnimationFrame(pending);
+        if(locks)delete locks.request;
         delete subtle.encrypt;
         delete dialog.close;
       }
@@ -141,6 +162,13 @@
         Object.keys(day).some(name=>actual[name]!==day[name]))throw Error();
     }
     result.writeNotices=writeNotices;
+    result.lockRequests=lockRequests;
+    const slowest=metrics.save.indexOf(Math.max(...metrics.save));
+    result.slowestEdit=slowest+1;
+    result.firstSaveMs=metrics.save[0];
+    result.firstVerifiedMs=metrics.verified[0];
+    for(const key of ['dispatch','lockWait','prepare','verified','finish','saveGap'])
+      result[key+'AtSlowestMs']=metrics[key][slowest];
     result.firstEditorMs=metrics.editor[0];
     result.firstEditorWorkMs=metrics.editorWork[0];
     result.repeatEditorMaxMs=Math.max(...metrics.editor.slice(1));

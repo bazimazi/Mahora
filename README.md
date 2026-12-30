@@ -1,4 +1,4 @@
-# Mahora 0.74.0
+# Mahora 0.75.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -21,8 +21,8 @@ If Android reports a storage transfer problem, keep the app installed and make a
 | Target | Run the current build | Requirements |
 |---|---|---|
 | Web | Run `npm start` in the repository, then open [127.0.0.1:4173](http://127.0.0.1:4173/). | Node.js 22+ for the local server. Use a current browser. No dependency install required. |
-| Windows x64 | Launch `artifacts\windows\Mahora.exe`. To move it, extract the entire `artifacts\Mahora-windows.zip` first. | Windows 10 or 11 and the Microsoft Edge WebView2 runtime. The package includes the .NET runtime. |
-| Android | Use `adb install -r artifacts/android/Mahora-debug.apk` on a test device. | API 26+ with a current Android System WebView. Tested on API 36. The APK uses a development signing key. |
+| Windows x64 | Extract the entire versioned Windows ZIP and launch `Mahora.exe`, or run `artifacts\windows\Mahora.exe` after publishing locally. | Windows 10 or 11 and the Microsoft Edge WebView2 runtime. The package includes the .NET runtime. |
+| Android | Install the versioned debug APK on a test device. After building locally, use `adb install -r artifacts/android/Mahora-debug.apk`. | API 26+ with a current Android System WebView. Tested on API 36. The APK uses a development signing key. |
 
 Build outputs are local and ignored by Git. A fresh checkout can regenerate them below. Neither native package is signed for store distribution.
 
@@ -331,7 +331,13 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.74.0 Streamline journal edits`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.75.0 Avoid duplicate Android locking`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+
+### Cleaning local builds
+
+The preview reads `web/` directly. The Windows test host and the app share a pinned WebView2 dependency and can build without an old publish directory. For example, `dotnet run --project tests/windows -c Release -- --history web` runs the isolated history check on the current client.
+
+Keep `artifacts/android/debug.jks` private. Deleting it would produce a different signing identity on the next Android build and block upgrades of existing test installs. Keep any published packages or exact previous builds needed for comparisons. After stopping test processes and retiring disposable emulators, old generated screenshots, logs, extracted archives and intermediate builds can be removed.
 
 The [release checklist](docs/release-readiness.md) maps the original four product tasks to working features and regression tests. Run `npm run study:kit` on the study day to generate eleven prompts per language and fourteen encrypted fictional journals. Open `Session.html` locally on the moderator’s device to time tasks and export anonymous observations. Open `Review.html` to compare the exported sessions offline. Use only disposable test profiles. The practice passphrase is public.
 
