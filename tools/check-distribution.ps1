@@ -6,7 +6,7 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') {throw 'Expected a release version'}
 $out="$root\artifacts"
 $sdk=if($env:ANDROID_HOME){$env:ANDROID_HOME}else{'C:\Program Files (x86)\Android\android-sdk'}
 $jdk=if($env:JAVA_HOME){$env:JAVA_HOME}else{'C:\Program Files (x86)\Android\openjdk\jdk-21.0.8'}
-$tools="$sdk\build-tools\36.0.0"
+$tools = & "$root\android\build-tools.ps1" -Sdk $sdk
 & node "$root\tools\check-release.js"
 if ($LASTEXITCODE) {throw 'Package checksum check failed'}
 

@@ -233,7 +233,7 @@ try {
     await click('#privacy [data-do=plain]');
     await page.waitForSelector('dialog',{state:'hidden'});
     assert.deepEqual(JSON.parse(await raw()).days,{[before]:{note:'PRIVATE first save'}});
-    assert.match(await page.innerText('#toast'),/Dec 31/);
+    assert.match(await page.innerText('.saveConfirmation [role=status]'),/Dec 31/);
     await page.close();
   }
   {

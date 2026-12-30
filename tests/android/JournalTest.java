@@ -667,6 +667,11 @@ public final class JournalTest extends Instrumentation {
                     "input.value='synthetic-journal-test';return true");
             click("#privacy .primary");
             expect("$('header [data-do=lock]') && !$('dialog').open", "encrypted save");
+            expect("$('.saveConfirmation [role=status]')?.textContent.includes('saved') && " +
+                    "document.querySelectorAll('[data-do=revision]').length===1 && !$('#toast').textContent && " +
+                    "!$('.saveConfirmation').textContent.includes('Synthetic test entry')", "inline save confirmation");
+            click(".saveConfirmation [data-do=dismissSave]");
+            expect("!$('.saveConfirmation') && $('.entryActions .revisionAction')===document.activeElement", "dismiss keeps undo");
             expect("$('.checkinLinks [data-do=pain]').offsetHeight && $('.checkinLinks [data-do=symptoms]').offsetHeight && !$('.dashboard').textContent.includes('Synthetic test entry')", "private Today shortcuts");
             click(".checkinLinks [data-do=pain]");
             expect("$('#entry #pain').offsetHeight", "open pain from Today");

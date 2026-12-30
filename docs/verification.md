@@ -1,6 +1,24 @@
-# Mahora 0.76.0 verification
+# Mahora 0.77.0 verification
 
 Tested 30 December 2026 on Windows x64 using isolated profiles and synthetic records. Earlier measurements are labelled by release.
+
+## Save confirmations · 0.77.0
+
+At 320 CSS pixels wide, the previous save notice could cover a mood choice. At 390 pixels it could cover footer links. A successful edit now places a confirmation below the visible page heading and moves the existing Undo button into it. Dismissing it restores the button and focus to the heading. When the heading is above the viewport, a short notice keeps the current reading position. Taps on that notice cannot activate controls underneath it.
+
+The [offline save exercise](../tests/save-confirmation-browser.js) ran in Chrome and Edge in English and Persian. It checked today and yesterday at 320 × 568, 390 × 844, 412 × 915, 768 × 470 and 1280 × 860. It checked control overlap, touch targets, forced colors, encrypted contents, past dates, note privacy, dismissal, undo and lock. An unchanged save kept the previous undo available without offering it as part of the new save message. The keyboard case kept both actions usable after the timer expired and cleared the notice when focus left it. All 672 [Chrome layout checks](../tests/layout-browser.js) and 263 unit tests passed.
+
+The [Android journal exercise](../tests/android/JournalTest.java) checked the confirmation and focus after dismissing it on an Android 16 emulator. The same run covered a blocked write, lock, persisted changes, past periods, the Persian date picker and erasure. SDK Build-Tools 37.0.0 built and verified the app and instrumentation APKs with Platform 36. The [tool selector](../android/build-tools.ps1) was also exercised with simulated older, incomplete, preview and multiple stable installations.
+
+All three packages matched the same 60 web files. The [web archive](../tests/archive-upgrade.js), Windows WebView2 and [Android](../tests/android/upgrade.ps1) upgrades from 0.76.0 preserved encrypted records and reminders. Android also passed restart, reboot, backup read-back and review, and private Persian notification delivery. Time from starting the activity to finding controls on the emulator rose from 1.84 seconds on restart to 14.96 seconds after reboot. This single run warrants further testing on physical phones.
+
+The [history test](../tests/android/assets/history.js) made 20 edits, relocked and compared all 1,825 encrypted days in each run. Times below are milliseconds from Save to the start of closing the dialog after write verification, and to two animation callbacks after detecting the closed dialog. These callbacks do not measure display latency.
+
+| Test host | Verified p95 | Save p95 | Longest save |
+|---|---:|---:|---:|
+| Windows WebView2, English | 13 | 51 | 68 |
+| Windows WebView2, Persian | 12 | 50 | 77 |
+| Android 16 emulator, software graphics | 349 | 1,270 | 1,337 |
 
 ## Full-screen editors · 0.76.0
 

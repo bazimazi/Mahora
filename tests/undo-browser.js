@@ -48,7 +48,7 @@ try {
   await click('#privacy .primary');
   await closed(page);
   const first = await read();
-  await click('#toast .toastAction');
+  await click('.saveConfirmation .revisionAction');
   assert.match(await $('#revision').innerText(),/Remove note/);
   assert.doesNotMatch(await $('#revision').innerHTML(),/PRIVATE-test-note/);
   const original = await raw();

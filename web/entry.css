@@ -3203,6 +3203,65 @@ header [data-do=reminder].scheduled::after {
 
 /* navigation.css */
 /* Shared page chrome and focus clearance. The dialog owns its own scroll area. */
+/* Taps on a transient confirmation must not activate a control behind it. */
+#toast:has([data-do=dismissSave]) {
+  pointer-events:auto;
+  gap:4px;
+  padding-inline:16px 5px;
+  border-radius:20px;
+}
+#toast [data-do=dismissSave] {
+  flex:none;
+  width:44px;
+  height:44px;
+  color:inherit;
+  background:transparent;
+}
+#toast [data-do=dismissSave]:focus-visible { outline-color:white; }
+.saveConfirmation {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:-5px 0 16px;
+  padding:4px;
+  padding-inline-start:14px;
+  border-radius:16px;
+  background:#e6f4ee;
+  color:#155645;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.45;
+}
+.saveConfirmation > .icon {
+  flex:none;
+  width:21px;
+  height:21px;
+  background:#216e58;
+  border-radius:50%;
+  color:white;
+  padding:3px;
+  stroke-width:2.6;
+}
+.saveConfirmation [role=status] { flex:1; min-width:0; overflow-wrap:anywhere; }
+.saveConfirmation .revisionAction,
+.saveConfirmation .tool {
+  flex:none;
+  background:transparent;
+  border:0;
+  color:inherit;
+  gap:5px;
+  padding:0 10px;
+}
+.saveConfirmation .tool { padding:0; width:44px; height:44px; }
+.saveConfirmation .revisionAction small { display:inline; }
+.saveConfirmation button:hover { background:#d3ebe1; }
+.saveConfirmation .revisionAction .icon { width:17px; height:17px; }
+.saveConfirmation .tool .icon { width:18px; height:18px; }
+@media(max-width:365px) {
+  .saveConfirmation { gap:5px; padding-inline-start:10px; }
+  .saveConfirmation .revisionAction { padding-inline:5px; }
+  .saveConfirmation .revisionAction .icon { display:none; }
+}
 .focusJump {
   position:fixed; z-index:12; inset-block-start:8px; inset-inline-start:8px;
   padding:10px 16px; max-width:calc(100% - 16px); min-height:44px;

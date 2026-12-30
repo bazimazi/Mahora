@@ -174,19 +174,49 @@ const go = (d) => {
 function forgetRevision() {
   revision = undefined;
   $('.revisionAction')?.remove();
+  $('.saveConfirmation')?.remove();
   if ($('#toast [data-do=revision]')) $('#toast').replaceChildren();
+}
+// The confirmation takes the existing Undo button with it. Dismissing it
+// should never discard the change or leave two competing review controls.
+function confirmInPage(message) {
+  const button = $('.entryActions .revisionAction');
+  const heading = $('main .heading');
+  if (!button || !heading || (scrollY > 0 && heading.getBoundingClientRect().top < 0)) return false;
+  const panel = document.createElement('div');
+  panel.className = 'saveConfirmation';
+  panel.innerHTML = icon('check') + '<span role="status"></span>' +
+    tool('dismissSave','close',t('Dismiss confirmation'));
+  panel.querySelector('.tool').before(button);
+  heading.after(panel);
+  panel.querySelector('[role=status]').textContent = t(message);
+  return true;
+}
+function dismissAfterFocus(event) {
+  const toast = event.currentTarget;
+  if (toast.contains(event.relatedTarget)) return;
+  toast.removeEventListener('focusout', dismissAfterFocus);
+  toast.replaceChildren();
 }
 const notify = (message, offerRevision = false, action = '') => {
   clearTimeout(toastTimer);
   const toast = $('#toast');
+  toast.removeEventListener('focusout', dismissAfterFocus);
+  // A page scrolled beyond its title still needs immediate feedback at
+  // the current reading position. Keep the transient notice in that case.
+  if (offerRevision && revision && confirmInPage(message)) {
+    toast.replaceChildren();
+    return;
+  }
   toast.textContent = t(message);
   if (action) toast.insertAdjacentHTML('beforeend', action);
   if (offerRevision && revision)
-    toast.insertAdjacentHTML('beforeend', btn('revision', t(revision.redo ? 'Redo' : 'Undo'), 'toastAction'));
+    toast.insertAdjacentHTML('beforeend', btn('revision', t(revision.redo ? 'Redo' : 'Undo'), 'toastAction','aria-haspopup="dialog"') +
+      tool('dismissSave','close',t('Dismiss confirmation')));
   toastTimer = setTimeout(() => {
-    if (toast.contains(document.activeElement))
-      toast.addEventListener('focusout', () => toast.replaceChildren(), { once:true });
-    else toast.replaceChildren();
+    if (!toast.contains(document.activeElement)) return toast.replaceChildren();
+    // Tabbing between Undo and Dismiss should keep both actions available.
+    toast.addEventListener('focusout', dismissAfterFocus);
   }, action ? 10000 : offerRevision ? 5000 : 3200);
 };
 function storageNotice() {
@@ -207,6 +237,7 @@ function storageNotice() {
       ${btn('retryStorage', t('Try again'), 'primary')}</div></section>`);
 }
 const render = (reuseStats = false) => {
+  if ($('#toast [data-do=revision]')) $('#toast').replaceChildren();
   useDates(data.calendar);
   if (reuseStats !== true) stats = analyze(data, today);
   // Keep the search in memory only for an explicit trip from a result to Calendar.
@@ -926,6 +957,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   const stale = 'Another window has made changes. Reload before editing.';
   const displayedDay = today;
   let reuseAnalysis = false;
+  let offerRevision = false;
   const backgroundEdit = draft.operation === 'edit' && previous?.inert &&
     ['entry','weekCheckin'].includes(previous.id) && next && snapshot &&
     !incoming && !resolution && recordsStore.canWriteEdit();
@@ -991,6 +1023,7 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     // Saving an unchanged form should not lose a real, recoverable edit.
     if (draft.operation === 'reverse' && revision) revision = {...revision, redo:!revision.redo};
     else if (change || draft.operation !== 'edit' || raw !== snapshot) revision = change;
+    offerRevision = !!change || draft.operation === 'reverse';
     reuseAnalysis = source === data && raw === snapshot && !resolution && !incoming &&
       preservesAnalysis(source,next,change);
     snapshot = value;
@@ -1088,7 +1121,6 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
   }
   if (savedDays) $('.batchOpen')?.focus({ preventScroll: true });
   if (cover.active && !lockPending) cover.show(!!secret);
-  if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
   // Rendering replaces the control that dialog.close() returned focus to.
   // Use only an action and a fixed option value, never text or a note.
   if (!cover.active && !lockPending && !draft.openDate && document.activeElement === document.body) {
@@ -1098,11 +1130,11 @@ async function commit(next, message, nextSecret = secret, resolution, operation,
     focus?.focus({preventScroll:true});
     if (focus?.matches(':focus-visible')) focus.scrollIntoView({block:'nearest'});
   }
-  const savedLabel = savedDate && savedEditor.openedOn !== todayKey() && !draft.openDate
+  const savedLabel = savedDate && savedDate !== todayKey() && !draft.openDate
     ? t(message) + ' · ' + fmt(savedDate,'dated') : message;
-  // A shortcut edit preserves the prior journal undo. Do not offer that
-  // unrelated reversal inside the confirmation for a layout change.
-  notify(savedLabel, !!draft.operation && draft.previous?.id!=='todaySetup');
+  // Don't offer a previous undo for a no-op or a shortcut change.
+  if (!draft.openDate) notify(savedLabel, offerRevision && draft.previous?.id!=='todaySetup');
+  if (draft.operation === 'reverse') $('.revisionAction')?.focus({preventScroll:true});
   if (draft.openDate && draft.openDate <= todayKey() && !lockPending) {
     entry(draft.openDate, savedEditor?.simpleSection, savedEditor?.guideStep);
     if (savedDate) $('#entry .modalhead').insertAdjacentHTML('afterend',
@@ -1586,6 +1618,21 @@ async function act(button, keyboard = false) {
       previousSettings.reset();
       dialog.replaceChildren(previousSettings);
       return act(nextAction);
+    }
+    case 'dismissSave': {
+      if (button.closest('#toast')) {
+        const restoreFocus = keyboard && $('#toast').contains(document.activeElement);
+        $('#toast').replaceChildren();
+        if (restoreFocus) $('.revisionAction')?.focus();
+        return;
+      }
+      const panel = button.closest('.saveConfirmation');
+      const review = panel?.querySelector('.revisionAction');
+      if (!review) return;
+      $('.entryActions').prepend(review);
+      panel.remove();
+      review.focus({preventScroll:true});
+      return;
     }
     case 'revision': {
       if (!revision || dialog.open) return;
@@ -2655,6 +2702,10 @@ document.addEventListener('submit', (e) => {
   if (!cover.active) run(() => submit(e.target));
 });
 document.addEventListener('keydown', (e) => {
+  if (e.key==='Escape' && !dialog.open && !busy && !cover.active && $('#toast [data-do=dismissSave]')) {
+    $('#toast [data-do=dismissSave]').click();
+    return;
+  }
   if (e.target.matches('.lengthBar') && !e.ctrlKey && !e.metaKey && !e.altKey && !cover.active && !busy)
     return lengthKey(e,stats);
   if (e.target.matches('nav .navitem') && !e.ctrlKey && !e.metaKey && !e.altKey && !cover.active && !busy) {

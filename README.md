@@ -1,4 +1,4 @@
-# Mahora 0.76.0
+# Mahora 0.77.0
 
 Mahora is a local-first period and symptom tracker for Windows, the web and Android. This is a development build for evaluation with synthetic data. It has no backend, account, analytics or runtime CDN dependencies.
 
@@ -76,7 +76,7 @@ Select the current tab again to return to the top without losing the selected da
 - In **Log period** or **Edit period**, choose **Flow by day** to record amounts for several days at once. Tap a drop for each day you remember. Tap a selected drop again to leave the amount unspecified. That day still counts as a period day. **Reset amounts** restores the saved amounts for the selected dates. Choose **Apply amounts** to return to the date summary, then **Save period** and confirm any changes shown for review. Locking discards this unsaved period form.
 - در فرم ثبت یا ویرایش قاعدگی، **مقدار خون‌ریزی روزانه** را بزنید. برای هر روزی که به یاد دارید یک قطره انتخاب کنید. اگر همان قطره را دوباره بزنید، مقدار نامشخص می‌شود و آن روز همچنان جزو قاعدگی است. **بازنشانی مقدارها** مقدارهای ذخیره‌شده را برای روزهای انتخابی برمی‌گرداند. با **اعمال مقدارها** به خلاصهٔ تاریخ‌ها برگردید، سپس **ذخیره قاعدگی** را بزنید و اگر صفحهٔ مرور باز شد، تغییرات را تأیید کنید. با قفل شدن برنامه، تغییرات ذخیره‌نشدهٔ این فرم از بین می‌رود.
 - To correct an existing period, open it from Calendar and select **Edit period**. The calendar marks saved flow with a short line and spotting with a hollow circle. Review changes before replacing spotting or removing recorded flow. A gap keeps two periods separate. **Add past periods** lets you record other dates without moving the open period.
-- **Undo and redo.** After a journal edit, choose **Undo** in the save message or the curved arrow at the top of the page. Review the dates and fields, then confirm. Choose **Redo** to reapply it. The arrow remains available after the message disappears. On a keyboard use Ctrl+Z to review undo, or Ctrl+Y or Ctrl+Shift+Z to review redo. The shortcuts leave text editing and open dialogs alone.
+- **Undo and redo.** After a journal edit, choose **Undo** in the save message. When you save a past entry, the message includes its date. Closing the message puts the curved arrow back at the top of the page. If you’re scrolled down, a brief notice appears near the bottom and the arrow stays at the top. Review the dates and fields, then confirm. Choose **Redo** to reapply the edit. On a keyboard use Ctrl+Z to review undo, or Ctrl+Y or Ctrl+Shift+Z to review redo. The shortcuts leave text editing and open dialogs alone.
 - One save counts as one change, even if you added several periods or removed many flow days. You can also reverse a deleted entry, mood, cycle change, or usual length entered with a period. The preview keeps personal note text hidden. Undoing your first entry retains your chosen storage protection.
 - **Clear undo** or **Clear redo** drops the recovery option without modifying the saved journal. Recovery stays in the current window’s memory until another journal change, a Settings save, an import or restore, a protection change, a lock, or a reload. Another window’s save invalidates the option. A screen cover alone leaves the session open. There is no recovery for erasing local data, replacing a journal, importing details, changing protection or editing Settings. Save an encrypted backup before those operations.
 - برای برگرداندن آخرین تغییر، **واگرد** یا پیکان کنار دکمهٔ ثبت را بزنید. تاریخ‌ها و موارد تغییر را مرور و سپس تأیید کنید. متن یادداشت در پیش‌نمایش پنهان می‌ماند. **انجام دوباره** آخرین تغییر را بازمی‌گرداند. با قفل شدن، بارگیری مجدد یا ذخیرهٔ تغییری دیگر امکان بازگردانی از بین می‌رود.
@@ -323,7 +323,7 @@ A zero exit code means the packaged home screen, calendar, encryption, native fi
 
 ### Android
 
-Install JDK 21, Android SDK Platform 36 and Android Build Tools 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME` if their locations differ from the defaults in `android/build.ps1`. Run `.\android\build.ps1`. The script compiles the Java host, packages the web assets, creates or reuses a local debug key and verifies APK signatures. Retain that key to update test installs. Never distribute the debug key or use it for production.
+Install JDK 21, Android SDK Platform 36 and stable Android Build-Tools 36.0.0 or later. The build, test and verification scripts prefer 36.0.0 when installed, then try the newest complete stable version. Set `JAVA_HOME` and `ANDROID_HOME` if their locations differ from the defaults in `android/build.ps1`. Run `.\android\build.ps1`. The script compiles the Java host, packages the web assets, creates or reuses a local debug key and verifies APK signatures. Retain that key to update test installs. Never distribute the debug key or use it for production.
 
 The Android passphrase regression test uses a separate instrumentation APK. On a fresh disposable emulator, install the debug build, enable TalkBack, dismiss onboarding and run `.\tests\android\privacy.ps1 -Serial emulator-5578` with your emulator's serial. The test expects an empty profile. It checks English and Persian labels, accessibility focus, editing, masked text and edit events without submitting a journal. Run this only with synthetic data. The test app uses the same debug key and must stay out of distribution builds.
 
@@ -331,7 +331,7 @@ The Android passphrase regression test uses a separate instrumentation APK. On a
 
 Use `npm run check:host -- https://your-dedicated-origin.example` with the actual deployment origin. For a local rehearsal, start the current server and use `http://127.0.0.1:4173`. See the [hosting checks](docs/release-readiness.md#hosting-and-source-archives) for limits.
 
-After committing a release with a title starting with its version, such as `v0.76.0 Simplify full-screen rendering`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
+After committing a release with a title starting with its version, such as `v0.77.0 Clarify save confirmations`, run `npm run release:source` in the clean repository. Keep the resulting full source ZIP, hash and commit ID with the three application packages.
 
 ### Cleaning local builds
 

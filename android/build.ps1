@@ -4,7 +4,7 @@ $root = Split-Path $PSScriptRoot -Parent
 if ($LASTEXITCODE) {throw 'Check the client inventory and offline manifest before building.'}
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { 'C:\Program Files (x86)\Android\android-sdk' }
 $jdk = if ($env:JAVA_HOME) { $env:JAVA_HOME } else { 'C:\Program Files (x86)\Android\openjdk\jdk-21.0.8' }
-$tools = "$sdk\build-tools\36.0.0"
+$tools = & "$root\android\build-tools.ps1" -Sdk $sdk
 $platform = "$sdk\platforms\android-36\android.jar"
 $out = "$root\artifacts\android"
 $build = "$out\work"

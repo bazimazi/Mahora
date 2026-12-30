@@ -46,7 +46,7 @@ async function inspectLayout() {
     '.topicBar,.guideProgress,.reuseTarget,.reuseList,.reuseAnswer,.entryFields,.entryNav,.entryShortcuts,.editingDate,'+
     '.symptomTools,.symptomScopes,.symptomBatch,#symptoms .entryChoice,.filteredAnswers,'+
     '.periodCalendar,.periodGrid,.periodShortcuts,.periodHint,.periodDetails,.bounds,#periodLengths,.manualDates,'+
-    '.fileSummary,.fileHelp,.reviewBar,.report,#fileStatus,#toast,.dataGuide,.storageBlock,.storageTop,.journalSize,.storageHelp,'+
+    '.fileSummary,.fileHelp,.reviewBar,.report,#fileStatus,#toast,.saveConfirmation,.dataGuide,.storageBlock,.storageTop,.journalSize,.storageHelp,'+
     '.backupCoverage,.backupSettings,.fileChoice,.eraseOptions,.restoreWarning,.recoveryInfo,.recoveryAction,#recoveryStatus';
   const overflow=[base,...base.querySelectorAll(containers)]
     .filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1 && el.checkVisibility())
@@ -57,7 +57,7 @@ async function inspectLayout() {
     '.topicBar button,.reuseAnswer,.reuseBack,#entry.picking .entryNav button,#entry .editingDate,'+
     '#entry.picking .entryModes button,.entryShortcuts button,#entry .end button,.reviewScope button,.answerUndo,'+
     '#period button:not(.periodGrid button),#periodExit button,.manualDates summary,.amountDay button,'+
-    '#backup .end button,#preview .end button,#restore .end button,#toast button,.dataGuide summary,'+
+    '#backup .end button,#preview .end button,#restore .end button,#toast button,.saveConfirmation button,.dataGuide summary,'+
     '.backupCoverage button,.backupSettings summary,.eraseOptions button,.fileChoice,.recoveryAction';
   const small=[...base.querySelectorAll(controls)]
     .filter(el=>el.offsetWidth && el.checkVisibility() && (el.offsetWidth<44 || el.offsetHeight<44))
@@ -287,6 +287,14 @@ try {
     await tap('#unlock .primary');
     await page.waitForSelector('.hero');
     await page.addScriptTag({path:axePath});
+    await tap('[data-do=log]');
+    await tap('.entryModes [value=all]');
+    await page.fill('#entry textarea','Synthetic confirmation layout');
+    await tap('#entry .end .primary');
+    await page.waitForSelector('.saveConfirmation .revisionAction');
+    await check('Save confirmation');
+    await tap('[data-do=dismissSave]');
+    await page.setViewportSize({width:390,height:844});
     await tap('[data-do=log]');
     await tap('.entryModes [value=all]');
     await page.fill('#entry textarea','Synthetic recovery layout');
